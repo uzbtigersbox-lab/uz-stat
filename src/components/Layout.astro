@@ -1,0 +1,87 @@
+---
+import { copy, projectName } from '../content.mjs';
+import '../styles/site.css';
+
+const { lang, title, description, page = '' } = Astro.props;
+const t = copy[lang];
+const base = import.meta.env.BASE_URL;
+const home = { uz: base, ru: `${base}ru/` };
+const suffix = page ? `${page}/` : '';
+const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
+---
+<!doctype html>
+<html lang={lang === 'uz' ? 'uz-Latn' : 'ru'}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta property="og:title" content={`${title} · ${projectName}`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    {Astro.site && (
+      <>
+        <link rel="canonical" href={new URL(route[lang], Astro.site)} />
+        <link rel="alternate" hreflang="uz-Latn" href={new URL(route.uz, Astro.site)} />
+        <link rel="alternate" hreflang="ru" href={new URL(route.ru, Astro.site)} />
+      </>
+    )}
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <title>{t.title} · {projectName}</title>
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('uz-stat-theme');
+        if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t.skip}</a>
+    <header class="masthead">
+      <div class="container masthead-inner">
+        <a class="brand" href={home[lang]} aria-label={`${projectName} · ${t.home}`}>
+          <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18v-4m7 4V9m7 9V5" /></svg></span>
+          {projectName}
+        </a>
+        <nav class="section-links" aria-label={t.navigation}>
+          <a href={`${home[lang]}#indicators`}>{t.indicators}</a>
+          <a href={`${home[lang]}regions/`} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
+          <a href={`${home[lang]}#sources`}>{t.sources}</a>
+        </nav>
+        <div class="tools">
+          <nav class="languages" aria-label={t.language}>
+            <a lang="uz-Latn" href={route.uz} hreflang="uz-Latn" aria-label="Oʻzbekcha" aria-current={lang === 'uz' ? 'page' : undefined}>Oʻz</a>
+            <a lang="ru" href={route.ru} hreflang="ru" aria-label="Русский" aria-current={lang === 'ru' ? 'page' : undefined}>Ру</a>
+          </nav>
+          <button type="button" class="theme-toggle" aria-label={t.theme} aria-pressed="false" hidden>
+            <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13.35A9 9 0 0 1 10.65 3 9 9 0 1 0 21 13.35Z" /></svg>
+            <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="container"><slot /></main>
+    <footer class="container footer"><span class="footer-name">{projectName}</span><p>{t.disclaimer}</p></footer>
+    <script>
+      const button = document.querySelector('.theme-toggle');
+      const system = matchMedia('(prefers-color-scheme: dark)');
+      const root = document.documentElement;
+      const current = () => root.dataset.theme ?? (system.matches ? 'dark' : 'light');
+
+      if (button instanceof HTMLButtonElement) {
+        const render = () => button.setAttribute('aria-pressed', String(current() === 'dark'));
+        render();
+        button.hidden = false;
+        system.addEventListener('change', render);
+        button.addEventListener('click', () => {
+          const selected = current() === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = selected;
+          try {
+            localStorage.setItem('uz-stat-theme', selected);
+          } catch {}
+          render();
+        });
+      }
+    </script>
+  </body>
+</html>

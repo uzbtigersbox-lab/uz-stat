@@ -111,3 +111,53 @@ td { font-variant-numeric: tabular-nums; text-align: end; }
 @media (min-width: 56rem) {
   .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: 1.22rem; }
+.hero-actions .hero-action, .hero-actions .hero-source { margin-top: 0; }
+.section-links a[aria-current='page'] { color: var(--accent); font-weight: 650; }
+
+@media (max-width: 37.99rem) {
+  .masthead-inner { flex-wrap: wrap; gap: .15rem .55rem; }
+  .section-links { order: 3; display: flex; flex-wrap: wrap; width: 100%; gap: 0 .9rem; font-size: .84rem; }
+}
+
+.table-wrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.regions { padding-top: clamp(1.4rem, 5vw, 3.1rem); }
+.regions-intro { margin-bottom: 1.4rem; }
+.regions-intro h1 { font-size: clamp(2.1rem, 6vw, 3.45rem); letter-spacing: -.055em; }
+.regions-intro p { margin-top: .55rem; max-width: 55ch; color: var(--muted); }
+.region-panel { background: var(--surface); border: 1px solid var(--line); border-radius: .95rem; padding: clamp(.85rem, 3vw, 1.75rem); }
+.region-controls { display: grid; gap: .7rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.region-controls label { display: grid; gap: .3rem; min-width: 0; color: var(--muted); font-size: .84rem; font-weight: 650; }
+.region-controls select {
+  min-width: 0;
+  min-height: 44px;
+  appearance: none;
+  padding: .4rem 1.8rem .4rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--muted-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%235a7971' stroke-width='2'/%3E%3C/svg%3E") right .55rem center / .66rem no-repeat;
+  color: var(--ink);
+  font: inherit;
+}
+.region-controls select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.region-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: .35rem 1.1rem; margin-block: 1.1rem .8rem; }
+.region-summary h2 { font-size: clamp(1.25rem, 4vw, 1.75rem); }
+.region-definition { max-width: 68ch; margin-top: .35rem; color: var(--muted); }
+.region-coverage { color: var(--muted); font-size: .8rem; margin-top: .35rem; }
+.region-download { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-size: .85rem; font-weight: 680; }
+.region-table { font-size: .85rem; }
+.region-table th, .region-table td { padding: .6rem .35rem; }
+.region-table thead th:last-child { text-align: right; }
+.region-cell { display: flex; justify-content: flex-end; align-items: center; gap: .7rem; }
+.region-cell span:last-child { white-space: nowrap; }
+.region-bar { display: none; align-items: center; min-width: 0; flex: 1; height: .45rem; border-radius: .25rem; background: var(--accent-bg); overflow: hidden; }
+.region-bar::before { content: ''; width: var(--bar-width); height: 100%; border-radius: inherit; background: var(--accent); }
+.region-attribution { margin-top: .85rem; color: var(--muted); font-size: .8rem; }
+
+@media (min-width: 36rem) {
+  .region-controls { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .region-table thead th:last-child { width: 47%; }
+  .region-cell span:last-child { min-width: 5.5rem; }
+  .region-bar { display: flex; }
+}

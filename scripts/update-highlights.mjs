@@ -29,8 +29,8 @@ const indicators = [
     title: { uz: 'Nominal YaIM', ru: 'Номинальный ВВП' },
     unit: { uz: 'mlrd soʻm', ru: 'млрд сумов' },
     description: {
-      uz: 'Mamlakatda ishlab chiqarilgan yakuniy tovar va xizmatlarning yillik qiymati. Joriy narxlar qoʻllanadi, shuning uchun narxlar oʻzgarishi ham koʻrsatkichga taʼsir qiladi.',
-      ru: 'Стоимость конечных товаров и услуг, произведённых в стране за год. Показатель рассчитан в текущих ценах, поэтому на него влияет изменение цен.',
+      uz: 'Mamlakatda ishlab chiqarilgan yakuniy tovar va xizmatlarning yillik qiymati. Joriy narxlar qoʻllanadi, shuning uchun narxlar oʻzgarishi ham koʻrsatkichga taʼsir qiladi. 2010-yilgacha ayrim yillar boʻyicha maʼlumot berilgan.',
+      ru: 'Стоимость конечных товаров и услуг, произведённых в стране за год. Показатель рассчитан в текущих ценах, поэтому на него влияет изменение цен. До 2010 года значения доступны только за отдельные годы.',
     },
   },
   {

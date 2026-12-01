@@ -1,0 +1,151 @@
+---
+import snapshot from '../../data/regions.json';
+import { copy, formatPeriod, formatValue } from '../content.mjs';
+import { compareRegions, regionCopy } from '../regions.mjs';
+import Layout from './Layout.astro';
+
+const { lang } = Astro.props;
+const t = copy[lang];
+const view = regionCopy[lang];
+const { regions, indicators } = snapshot;
+const metric = indicators[0];
+const latest = metric.series.at(-1);
+const rows = compareRegions(regions, latest.values, lang);
+const base = import.meta.env.BASE_URL;
+const csvDirectory = `${base}data/regions/`;
+const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
+---
+<Layout lang={lang} title={view.title} description={view.description} page="regions">
+  <section class="regions" data-language={lang} data-csv-directory={csvDirectory}>
+    <header class="regions-intro">
+      <h1>{view.title}</h1>
+      <p>{view.description}</p>
+    </header>
+    <div class="region-panel">
+      <div class="region-controls" hidden>
+        <label>{view.indicator}
+          <select data-filter="indicator">
+            {indicators.map(item => <option value={item.id}>{item.title[lang]}</option>)}
+          </select>
+        </label>
+        <label>{view.year}
+          <select data-filter="year">
+            {[...metric.series].reverse().map(({ period }) => <option value={period}>{period}</option>)}
+          </select>
+        </label>
+        <label>{view.order}
+          <select data-filter="order">
+            <option value="value">{view.byValue}</option>
+            <option value="name">{view.byName}</option>
+          </select>
+        </label>
+      </div>
+      <div class="region-summary">
+        <div>
+          <h2 id="region-metric" aria-live="polite"><span data-current="title">{metric.title[lang]}</span> · <span data-current="year">{latest.period}</span></h2>
+          <p class="region-definition" data-current="description">{metric.description[lang]}</p>
+          <p class="region-coverage">{view.coverage}</p>
+        </div>
+        <a class="region-download" data-current="csv" href={`${csvDirectory}${metric.id}.csv`} download>{view.csv}</a>
+      </div>
+      <table class="region-table" aria-labelledby="region-metric">
+        <thead><tr><th scope="col">{view.region}</th><th scope="col">{t.value} · <span data-current="unit">{metric.unit[lang]}</span></th></tr></thead>
+        <tbody>
+          {rows.map(({ name, value, width }) => (
+            <tr><th scope="row">{name}</th><td><div class="region-cell"><span class="region-bar" style={`--bar-width:${width}%`} aria-hidden="true"></span><span>{formatValue(value, lang)}</span></div></td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="region-attribution">{t.source} · <a data-current="source" href={metric.source.url}>{metric.source.name[lang]}</a><br />{t.retrieved} · <time data-current="date" datetime={metric.retrieved_at}>{formatPeriod(metric.retrieved_at, lang)}</time></p>
+    </div>
+    <script is:inline id="region-data" type="application/json" set:html={serialized}></script>
+  </section>
+</Layout>
+
+<script>
+  import { formatPeriod, formatValue } from '../content.mjs';
+  import { compareRegions } from '../regions.mjs';
+
+  const page = document.querySelector('.regions');
+  const data = page?.querySelector('#region-data');
+  if (page instanceof HTMLElement && data?.textContent) {
+    const { regions, indicators } = JSON.parse(data.textContent);
+    const { language, csvDirectory } = page.dataset;
+    const controls = page.querySelector('.region-controls');
+    const indicator = page.querySelector('[data-filter="indicator"]');
+    const year = page.querySelector('[data-filter="year"]');
+    const order = page.querySelector('[data-filter="order"]');
+    const body = page.querySelector('tbody');
+    const languageLinks = document.querySelectorAll('.languages a');
+    const fields = Object.fromEntries([...page.querySelectorAll('[data-current]')].map(element => [element.getAttribute('data-current'), element]));
+    const active = () => indicators.find(metric => metric.id === indicator.value) ?? indicators[0];
+
+    function setYears(preferred) {
+      const periods = active().series.map(row => row.period).reverse();
+      year.replaceChildren(...periods.map(period => new Option(period, period)));
+      year.value = periods.includes(preferred) ? preferred : periods[0];
+    }
+
+    function render() {
+      const metric = active();
+      const period = metric.series.find(row => row.period === year.value);
+      const rows = compareRegions(regions, period.values, language, order.value);
+      body.replaceChildren(...rows.map(({ name, value, width }) => {
+        const row = document.createElement('tr');
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.textContent = name;
+        const cell = document.createElement('td');
+        const content = document.createElement('div');
+        content.className = 'region-cell';
+        const bar = document.createElement('span');
+        bar.className = 'region-bar';
+        bar.setAttribute('aria-hidden', 'true');
+        bar.style.setProperty('--bar-width', `${width}%`);
+        const number = document.createElement('span');
+        number.textContent = formatValue(value, language);
+        content.append(bar, number);
+        cell.append(content);
+        row.append(heading, cell);
+        return row;
+      }));
+
+      fields.title.textContent = metric.title[language];
+      fields.year.textContent = period.period;
+      fields.description.textContent = metric.description[language];
+      fields.unit.textContent = metric.unit[language];
+      fields.csv.setAttribute('href', `${csvDirectory}${metric.id}.csv`);
+      fields.source.setAttribute('href', metric.source.url);
+      fields.source.textContent = metric.source.name[language];
+      fields.date.setAttribute('datetime', metric.retrieved_at);
+      fields.date.textContent = formatPeriod(metric.retrieved_at, language);
+    }
+
+    function shareSelection(updateAddress) {
+      const url = new URL(location.href);
+      url.searchParams.set('indicator', active().id);
+      url.searchParams.set('year', year.value);
+      url.searchParams.set('order', order.value);
+      if (updateAddress) history.replaceState(null, '', url);
+      for (const link of languageLinks) {
+        const destination = new URL(link.href);
+        destination.search = url.search;
+        link.href = destination.href;
+      }
+    }
+
+    const query = new URLSearchParams(location.search);
+    const selected = indicators.find(metric => metric.id === query.get('indicator'));
+    indicator.value = (selected ?? indicators[0]).id;
+    order.value = query.get('order') === 'name' ? 'name' : 'value';
+    setYears(query.get('year'));
+    if (query.size) render();
+    shareSelection(false);
+    controls.hidden = false;
+    controls.addEventListener('change', event => {
+      if (event.target === indicator) setYears(year.value);
+      render();
+      shareSelection(true);
+    });
+  }
+</script>

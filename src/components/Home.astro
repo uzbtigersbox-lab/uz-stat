@@ -1,8 +1,8 @@
 ---
 import snapshot from '../../data/highlights.json';
-import { copy, formatPeriod, formatValue, projectName } from '../content.mjs';
+import { copy, formatPeriod, formatValue } from '../content.mjs';
 import Trend from './Trend.astro';
-import '../styles/site.css';
+import Layout from './Layout.astro';
 
 const { lang } = Astro.props;
 const t = copy[lang];
@@ -10,7 +10,6 @@ const { indicators } = snapshot;
 const featured = indicators[0];
 const latest = featured.series.at(-1);
 const base = import.meta.env.BASE_URL;
-const route = { uz: base, ru: `${base}ru/` };
 const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)].map(({ period }) => formatPeriod(period, lang));
 const symbols = {
   population: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M18 3.13a4 4 0 0 1 0 7.75M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
@@ -18,141 +17,69 @@ const symbols = {
   inflation: 'M19 5 5 19M9 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm10 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
 };
 ---
-<!doctype html>
-<html lang={lang === 'uz' ? 'uz-Latn' : 'ru'}>
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={t.description} />
-    <meta name="color-scheme" content="light dark" />
-    <meta property="og:title" content={`${t.title} · ${projectName}`} />
-    <meta property="og:description" content={t.description} />
-    <meta property="og:type" content="website" />
-    {Astro.site && (
-      <>
-        <link rel="canonical" href={new URL(route[lang], Astro.site)} />
-        <link rel="alternate" hreflang="uz-Latn" href={new URL(route.uz, Astro.site)} />
-        <link rel="alternate" hreflang="ru" href={new URL(route.ru, Astro.site)} />
-      </>
-    )}
-    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <title>{t.title} · {projectName}</title>
-    <script is:inline>
-      try {
-        const saved = localStorage.getItem('uz-stat-theme');
-        if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
-      } catch {}
-    </script>
-  </head>
-  <body>
-    <a class="skip-link" href="#main">{t.skip}</a>
-    <header class="masthead">
-      <div class="container masthead-inner">
-        <a class="brand" href={route[lang]} aria-label={`${projectName} · ${t.home}`}>
-          <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18v-4m7 4V9m7 9V5" /></svg></span>
-          {projectName}
-        </a>
-        <nav class="section-links" aria-label={t.home}>
-          <a href="#indicators">{t.indicators}</a>
-          <a href="#sources">{t.sources}</a>
-        </nav>
-        <div class="tools">
-          <nav class="languages" aria-label={t.language}>
-            <a lang="uz-Latn" href={route.uz} hreflang="uz-Latn" aria-label="Oʻzbekcha" aria-current={lang === 'uz' ? 'page' : undefined}>Oʻz</a>
-            <a lang="ru" href={route.ru} hreflang="ru" aria-label="Русский" aria-current={lang === 'ru' ? 'page' : undefined}>Ру</a>
-          </nav>
-          <button type="button" class="theme-toggle" aria-label={t.theme} aria-pressed="false" hidden>
-            <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13.35A9 9 0 0 1 10.65 3 9 9 0 1 0 21 13.35Z" /></svg>
-            <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>
-          </button>
-        </div>
+<Layout lang={lang} title={t.title} description={t.description}>
+  <section class="hero">
+    <div class="hero-intro">
+      <p class="eyebrow"><span aria-hidden="true"></span>{t.openData}</p>
+      <h1>{t.title}</h1>
+      <p class="hero-description">{t.description}</p>
+      <div class="hero-actions">
+        <a class="hero-action" href="#indicators">{t.browse}</a>
+        <a class="hero-source" href={`${base}${lang === 'ru' ? 'ru/' : ''}regions/`}>{t.compareRegions}</a>
       </div>
-    </header>
-    <main id="main" class="container">
-      <section class="hero">
-        <div class="hero-intro">
-          <p class="eyebrow"><span aria-hidden="true"></span>{t.openData}</p>
-          <h1>{t.title}</h1>
-          <p class="hero-description">{t.description}</p>
-          <a class="hero-action" href="#indicators">{t.browse}</a>
-        </div>
-        <figure class="hero-figure">
-          <figcaption>{featured.title[lang]}</figcaption>
-          <div class="hero-value"><strong>{formatValue(latest.value, lang)}</strong> <span>{featured.unit[lang]}</span></div>
-          <Trend indicator={featured} lang={lang} prominent />
-          <div class="chart-scale" aria-hidden="true">{periodRange(featured).map(period => <span>{period}</span>)}</div>
-          <a class="hero-source" href={`#${featured.id}`}>{t.viewData}</a>
-        </figure>
-      </section>
-      <section class="indicators" id="indicators" aria-labelledby="indicators-title">
-        <h2 id="indicators-title">{t.highlights}</h2>
-        <p class="section-description">{t.highlightsNote}</p>
-        <div class="card-grid">
-          {indicators.map((indicator) => {
-            const point = indicator.series.at(-1);
-            return (
-              <article id={indicator.id} class="card" aria-labelledby={`title-${indicator.id}`}>
-                <div class="card-category">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={symbols[indicator.id]} /></svg>
-                  {t.themeNames[indicator.id]}
+    </div>
+    <figure class="hero-figure">
+      <figcaption>{featured.title[lang]}</figcaption>
+      <div class="hero-value"><strong>{formatValue(latest.value, lang)}</strong> <span>{featured.unit[lang]}</span></div>
+      <Trend indicator={featured} lang={lang} prominent />
+      <div class="chart-scale" aria-hidden="true">{periodRange(featured).map(period => <span>{period}</span>)}</div>
+      <a class="hero-source" href={`#${featured.id}`}>{t.indicatorDetails}</a>
+    </figure>
+  </section>
+  <section class="indicators" id="indicators" aria-labelledby="indicators-title">
+    <h2 id="indicators-title">{t.highlights}</h2>
+    <p class="section-description">{t.highlightsNote}</p>
+    <div class="card-grid">
+      {indicators.map((indicator) => {
+        const point = indicator.series.at(-1);
+        return (
+          <article id={indicator.id} class="card" aria-labelledby={`title-${indicator.id}`}>
+            <div class="card-category">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={symbols[indicator.id]} /></svg>
+              {t.themeNames[indicator.id]}
+            </div>
+            <h3 id={`title-${indicator.id}`}>{indicator.title[lang]}</h3>
+            <p class="card-value"><strong>{formatValue(point.value, lang)}</strong> <span>{indicator.unit[lang]}</span></p>
+            <p class="period">{formatPeriod(point.period, lang)}</p>
+            <Trend indicator={indicator} lang={lang} />
+            <div class="chart-scale" aria-hidden="true">{periodRange(indicator).map(period => <span>{period}</span>)}</div>
+            <p class="definition">{indicator.description[lang]}</p>
+            <div class="actions">
+              <a href={`${base}data/${indicator.id}.csv`} download>{t.download}</a>
+              <details>
+                <summary>{t.viewData}</summary>
+                <div class="table-wrap" tabindex="0" role="region" aria-label={`${t.viewData} · ${indicator.title[lang]}`}>
+                  <table aria-label={indicator.title[lang]}>
+                    <thead><tr><th scope="col">{t.period}</th><th scope="col">{t.value} · {indicator.unit[lang]}</th></tr></thead>
+                    <tbody>{[...indicator.series].reverse().map(row => <tr><th scope="row">{formatPeriod(row.period, lang)}</th><td>{formatValue(row.value, lang)}</td></tr>)}</tbody>
+                  </table>
                 </div>
-                <h3 id={`title-${indicator.id}`}>{indicator.title[lang]}</h3>
-                <p class="card-value"><strong>{formatValue(point.value, lang)}</strong> <span>{indicator.unit[lang]}</span></p>
-                <p class="period">{formatPeriod(point.period, lang)}</p>
-                <Trend indicator={indicator} lang={lang} />
-                <div class="chart-scale" aria-hidden="true">{periodRange(indicator).map(period => <span>{period}</span>)}</div>
-                <p class="definition">{indicator.description[lang]}</p>
-                <div class="actions">
-                  <a href={`${base}data/${indicator.id}.csv`} download>{t.download}</a>
-                  <details>
-                    <summary>{t.viewData}</summary>
-                    <div class="table-wrap">
-                      <table aria-label={indicator.title[lang]}>
-                        <thead><tr><th scope="col">{t.period}</th><th scope="col">{t.value} · {indicator.unit[lang]}</th></tr></thead>
-                        <tbody>{[...indicator.series].reverse().map(row => <tr><th scope="row">{formatPeriod(row.period, lang)}</th><td>{formatValue(row.value, lang)}</td></tr>)}</tbody>
-                      </table>
-                    </div>
-                  </details>
-                </div>
-                <p class="attribution">{t.source} · <a href={indicator.source.url}>{indicator.source.name[lang]}</a><br />{t.retrieved} · <time datetime={indicator.retrieved_at}>{formatPeriod(indicator.retrieved_at, lang)}</time></p>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-      <section class="source-panel" id="sources" aria-labelledby="sources-title">
-        <div>
-          <h2 id="sources-title">{t.sources}</h2>
-          <p>{t.sourceIntro}</p>
-          <p>{t.sourceReport}</p>
-        </div>
-        <div class="source-links">
-          <a href="https://siat.stat.uz/">{t.sourceCatalog}</a>
-          <a href="https://stat.uz/ru/obrashcheniya/poryadok-rassmotreniya-obrashchenij/17-partnerships/87-open-data-portal">{t.sourceTerms}</a>
-        </div>
-      </section>
-    </main>
-    <footer class="container footer"><span class="footer-name">{projectName}</span><p>{t.disclaimer}</p></footer>
-    <script>
-      const button = document.querySelector('.theme-toggle');
-      const system = matchMedia('(prefers-color-scheme: dark)');
-      const root = document.documentElement;
-      const current = () => root.dataset.theme ?? (system.matches ? 'dark' : 'light');
-
-      if (button instanceof HTMLButtonElement) {
-        const render = () => button.setAttribute('aria-pressed', String(current() === 'dark'));
-        render();
-        button.hidden = false;
-        system.addEventListener('change', render);
-        button.addEventListener('click', () => {
-          const selected = current() === 'dark' ? 'light' : 'dark';
-          root.dataset.theme = selected;
-          try {
-            localStorage.setItem('uz-stat-theme', selected);
-          } catch {}
-          render();
-        });
-      }
-    </script>
-  </body>
-</html>
+              </details>
+            </div>
+            <p class="attribution">{t.source} · <a href={indicator.source.url}>{indicator.source.name[lang]}</a><br />{t.retrieved} · <time datetime={indicator.retrieved_at}>{formatPeriod(indicator.retrieved_at, lang)}</time></p>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+  <section class="source-panel" id="sources" aria-labelledby="sources-title">
+    <div>
+      <h2 id="sources-title">{t.sources}</h2>
+      <p>{t.sourceIntro}</p>
+      <p>{t.sourceReport}</p>
+    </div>
+    <div class="source-links">
+      <a href="https://siat.stat.uz/">{t.sourceCatalog}</a>
+    </div>
+  </section>
+</Layout>
