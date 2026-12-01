@@ -1,0 +1,40 @@
+---
+import { copy, formatPeriod, formatValue } from '../content.mjs';
+
+const { indicator, lang, prominent = false } = Astro.props;
+const series = indicator.series;
+const first = series.at(0);
+const latest = series.at(-1);
+const w = prominent ? 480 : 280;
+const h = prominent ? 174 : 55;
+const left = 3;
+const right = w - 5;
+const top = prominent ? 19 : 5;
+const bottom = h - (prominent ? 18 : 5);
+const values = series.map(({ value }) => value);
+const low = Math.min(...values);
+const high = Math.max(...values);
+const timestamps = series.map(({ period }) => Date.parse(period));
+const duration = timestamps.at(-1) - timestamps[0] || 1;
+const points = series.map(({ value }, i) => [
+  left + (right - left) * (timestamps[i] - timestamps[0]) / duration,
+  high === low ? (top + bottom) / 2 : bottom - (bottom - top) * (value - low) / (high - low),
+]);
+const line = points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+const [lastX, lastY] = points.at(-1);
+const [startX] = points[0];
+const label = `${copy[lang].chartTitle}: ${indicator.title[lang]}. ${formatPeriod(first.period, lang)} · ${formatValue(first.value, lang)} ${indicator.unit[lang]}; ${formatPeriod(latest.period, lang)} · ${formatValue(latest.value, lang)} ${indicator.unit[lang]}.`;
+const gradient = `fill-${indicator.id}-${prominent ? 'hero' : 'card'}`;
+---
+<svg class:list={['trend', { prominent }]} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="currentColor" stop-opacity={prominent ? '.24' : '.11'} />
+      <stop stop-color="currentColor" stop-opacity="0" offset="1" />
+    </linearGradient>
+  </defs>
+  {prominent && [17, 62, 107, 152].map((y) => <line x1={left} x2={right} y1={y} y2={y} stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 5" />)}
+  <polygon points={`${startX},${h} ${line} ${lastX},${h}`} fill={`url(#${gradient})`} />
+  <polyline points={line} fill="none" stroke="currentColor" stroke-width={prominent ? '3' : '2'} stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+  {prominent && <circle cx={lastX} cy={lastY} r="4.5" fill="currentColor" />}
+</svg>

@@ -1,0 +1,363 @@
+{
+  "indicators": [
+    {
+      "id": "population",
+      "title": {
+        "uz": "Aholi soni",
+        "ru": "Численность населения"
+      },
+      "unit": {
+        "uz": "ming kishi",
+        "ru": "тыс. человек"
+      },
+      "description": {
+        "uz": "Yil boshida Oʻzbekistonda doimiy yashovchi aholi soni. Qator soʻnggi aholi roʻyxati asosida qayta hisoblangan.",
+        "ru": "Число постоянных жителей Узбекистана на начало года. Исторический ряд пересчитан с учётом последней переписи."
+      },
+      "source": {
+        "name": {
+          "uz": "Oʻzbekiston Milliy statistika qoʻmitasi (SIAT)",
+          "ru": "Национальный комитет Узбекистана по статистике (SIAT)"
+        },
+        "url": "https://siat.stat.uz/data/246/"
+      },
+      "retrieved_at": "2026-12-01",
+      "series": [
+        {
+          "period": "2010",
+          "value": 29215.9
+        },
+        {
+          "period": "2011",
+          "value": 29689.1
+        },
+        {
+          "period": "2012",
+          "value": 30139.5
+        },
+        {
+          "period": "2013",
+          "value": 30596.6
+        },
+        {
+          "period": "2014",
+          "value": 31110.7
+        },
+        {
+          "period": "2015",
+          "value": 31654.6
+        },
+        {
+          "period": "2016",
+          "value": 32228
+        },
+        {
+          "period": "2017",
+          "value": 32788.1
+        },
+        {
+          "period": "2018",
+          "value": 33327.4
+        },
+        {
+          "period": "2019",
+          "value": 33928.4
+        },
+        {
+          "period": "2020",
+          "value": 34585
+        },
+        {
+          "period": "2021",
+          "value": 35258.4
+        },
+        {
+          "period": "2022",
+          "value": 35981.5
+        },
+        {
+          "period": "2023",
+          "value": 36766.7
+        },
+        {
+          "period": "2024",
+          "value": 37559.1
+        },
+        {
+          "period": "2025",
+          "value": 38321.6
+        },
+        {
+          "period": "2026",
+          "value": 39023.6
+        }
+      ]
+    },
+    {
+      "id": "gdp",
+      "title": {
+        "uz": "Nominal YaIM",
+        "ru": "Номинальный ВВП"
+      },
+      "unit": {
+        "uz": "mlrd soʻm",
+        "ru": "млрд сумов"
+      },
+      "description": {
+        "uz": "Mamlakatda ishlab chiqarilgan yakuniy tovar va xizmatlarning yillik qiymati. Joriy narxlar qoʻllanadi, shuning uchun narxlar oʻzgarishi ham koʻrsatkichga taʼsir qiladi.",
+        "ru": "Стоимость конечных товаров и услуг, произведённых в стране за год. Показатель рассчитан в текущих ценах, поэтому на него влияет изменение цен."
+      },
+      "source": {
+        "name": {
+          "uz": "Oʻzbekiston Milliy statistika qoʻmitasi (SIAT)",
+          "ru": "Национальный комитет Узбекистана по статистике (SIAT)"
+        },
+        "url": "https://siat.stat.uz/data/1920/"
+      },
+      "retrieved_at": "2026-12-01",
+      "series": [
+        {
+          "period": "1991",
+          "value": 61.5
+        },
+        {
+          "period": "1995",
+          "value": 302.8
+        },
+        {
+          "period": "2000",
+          "value": 3255.6
+        },
+        {
+          "period": "2005",
+          "value": 15923.4
+        },
+        {
+          "period": "2010",
+          "value": 88102.4
+        },
+        {
+          "period": "2011",
+          "value": 115627.8
+        },
+        {
+          "period": "2012",
+          "value": 142333
+        },
+        {
+          "period": "2013",
+          "value": 173201.5
+        },
+        {
+          "period": "2014",
+          "value": 210998.3
+        },
+        {
+          "period": "2015",
+          "value": 250544.6
+        },
+        {
+          "period": "2016",
+          "value": 290213.4
+        },
+        {
+          "period": "2017",
+          "value": 427595.8
+        },
+        {
+          "period": "2018",
+          "value": 566122.8
+        },
+        {
+          "period": "2019",
+          "value": 708712
+        },
+        {
+          "period": "2020",
+          "value": 806976.5
+        },
+        {
+          "period": "2021",
+          "value": 983099.1
+        },
+        {
+          "period": "2022",
+          "value": 1184336.1
+        },
+        {
+          "period": "2023",
+          "value": 1433975.7
+        },
+        {
+          "period": "2024",
+          "value": 1754667.1
+        },
+        {
+          "period": "2025",
+          "value": 2126818.6
+        }
+      ]
+    },
+    {
+      "id": "inflation",
+      "title": {
+        "uz": "Yillik inflyatsiya",
+        "ru": "Годовая инфляция"
+      },
+      "unit": {
+        "uz": "%",
+        "ru": "%"
+      },
+      "description": {
+        "uz": "Isteʼmol savatidagi tovar va xizmatlar narxi oʻtgan yilning shu oyiga nisbatan qancha oʻzgargani. Foizdagi oʻzgarishni olish uchun isteʼmol narxlari indeksidan 100 ayiriladi.",
+        "ru": "Изменение цен на потребительскую корзину к тому же месяцу прошлого года. Чтобы получить изменение в процентах, из индекса потребительских цен вычитается 100."
+      },
+      "source": {
+        "name": {
+          "uz": "Oʻzbekiston Milliy statistika qoʻmitasi (SIAT)",
+          "ru": "Национальный комитет Узбекистана по статистике (SIAT)"
+        },
+        "url": "https://siat.stat.uz/data/4689/"
+      },
+      "retrieved_at": "2026-12-01",
+      "series": [
+        {
+          "period": "2024-01",
+          "value": 8.6
+        },
+        {
+          "period": "2024-02",
+          "value": 8.4
+        },
+        {
+          "period": "2024-03",
+          "value": 8
+        },
+        {
+          "period": "2024-04",
+          "value": 8.1
+        },
+        {
+          "period": "2024-05",
+          "value": 10.6
+        },
+        {
+          "period": "2024-06",
+          "value": 10.6
+        },
+        {
+          "period": "2024-07",
+          "value": 10.5
+        },
+        {
+          "period": "2024-08",
+          "value": 10.5
+        },
+        {
+          "period": "2024-09",
+          "value": 10.5
+        },
+        {
+          "period": "2024-10",
+          "value": 10.2
+        },
+        {
+          "period": "2024-11",
+          "value": 10
+        },
+        {
+          "period": "2024-12",
+          "value": 9.8
+        },
+        {
+          "period": "2025-01",
+          "value": 9.9
+        },
+        {
+          "period": "2025-02",
+          "value": 10.1
+        },
+        {
+          "period": "2025-03",
+          "value": 10.3
+        },
+        {
+          "period": "2025-04",
+          "value": 10.1
+        },
+        {
+          "period": "2025-05",
+          "value": 8.7
+        },
+        {
+          "period": "2025-06",
+          "value": 8.7
+        },
+        {
+          "period": "2025-07",
+          "value": 8.9
+        },
+        {
+          "period": "2025-08",
+          "value": 8.8
+        },
+        {
+          "period": "2025-09",
+          "value": 8
+        },
+        {
+          "period": "2025-10",
+          "value": 7.8
+        },
+        {
+          "period": "2025-11",
+          "value": 7.5
+        },
+        {
+          "period": "2025-12",
+          "value": 7.3
+        },
+        {
+          "period": "2026-01",
+          "value": 7.2
+        },
+        {
+          "period": "2026-02",
+          "value": 7.3
+        },
+        {
+          "period": "2026-03",
+          "value": 7.1
+        },
+        {
+          "period": "2026-04",
+          "value": 7
+        },
+        {
+          "period": "2026-05",
+          "value": 5.5
+        },
+        {
+          "period": "2026-06",
+          "value": 6.4
+        },
+        {
+          "period": "2026-07",
+          "value": 6.4
+        },
+        {
+          "period": "2026-08",
+          "value": 6.2
+        },
+        {
+          "period": "2026-09",
+          "value": 6.4
+        },
+        {
+          "period": "2026-10",
+          "value": 6.5
+        }
+      ]
+    }
+  ]
+}

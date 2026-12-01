@@ -1,0 +1,75 @@
+export const projectName = 'OʻzStatistika';
+
+export const copy = {
+  uz: {
+    title: 'Oʻzbekiston raqamlarda',
+    description: 'Aholi, iqtisodiyot va narxlar boʻyicha asosiy koʻrsatkichlar. Rasmiy manbalardan olingan maʼlumotlarni taqqoslang va CSV formatida yuklab oling.',
+    home: 'Bosh sahifa',
+    indicators: 'Koʻrsatkichlar',
+    sources: 'Manbalar',
+    openData: 'Ochiq maʼlumotlar',
+    browse: 'Koʻrsatkichlarni koʻrish',
+    highlights: 'Asosiy koʻrsatkichlar',
+    highlightsNote: 'Soʻnggi eʼlon qilingan qiymatlar va yillar boʻyicha oʻzgarishlar.',
+    viewData: 'Qiymatlar jadvali',
+    period: 'Davr',
+    value: 'Qiymat',
+    retrieved: 'Yuklab olingan sana',
+    source: 'Manba',
+    download: 'CSV yuklab olish',
+    sourceIntro: 'Qiymatlar Oʻzbekiston Respublikasi Milliy statistika qoʻmitasining ochiq maʼlumotlaridan olingan. Har bir koʻrsatkich yonida asl jadval va yuklab olingan sana berilgan.',
+    sourceCatalog: 'SIAT katalogi',
+    sourceTerms: 'Maʼlumotlardan foydalanish shartlari',
+    sourceReport: 'Metodologiya va birliklar uchun koʻrsatkichning SIAT sahifasiga qarang.',
+    disclaimer: 'Norasmiy loyiha. Maʼlumotlar ochiq rasmiy manbalardan olingan. Asl manbalarni tekshiring.',
+    skip: 'Asosiy mazmunga oʻtish',
+    language: 'Sahifa tili',
+    theme: 'Rang mavzusini almashtirish',
+    chartTitle: 'Davrlar boʻyicha oʻzgarish',
+    themeNames: { population: 'Aholi', gdp: 'Iqtisodiyot', inflation: 'Narxlar' },
+  },
+  ru: {
+    title: 'Узбекистан в цифрах',
+    description: 'Ключевые показатели населения, экономики и цен. Сравнивайте данные из официальных источников и скачивайте их в CSV.',
+    home: 'Главная',
+    indicators: 'Показатели',
+    sources: 'Источники',
+    openData: 'Открытые данные',
+    browse: 'Смотреть показатели',
+    highlights: 'Главные показатели',
+    highlightsNote: 'Последние опубликованные значения и динамика по годам.',
+    viewData: 'Таблица значений',
+    period: 'Период',
+    value: 'Значение',
+    retrieved: 'Дата выгрузки',
+    source: 'Источник',
+    download: 'Скачать CSV',
+    sourceIntro: 'Значения взяты из открытых данных Национального комитета Республики Узбекистан по статистике. Для каждого показателя указаны исходная таблица и дата выгрузки.',
+    sourceCatalog: 'Каталог SIAT',
+    sourceTerms: 'Условия использования данных',
+    sourceReport: 'Методику расчёта и единицы измерения можно уточнить на странице показателя в SIAT.',
+    disclaimer: 'Неофициальный проект. Данные взяты из открытых официальных источников. Сверяйтесь с первоисточником.',
+    skip: 'Перейти к основному содержимому',
+    language: 'Язык страницы',
+    theme: 'Переключить цветовую тему',
+    chartTitle: 'Динамика по периодам',
+    themeNames: { population: 'Население', gdp: 'Экономика', inflation: 'Цены' },
+  },
+};
+
+export function formatValue(value, lang) {
+  return new Intl.NumberFormat(lang === 'uz' ? 'uz-Latn-UZ' : 'ru-RU', {
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+export function formatPeriod(period, lang) {
+  if (period.length === 4) return period;
+  const date = new Date(`${period.length === 7 ? `${period}-01` : period}T00:00:00Z`);
+  return new Intl.DateTimeFormat(lang === 'uz' ? 'uz-Latn-UZ' : 'ru-RU', {
+    timeZone: 'UTC',
+    year: 'numeric',
+    month: period.length === 7 ? 'long' : '2-digit',
+    ...(period.length === 10 && { day: '2-digit' }),
+  }).format(date);
+}
