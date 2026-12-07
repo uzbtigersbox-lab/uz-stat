@@ -64,18 +64,22 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 
 <script>
   import { formatPeriod, formatValue } from '../content.mjs';
-  import { compareRegions } from '../regions.mjs';
+  import { fetchStatisticsSnapshot, setCsvDownload } from '../catalog.mjs';
+  import { applyRegionalSnapshot, compareRegions, regionalCsvRows } from '../regions.mjs';
 
   const page = document.querySelector('.regions');
   const data = page?.querySelector('#region-data');
   if (page instanceof HTMLElement && data?.textContent) {
-    const { regions, indicators } = JSON.parse(data.textContent);
+    const built = JSON.parse(data.textContent);
+    const { regions } = built;
+    let { indicators } = built;
     const { language, csvDirectory } = page.dataset;
     const controls = page.querySelector('.region-controls');
     const indicator = page.querySelector('[data-filter="indicator"]');
     const year = page.querySelector('[data-filter="year"]');
     const order = page.querySelector('[data-filter="order"]');
     const body = page.querySelector('tbody');
+    let requestedYear;
     const languageLinks = document.querySelectorAll('.languages a');
     const fields = Object.fromEntries([...page.querySelectorAll('[data-current]')].map(element => [element.getAttribute('data-current'), element]));
     const active = () => indicators.find(metric => metric.id === indicator.value) ?? indicators[0];
@@ -114,7 +118,12 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
       fields.year.textContent = period.period;
       fields.description.textContent = metric.description[language];
       fields.unit.textContent = metric.unit[language];
-      fields.csv.setAttribute('href', `${csvDirectory}${metric.id}.csv`);
+      if (JSON.stringify(metric.series) !== JSON.stringify(built.indicators.find(item => item.id === metric.id).series)) {
+        setCsvDownload(fields.csv, `${metric.id}.csv`, regionalCsvRows(regions, metric));
+      } else {
+        if (fields.csv.href.startsWith('blob:')) URL.revokeObjectURL(fields.csv.href);
+        fields.csv.setAttribute('href', `${csvDirectory}${metric.id}.csv`);
+      }
       fields.source.setAttribute('href', metric.source.url);
       fields.source.textContent = metric.source.name[language];
       fields.date.setAttribute('datetime', metric.retrieved_at);
@@ -138,14 +147,26 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
     const selected = indicators.find(metric => metric.id === query.get('indicator'));
     indicator.value = (selected ?? indicators[0]).id;
     order.value = query.get('order') === 'name' ? 'name' : 'value';
-    setYears(query.get('year'));
+    requestedYear = query.get('year');
+    setYears(requestedYear);
     if (query.size) render();
     shareSelection(false);
     controls.hidden = false;
     controls.addEventListener('change', event => {
       if (event.target === indicator) setYears(year.value);
+      if (event.target === indicator || event.target === year) requestedYear = year.value;
       render();
       shareSelection(true);
+    });
+    fetchStatisticsSnapshot('regions.json').then(published => {
+      if (!published) return;
+      indicators = applyRegionalSnapshot(built, published);
+      setYears(requestedYear);
+      render();
+      shareSelection(false);
+    });
+    addEventListener('pagehide', event => {
+      if (!event.persisted && fields.csv.href.startsWith('blob:')) URL.revokeObjectURL(fields.csv.href);
     });
   }
 </script>

@@ -1,0 +1,54 @@
+name: Refresh statistics
+
+on:
+  schedule:
+    - cron: '29 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: statistics-data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Read last published data
+        run: |
+          git fetch origin refs/heads/statistics-data:refs/remotes/origin/statistics-data
+          git restore --source=origin/statistics-data -- data/catalog.json data/regions.json data/raw/catalog data/raw/siat
+      - name: Fetch and validate official sources
+        run: |
+          node scripts/update-catalog.mjs
+          if ! node scripts/update-regions.mjs; then
+            echo '::warning::SIAT regional update failed. Keeping the last verified regional snapshot.'
+          fi
+          npm ci
+          npm run build
+      - name: Publish verified snapshots
+        run: |
+          publish_dir="$(mktemp -d)"
+          git worktree add --detach "$publish_dir" origin/statistics-data
+          cp data/catalog.json data/regions.json "$publish_dir/data/"
+          cp -r data/raw/catalog "$publish_dir/data/raw/"
+          cp -r data/raw/siat "$publish_dir/data/raw/"
+          git -C "$publish_dir" add data/catalog.json data/regions.json data/raw/catalog data/raw/siat
+          if git -C "$publish_dir" diff --cached --quiet; then
+            exit 0
+          fi
+          git -C "$publish_dir" \
+            -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Refresh official statistics"
+          git -C "$publish_dir" push origin HEAD:refs/heads/statistics-data

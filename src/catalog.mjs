@@ -1,0 +1,111 @@
+export const catalogCopy = {
+  ru: {
+    title: 'Каталог статистики',
+    description: 'Показатели Узбекистана по данным официальных источников. По умолчанию показано последнее опубликованное наблюдение для каждого ряда.',
+    categories: { population: 'Население', economy: 'Экономика', prices: 'Цены и курсы', labor: 'Рынок труда', trade: 'Торговля', social: 'Социальная сфера' },
+    search: 'Название показателя',
+    category: 'Тема',
+    allCategories: 'Все темы',
+    indicator: 'Показатель',
+    year: 'Год',
+    latest: 'Последние наблюдения',
+    allYears: 'Все годы',
+    found: count => `Показателей: ${count}`,
+    noResults: 'Для выбранных условий данных нет.',
+    latestInYear: 'Последнее наблюдение за выбранный год',
+    missingYear: 'За выбранный год наблюдений нет.',
+    history: 'История показателя',
+  },
+  uz: {
+    title: 'Statistika katalogi',
+    description: 'Rasmiy manbalardagi Oʻzbekiston koʻrsatkichlari. Dastlab har bir qatorning eng soʻnggi eʼlon qilingan qiymati koʻrsatiladi.',
+    categories: { population: 'Aholi', economy: 'Iqtisodiyot', prices: 'Narxlar va kurslar', labor: 'Mehnat bozori', trade: 'Savdo', social: 'Ijtimoiy soha' },
+    search: 'Koʻrsatkich nomi',
+    category: 'Mavzu',
+    allCategories: 'Barcha mavzular',
+    indicator: 'Koʻrsatkich',
+    year: 'Yil',
+    latest: 'Soʻnggi kuzatuvlar',
+    allYears: 'Barcha yillar',
+    found: count => `Koʻrsatkichlar: ${count}`,
+    noResults: 'Tanlangan shartlarga mos maʼlumot yoʻq.',
+    latestInYear: 'Tanlangan yildagi soʻnggi kuzatuv',
+    missingYear: 'Tanlangan yil uchun kuzatuvlar yoʻq.',
+    history: 'Koʻrsatkich tarixi',
+  },
+};
+
+export function getYears(entries) {
+  return [...new Set(entries.flatMap(entry => entry.series.map(point => point.period.slice(0, 4))))].sort().reverse();
+}
+
+export function rowsForYear(series, year) {
+  return year ? series.filter(point => point.period.startsWith(year)) : series;
+}
+
+const feedBase = 'https://raw.githubusercontent.com/uzbtigersbox-lab/uz-stat/statistics-data/data/';
+
+export async function fetchStatisticsSnapshot(filename) {
+  try {
+    const response = await fetch(feedBase + filename, {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(5000),
+    });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchPublishedCatalog() {
+  const snapshot = await fetchStatisticsSnapshot('catalog.json');
+  return Array.isArray(snapshot?.entries) ? snapshot.entries : [];
+}
+
+export function setCsvDownload(link, filename, rows) {
+  const url = URL.createObjectURL(new Blob([rows.join('\r\n') + '\r\n'], { type: 'text/csv' }));
+  if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+  link.href = url;
+  link.download = filename;
+  return url;
+}
+
+
+export function isPeriod(value, length = value?.length) {
+  if (typeof value !== 'string' || value.length !== length ||
+      !/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(value)) return false;
+  const day = length === 4 ? value + '-01-01' : length === 7 ? value + '-01' : value;
+  const date = new Date(day + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+
+export function applyPublishedEntries(entries, published) {
+  const current = new Map(published.map(entry => [entry?.id, entry]));
+  return entries.map(entry => {
+    const candidate = current.get(entry.id);
+    if (!candidate || !isPeriod(candidate.retrieved_at, 10) || candidate.retrieved_at < entry.retrieved_at ||
+        !Array.isArray(candidate.series) || !candidate.series.every((point, index) =>
+          point && isPeriod(point.period, entry.series[0].period.length) &&
+          (entry.frequency !== 'quarterly' || ['03', '06', '09', '12'].includes(point.period.slice(-2))) &&
+          Number.isFinite(point.value) && (!index || point.period > candidate.series[index - 1].period)) ||
+        !(candidate.series.at(-1)?.period >= entry.series.at(-1).period)) {
+      return entry;
+    }
+    return { ...entry, series: candidate.series, retrieved_at: candidate.retrieved_at };
+  });
+}
+
+export function writeCatalogQuery(values) {
+  const url = new URL(location.href);
+  for (const [key, value] of Object.entries(values)) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
+  history.replaceState(null, '', url);
+  for (const link of document.querySelectorAll('.languages a')) {
+    const destination = new URL(link.href);
+    destination.search = url.search;
+    link.href = destination.href;
+  }
+}

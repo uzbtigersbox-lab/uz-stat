@@ -162,3 +162,40 @@ td { font-variant-numeric: tabular-nums; text-align: end; }
   .region-cell span:last-child { min-width: 5.5rem; }
   .region-bar { display: flex; }
 }
+
+.catalog .report-heading h1 { max-width: 32ch; overflow-wrap: anywhere; }
+.catalog-controls { display: grid; gap: .65rem; margin-block: 1rem; }
+.catalog-controls label, .indicator-year { display: grid; min-width: 0; gap: .2rem; font-weight: 650; font-size: .85rem; }
+.catalog-controls input, .catalog-controls select, .indicator-year select {
+  width: 100%;
+  min-height: 44px;
+  padding: .4rem .55rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+.catalog-controls :focus-visible, .indicator-year :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.catalog-result { margin-block: .65rem; color: var(--muted); font-size: .86rem; }
+.catalog-table { background: var(--surface); border-top: 2px solid var(--accent); font-size: .87rem; }
+.catalog-table td, .catalog-table th { padding: .65rem .45rem; text-align: start; }
+.catalog-table td:last-child, .catalog-table th:last-child { text-align: end; }
+.catalog-table tbody tr:nth-child(even) { background: var(--muted-surface); }
+.catalog-table small { display: block; margin-top: .16rem; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.catalog-table th a { overflow-wrap: anywhere; font-weight: 650; }
+.catalog-indicator-body { display: grid; align-items: start; gap: 1.25rem; margin-top: 1.2rem; }
+.catalog-figure, .catalog-table-panel { min-width: 0; background: var(--surface); border-top: 3px solid var(--accent); padding: .85rem; }
+.catalog-latest { color: var(--muted); font-size: .82rem; }
+.catalog-figure strong { display: block; font-size: clamp(1.8rem, 4vw, 3rem); font-variant-numeric: tabular-nums; }
+.catalog-figure .trend { margin-top: .75rem; }
+.catalog-figure p:last-child { margin-top: .6rem; font-size: .88rem; }
+.catalog-history { margin-top: .5rem; max-height: 24rem; }
+.catalog-csv { display: inline-block; padding-block: .6rem; }
+.catalog-table thead th { vertical-align: top; }
+
+@media (min-width: 40rem) {
+  .catalog-controls { grid-template-columns: minmax(10rem, 2fr) minmax(9rem, 1fr) minmax(10rem, 1fr); }
+  .catalog-indicator-body { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); }
+  .catalog-table td, .catalog-table th { padding-inline: .85rem; }
+}
