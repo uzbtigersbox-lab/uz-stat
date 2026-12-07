@@ -1,6 +1,8 @@
-import { mkdir, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 
-const sourceHost = 'https://api.siat.stat.uz'
+import { loadSiatExport } from './catalog-siat.mjs'
+
+const dataDir = new URL('../data/', import.meta.url)
 const sourceName = {
   uz: 'Oʻzbekiston Milliy statistika qoʻmitasi (SIAT)',
   ru: 'Национальный комитет Узбекистана по статистике (SIAT)',
@@ -59,20 +61,21 @@ const indicators = [
   },
 ]
 
-async function fetchText(url) {
-  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20_000) })
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`)
-  return response.text()
+const fromCatalog = process.argv.includes('--catalog-archive')
+const catalog = fromCatalog ? JSON.parse(await readFile(new URL('catalog.json', dataDir), 'utf8')) : null
+
+async function loadRegionalExport(dataset) {
+  if (!catalog) return loadSiatExport(dataset)
+  const source = `https://siat.stat.uz/data/${dataset}/`
+  if (!catalog.entries.some(entry => entry.source.url === source && entry.retrieved_at === retrievedAt)) {
+    throw new Error(`SIAT ${dataset}: no verified catalog download for ${retrievedAt}`)
+  }
+  const raw = await readFile(new URL(`raw/catalog/siat-${dataset}.json`, dataDir), 'utf8')
+  return { raw, rows: JSON.parse(raw)[0]?.data }
 }
 
 async function loadIndicator({ id, dataset, ...copy }) {
-  const endpoint = `${sourceHost}/sdmx/${dataset}/table/download/?download_format=json`
-  const download = JSON.parse(await fetchText(endpoint))
-  const dataUrl = new URL(download.file)
-  if (dataUrl.origin !== sourceHost) throw new Error(`${id}: unexpected download host`)
-
-  const raw = await fetchText(dataUrl)
-  const sourceRows = JSON.parse(raw)[0]?.data
+  const { raw, rows: sourceRows } = await loadRegionalExport(dataset)
   if (!Array.isArray(sourceRows)) throw new Error(`${id}: invalid table`)
 
   const rows = territories.map(({ code, id: territoryId }) => {
@@ -107,8 +110,21 @@ async function writeAtomic(directory, name, contents) {
   await rename(temp, new URL(name, directory))
 }
 
+const regionalSnapshot = new URL('regions.json', dataDir)
+let previous
+try {
+  previous = JSON.parse(await readFile(regionalSnapshot, 'utf8'))
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error
+}
+
 const results = await Promise.all(indicators.map(loadIndicator))
-const dataDir = new URL('../data/', import.meta.url)
+for (const { snapshot } of results) {
+  const old = previous?.indicators.find(indicator => indicator.id === snapshot.id)
+  if (old && snapshot.series.at(-1).period < old.series.at(-1).period) {
+    throw new Error(`SIAT ${snapshot.id}: latest complete regional year moved backwards`)
+  }
+}
 const rawDir = new URL(`raw/siat/${retrievedAt}/`, dataDir)
 await mkdir(rawDir, { recursive: true })
 await Promise.all(results.map(({ raw, snapshot }) => writeAtomic(rawDir, `${snapshot.id}.json`, raw)))

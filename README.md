@@ -26,7 +26,7 @@ GitHub Actions проверяет источники ежедневно. Пос�
 
 ```sh
 node scripts/update-catalog.mjs --strict
-node scripts/update-regions.mjs
+node scripts/update-regions.mjs --catalog-archive
 npm run build
 ```
 
