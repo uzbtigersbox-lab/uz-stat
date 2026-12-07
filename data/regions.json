@@ -1,0 +1,901 @@
+{
+  "regions": [
+    {
+      "id": "karakalpakstan",
+      "name": {
+        "uz": "Qoraqalpogʻiston Respublikasi",
+        "ru": "Республика Каракалпакстан"
+      }
+    },
+    {
+      "id": "andijan",
+      "name": {
+        "uz": "Andijon viloyati",
+        "ru": "Андижанская область"
+      }
+    },
+    {
+      "id": "bukhara",
+      "name": {
+        "uz": "Buxoro viloyati",
+        "ru": "Бухарская область"
+      }
+    },
+    {
+      "id": "jizzakh",
+      "name": {
+        "uz": "Jizzax viloyati",
+        "ru": "Джизакская область"
+      }
+    },
+    {
+      "id": "kashkadarya",
+      "name": {
+        "uz": "Qashqadaryo viloyati",
+        "ru": "Кашкадарьинская область"
+      }
+    },
+    {
+      "id": "navoi",
+      "name": {
+        "uz": "Navoiy viloyati",
+        "ru": "Навоийская область"
+      }
+    },
+    {
+      "id": "namangan",
+      "name": {
+        "uz": "Namangan viloyati",
+        "ru": "Наманганская область"
+      }
+    },
+    {
+      "id": "samarkand",
+      "name": {
+        "uz": "Samarqand viloyati",
+        "ru": "Самаркандская область"
+      }
+    },
+    {
+      "id": "surkhandarya",
+      "name": {
+        "uz": "Surxondaryo viloyati",
+        "ru": "Сурхандарьинская область"
+      }
+    },
+    {
+      "id": "syrdarya",
+      "name": {
+        "uz": "Sirdaryo viloyati",
+        "ru": "Сырдарьинская область"
+      }
+    },
+    {
+      "id": "tashkent-region",
+      "name": {
+        "uz": "Toshkent viloyati",
+        "ru": "Ташкентская область"
+      }
+    },
+    {
+      "id": "fergana",
+      "name": {
+        "uz": "Fargʻona viloyati",
+        "ru": "Ферганская область"
+      }
+    },
+    {
+      "id": "khorezm",
+      "name": {
+        "uz": "Xorazm viloyati",
+        "ru": "Хорезмская область"
+      }
+    },
+    {
+      "id": "tashkent-city",
+      "name": {
+        "uz": "Toshkent shahri",
+        "ru": "город Ташкент"
+      }
+    }
+  ],
+  "indicators": [
+    {
+      "id": "population",
+      "title": {
+        "uz": "Aholi soni",
+        "ru": "Численность населения"
+      },
+      "unit": {
+        "uz": "ming kishi",
+        "ru": "тыс. человек"
+      },
+      "description": {
+        "uz": "Yil boshida hududda doimiy yashovchi aholi soni. Qator soʻnggi aholi roʻyxati asosida qayta hisoblangan.",
+        "ru": "Численность постоянного населения территории на начало года. Исторический ряд пересчитан с учётом последней переписи."
+      },
+      "source": {
+        "name": {
+          "uz": "Oʻzbekiston Milliy statistika qoʻmitasi (SIAT)",
+          "ru": "Национальный комитет Узбекистана по статистике (SIAT)"
+        },
+        "url": "https://siat.stat.uz/data/246/"
+      },
+      "retrieved_at": "2026-12-08",
+      "series": [
+        {
+          "period": "2010",
+          "values": {
+            "karakalpakstan": 1742.2,
+            "andijan": 2609.6,
+            "bukhara": 1634.7,
+            "jizzakh": 1102.4,
+            "kashkadarya": 2645.4,
+            "navoi": 930.5,
+            "namangan": 2293.6,
+            "samarkand": 3213.1,
+            "surkhandarya": 2100.1,
+            "syrdarya": 722.5,
+            "tashkent-region": 2900.5,
+            "fergana": 3177.9,
+            "khorezm": 1623.3,
+            "tashkent-city": 2520.1
+          }
+        },
+        {
+          "period": "2011",
+          "values": {
+            "karakalpakstan": 1760.7,
+            "andijan": 2657.8,
+            "bukhara": 1660,
+            "jizzakh": 1120.8,
+            "kashkadarya": 2700.1,
+            "navoi": 943.8,
+            "namangan": 2333.8,
+            "samarkand": 3274.3,
+            "surkhandarya": 2142.4,
+            "syrdarya": 733.3,
+            "tashkent-region": 2938.7,
+            "fergana": 3231.5,
+            "khorezm": 1651.9,
+            "tashkent-city": 2540
+          }
+        },
+        {
+          "period": "2012",
+          "values": {
+            "karakalpakstan": 1774.4,
+            "andijan": 2701.1,
+            "bukhara": 1684.2,
+            "jizzakh": 1141,
+            "kashkadarya": 2755.3,
+            "navoi": 953.2,
+            "namangan": 2374.8,
+            "samarkand": 3333,
+            "surkhandarya": 2186.3,
+            "syrdarya": 745.8,
+            "tashkent-region": 2975.8,
+            "fergana": 3283.4,
+            "khorezm": 1680.7,
+            "tashkent-city": 2550.5
+          }
+        },
+        {
+          "period": "2013",
+          "values": {
+            "karakalpakstan": 1794.7,
+            "andijan": 2744.6,
+            "bukhara": 1707.2,
+            "jizzakh": 1159.7,
+            "kashkadarya": 2810.3,
+            "navoi": 961.4,
+            "namangan": 2413,
+            "samarkand": 3390.4,
+            "surkhandarya": 2228.5,
+            "syrdarya": 756.8,
+            "tashkent-region": 3011.5,
+            "fergana": 3332.5,
+            "khorezm": 1706.3,
+            "tashkent-city": 2579.7
+          }
+        },
+        {
+          "period": "2014",
+          "values": {
+            "karakalpakstan": 1820.8,
+            "andijan": 2794.9,
+            "bukhara": 1734.4,
+            "jizzakh": 1182.2,
+            "kashkadarya": 2873.9,
+            "navoi": 975,
+            "namangan": 2458.5,
+            "samarkand": 3457,
+            "surkhandarya": 2275.9,
+            "syrdarya": 770,
+            "tashkent-region": 3053.3,
+            "fergana": 3389.7,
+            "khorezm": 1737.6,
+            "tashkent-city": 2587.5
+          }
+        },
+        {
+          "period": "2015",
+          "values": {
+            "karakalpakstan": 1848.9,
+            "andijan": 2848.2,
+            "bukhara": 1763.9,
+            "jizzakh": 1205.4,
+            "kashkadarya": 2936.2,
+            "navoi": 987.9,
+            "namangan": 2508.4,
+            "samarkand": 3527.6,
+            "surkhandarya": 2326.2,
+            "syrdarya": 783.2,
+            "tashkent-region": 3097.2,
+            "fergana": 3448.4,
+            "khorezm": 1770.3,
+            "tashkent-city": 2602.8
+          }
+        },
+        {
+          "period": "2016",
+          "values": {
+            "karakalpakstan": 1878.3,
+            "andijan": 2903.3,
+            "bukhara": 1794.5,
+            "jizzakh": 1231.6,
+            "kashkadarya": 3002,
+            "navoi": 1003.6,
+            "namangan": 2557.8,
+            "samarkand": 3599.2,
+            "surkhandarya": 2380.3,
+            "syrdarya": 797,
+            "tashkent-region": 3145.8,
+            "fergana": 3509.7,
+            "khorezm": 1803,
+            "tashkent-city": 2621.9
+          }
+        },
+        {
+          "period": "2017",
+          "values": {
+            "karakalpakstan": 1905.7,
+            "andijan": 2956.9,
+            "bukhara": 1823.1,
+            "jizzakh": 1256.3,
+            "kashkadarya": 3063.7,
+            "navoi": 1019.1,
+            "namangan": 2606.7,
+            "samarkand": 3668.7,
+            "surkhandarya": 2432.1,
+            "syrdarya": 809.4,
+            "tashkent-region": 3193.2,
+            "fergana": 3569.7,
+            "khorezm": 1833.9,
+            "tashkent-city": 2649.6
+          }
+        },
+        {
+          "period": "2018",
+          "values": {
+            "karakalpakstan": 1930.5,
+            "andijan": 3006.5,
+            "bukhara": 1850,
+            "jizzakh": 1279.7,
+            "kashkadarya": 3119.8,
+            "navoi": 1034.8,
+            "namangan": 2653.9,
+            "samarkand": 3735.2,
+            "surkhandarya": 2482.5,
+            "syrdarya": 822.1,
+            "tashkent-region": 3236.6,
+            "fergana": 3625.3,
+            "khorezm": 1862.9,
+            "tashkent-city": 2687.6
+          }
+        },
+        {
+          "period": "2019",
+          "values": {
+            "karakalpakstan": 1957.7,
+            "andijan": 3061.7,
+            "bukhara": 1879.9,
+            "jizzakh": 1306.5,
+            "kashkadarya": 3180.9,
+            "navoi": 1052,
+            "namangan": 2707.2,
+            "samarkand": 3809.7,
+            "surkhandarya": 2535.9,
+            "syrdarya": 836.2,
+            "tashkent-region": 3285.9,
+            "fergana": 3688.7,
+            "khorezm": 1894.7,
+            "tashkent-city": 2731.4
+          }
+        },
+        {
+          "period": "2020",
+          "values": {
+            "karakalpakstan": 1986.6,
+            "andijan": 3122.9,
+            "bukhara": 1909.2,
+            "jizzakh": 1335.6,
+            "kashkadarya": 3245.7,
+            "navoi": 1069.7,
+            "namangan": 2765.1,
+            "samarkand": 3885.9,
+            "surkhandarya": 2593.7,
+            "syrdarya": 852.4,
+            "tashkent-region": 3339.8,
+            "fergana": 3757.8,
+            "khorezm": 1926.5,
+            "tashkent-city": 2794.1
+          }
+        },
+        {
+          "period": "2021",
+          "values": {
+            "karakalpakstan": 2013.2,
+            "andijan": 3184.6,
+            "bukhara": 1933.2,
+            "jizzakh": 1363.8,
+            "kashkadarya": 3299.5,
+            "navoi": 1086.1,
+            "namangan": 2822.1,
+            "samarkand": 3957.4,
+            "surkhandarya": 2645.7,
+            "syrdarya": 867.4,
+            "tashkent-region": 3404.5,
+            "fergana": 3826.7,
+            "khorezm": 1954.9,
+            "tashkent-city": 2899.3
+          }
+        },
+        {
+          "period": "2022",
+          "values": {
+            "karakalpakstan": 2038.7,
+            "andijan": 3252.3,
+            "bukhara": 1964.4,
+            "jizzakh": 1396,
+            "kashkadarya": 3369.8,
+            "navoi": 1105.9,
+            "namangan": 2885.4,
+            "samarkand": 4040.5,
+            "surkhandarya": 2706.8,
+            "syrdarya": 885.3,
+            "tashkent-region": 3466.4,
+            "fergana": 3904.7,
+            "khorezm": 1987.3,
+            "tashkent-city": 2978
+          }
+        },
+        {
+          "period": "2023",
+          "values": {
+            "karakalpakstan": 2068.4,
+            "andijan": 3323.6,
+            "bukhara": 2000.4,
+            "jizzakh": 1430.3,
+            "kashkadarya": 3448.7,
+            "navoi": 1127.9,
+            "namangan": 2953.8,
+            "samarkand": 4132.5,
+            "surkhandarya": 2774.2,
+            "syrdarya": 903.9,
+            "tashkent-region": 3535,
+            "fergana": 3987.7,
+            "khorezm": 2024.3,
+            "tashkent-city": 3056
+          }
+        },
+        {
+          "period": "2024",
+          "values": {
+            "karakalpakstan": 2096.7,
+            "andijan": 3397.8,
+            "bukhara": 2037.3,
+            "jizzakh": 1463,
+            "kashkadarya": 3529.7,
+            "navoi": 1147.7,
+            "namangan": 3023,
+            "samarkand": 4226.6,
+            "surkhandarya": 2846.8,
+            "syrdarya": 921.8,
+            "tashkent-region": 3613,
+            "fergana": 4073.9,
+            "khorezm": 2063.5,
+            "tashkent-city": 3118.3
+          }
+        },
+        {
+          "period": "2025",
+          "values": {
+            "karakalpakstan": 2124.7,
+            "andijan": 3467.3,
+            "bukhara": 2073,
+            "jizzakh": 1493.5,
+            "kashkadarya": 3611.1,
+            "navoi": 1167.2,
+            "namangan": 3088.9,
+            "samarkand": 4318.1,
+            "surkhandarya": 2916.1,
+            "syrdarya": 938.5,
+            "tashkent-region": 3691.2,
+            "fergana": 4158,
+            "khorezm": 2102.2,
+            "tashkent-city": 3171.8
+          }
+        },
+        {
+          "period": "2026",
+          "values": {
+            "karakalpakstan": 2149.1,
+            "andijan": 3529.9,
+            "bukhara": 2103.9,
+            "jizzakh": 1523.1,
+            "kashkadarya": 3689.9,
+            "navoi": 1184.1,
+            "namangan": 3147.3,
+            "samarkand": 4401.8,
+            "surkhandarya": 2981.9,
+            "syrdarya": 953.9,
+            "tashkent-region": 3760.5,
+            "fergana": 4236.3,
+            "khorezm": 2139.6,
+            "tashkent-city": 3222.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "real-income-per-capita",
+      "title": {
+        "uz": "Aholi jon boshiga real daromad",
+        "ru": "Реальный доход на душу населения"
+      },
+      "unit": {
+        "uz": "ming soʻm",
+        "ru": "тыс. сумов"
+      },
+      "description": {
+        "uz": "Hudud aholisining jon boshiga toʻgʻri keladigan real jami daromadi. SIAT nominal daromadni tegishli davrdagi isteʼmol narxlari indeksiga moslashtiradi.",
+        "ru": "Совокупный реальный доход жителей территории в расчёте на человека. SIAT корректирует номинальный доход на индекс потребительских цен за соответствующий период."
+      },
+      "source": {
+        "name": {
+          "uz": "Oʻzbekiston Milliy statistika qoʻmitasi (SIAT)",
+          "ru": "Национальный комитет Узбекистана по статистике (SIAT)"
+        },
+        "url": "https://siat.stat.uz/data/403/"
+      },
+      "retrieved_at": "2026-12-08",
+      "series": [
+        {
+          "period": "2010",
+          "values": {
+            "karakalpakstan": 1389.1,
+            "andijan": 1717,
+            "bukhara": 2345.9,
+            "jizzakh": 1682.8,
+            "kashkadarya": 1764.2,
+            "navoi": 3590,
+            "namangan": 1460.4,
+            "samarkand": 1883.6,
+            "surkhandarya": 1614,
+            "syrdarya": 2073.3,
+            "tashkent-region": 2256.2,
+            "fergana": 1611.3,
+            "khorezm": 1960.8,
+            "tashkent-city": 4152.2
+          }
+        },
+        {
+          "period": "2011",
+          "values": {
+            "karakalpakstan": 1830.2,
+            "andijan": 2353.3,
+            "bukhara": 3267.1,
+            "jizzakh": 2262.9,
+            "kashkadarya": 2419.9,
+            "navoi": 4680.7,
+            "namangan": 2028,
+            "samarkand": 2448.2,
+            "surkhandarya": 2353.8,
+            "syrdarya": 2926.9,
+            "tashkent-region": 3072.4,
+            "fergana": 2130,
+            "khorezm": 2620.8,
+            "tashkent-city": 5219.2
+          }
+        },
+        {
+          "period": "2012",
+          "values": {
+            "karakalpakstan": 2246.8,
+            "andijan": 2741.9,
+            "bukhara": 3843.9,
+            "jizzakh": 2707.8,
+            "kashkadarya": 2884.4,
+            "navoi": 5162.7,
+            "namangan": 2473.3,
+            "samarkand": 2828.3,
+            "surkhandarya": 2850.6,
+            "syrdarya": 3366.1,
+            "tashkent-region": 3680.6,
+            "fergana": 2694.1,
+            "khorezm": 3129.6,
+            "tashkent-city": 6427.4
+          }
+        },
+        {
+          "period": "2013",
+          "values": {
+            "karakalpakstan": 2661,
+            "andijan": 3494.8,
+            "bukhara": 4574.3,
+            "jizzakh": 3173.8,
+            "kashkadarya": 3417.4,
+            "navoi": 5994.7,
+            "namangan": 2960.8,
+            "samarkand": 3420,
+            "surkhandarya": 3277.8,
+            "syrdarya": 4202.9,
+            "tashkent-region": 4262.7,
+            "fergana": 3147.5,
+            "khorezm": 3815.7,
+            "tashkent-city": 7828.5
+          }
+        },
+        {
+          "period": "2014",
+          "values": {
+            "karakalpakstan": 3138.8,
+            "andijan": 4000,
+            "bukhara": 5356.6,
+            "jizzakh": 3851.7,
+            "kashkadarya": 3918.4,
+            "navoi": 6893.8,
+            "namangan": 3415.6,
+            "samarkand": 3938.6,
+            "surkhandarya": 3821.1,
+            "syrdarya": 4704.2,
+            "tashkent-region": 4913.5,
+            "fergana": 3613.3,
+            "khorezm": 4347,
+            "tashkent-city": 8700.3
+          }
+        },
+        {
+          "period": "2015",
+          "values": {
+            "karakalpakstan": 3703.2,
+            "andijan": 4574.7,
+            "bukhara": 6094.1,
+            "jizzakh": 4571,
+            "kashkadarya": 4387.4,
+            "navoi": 8314.1,
+            "namangan": 3905.5,
+            "samarkand": 4359.8,
+            "surkhandarya": 4331.6,
+            "syrdarya": 5500.9,
+            "tashkent-region": 5795.7,
+            "fergana": 4165.9,
+            "khorezm": 4818.5,
+            "tashkent-city": 10092.6
+          }
+        },
+        {
+          "period": "2016",
+          "values": {
+            "karakalpakstan": 4134.7,
+            "andijan": 5344.9,
+            "bukhara": 6974.1,
+            "jizzakh": 5182.1,
+            "kashkadarya": 5219.1,
+            "navoi": 9257.2,
+            "namangan": 4501.5,
+            "samarkand": 5279.8,
+            "surkhandarya": 4806.3,
+            "syrdarya": 6394.2,
+            "tashkent-region": 6394.4,
+            "fergana": 4726.5,
+            "khorezm": 5525.9,
+            "tashkent-city": 11685.1
+          }
+        },
+        {
+          "period": "2017",
+          "values": {
+            "karakalpakstan": 5245.3,
+            "andijan": 6709.2,
+            "bukhara": 8739.6,
+            "jizzakh": 6454.5,
+            "kashkadarya": 6323.3,
+            "navoi": 11254.6,
+            "namangan": 5725.3,
+            "samarkand": 6474.5,
+            "surkhandarya": 5909,
+            "syrdarya": 7069.3,
+            "tashkent-region": 7802.6,
+            "fergana": 5685.7,
+            "khorezm": 6918.9,
+            "tashkent-city": 14616.6
+          }
+        },
+        {
+          "period": "2018",
+          "values": {
+            "karakalpakstan": 6232.6,
+            "andijan": 7698.4,
+            "bukhara": 10506.1,
+            "jizzakh": 7815.4,
+            "kashkadarya": 7137,
+            "navoi": 13133.1,
+            "namangan": 6300,
+            "samarkand": 7445,
+            "surkhandarya": 6793.7,
+            "syrdarya": 7695.4,
+            "tashkent-region": 8739.2,
+            "fergana": 6583.7,
+            "khorezm": 8420.8,
+            "tashkent-city": 16439
+          }
+        },
+        {
+          "period": "2019",
+          "values": {
+            "karakalpakstan": 7711.1,
+            "andijan": 9466.5,
+            "bukhara": 12373.6,
+            "jizzakh": 9047.8,
+            "kashkadarya": 8635.2,
+            "navoi": 16329.5,
+            "namangan": 7767.9,
+            "samarkand": 8639.1,
+            "surkhandarya": 8260.8,
+            "syrdarya": 9431.3,
+            "tashkent-region": 10571,
+            "fergana": 7673.6,
+            "khorezm": 10313.1,
+            "tashkent-city": 21728.7
+          }
+        },
+        {
+          "period": "2020",
+          "values": {
+            "karakalpakstan": 8882.1,
+            "andijan": 10264.3,
+            "bukhara": 13870.4,
+            "jizzakh": 10262.9,
+            "kashkadarya": 9560.5,
+            "navoi": 19280.8,
+            "namangan": 8957.3,
+            "samarkand": 9995.2,
+            "surkhandarya": 9151.6,
+            "syrdarya": 10323.1,
+            "tashkent-region": 12423.5,
+            "fergana": 8450.2,
+            "khorezm": 11541.9,
+            "tashkent-city": 23054.9
+          }
+        },
+        {
+          "period": "2021",
+          "values": {
+            "karakalpakstan": 10890.5,
+            "andijan": 12530.4,
+            "bukhara": 17623.2,
+            "jizzakh": 12512.3,
+            "kashkadarya": 11631.8,
+            "navoi": 24010.5,
+            "namangan": 11140.4,
+            "samarkand": 12212,
+            "surkhandarya": 11354.4,
+            "syrdarya": 12330.4,
+            "tashkent-region": 15615.1,
+            "fergana": 10974.9,
+            "khorezm": 15062.2,
+            "tashkent-city": 28194.4
+          }
+        },
+        {
+          "period": "2022",
+          "values": {
+            "karakalpakstan": 12558.2,
+            "andijan": 15122.1,
+            "bukhara": 20489.6,
+            "jizzakh": 14226.2,
+            "kashkadarya": 13779.3,
+            "navoi": 25887.3,
+            "namangan": 13316.2,
+            "samarkand": 14463.2,
+            "surkhandarya": 13673.7,
+            "syrdarya": 13792.4,
+            "tashkent-region": 17552.1,
+            "fergana": 13142.1,
+            "khorezm": 18417.2,
+            "tashkent-city": 34358.4
+          }
+        },
+        {
+          "period": "2023",
+          "values": {
+            "karakalpakstan": 14203.9,
+            "andijan": 18272.2,
+            "bukhara": 23073.5,
+            "jizzakh": 16210.1,
+            "kashkadarya": 15375.6,
+            "navoi": 30299.6,
+            "namangan": 14646.6,
+            "samarkand": 15837.4,
+            "surkhandarya": 15310.7,
+            "syrdarya": 15940.7,
+            "tashkent-region": 20286.1,
+            "fergana": 16212.5,
+            "khorezm": 19439.6,
+            "tashkent-city": 42532.8
+          }
+        },
+        {
+          "period": "2024",
+          "values": {
+            "karakalpakstan": 16699.4,
+            "andijan": 22139.4,
+            "bukhara": 27036.7,
+            "jizzakh": 18368.3,
+            "kashkadarya": 18212,
+            "navoi": 35463.4,
+            "namangan": 16929.6,
+            "samarkand": 19443.8,
+            "surkhandarya": 17645.8,
+            "syrdarya": 18631.5,
+            "tashkent-region": 24005.3,
+            "fergana": 17946.7,
+            "khorezm": 24148.5,
+            "tashkent-city": 55979.4
+          }
+        },
+        {
+          "period": "2025",
+          "values": {
+            "karakalpakstan": 18974.8,
+            "andijan": 24237.5,
+            "bukhara": 32322.2,
+            "jizzakh": 21128.4,
+            "kashkadarya": 21605.4,
+            "navoi": 41238.4,
+            "namangan": 19624.8,
+            "samarkand": 22556,
+            "surkhandarya": 20697,
+            "syrdarya": 21530.9,
+            "tashkent-region": 27430.7,
+            "fergana": 22478.7,
+            "khorezm": 28636.1,
+            "tashkent-city": 67597
+          }
+        }
+      ]
+    },
+    {
+      "id": "poverty-rate",
+      "title": {
+        "uz": "Kambagʻallik darajasi",
+        "ru": "Уровень бедности"
+      },
+      "unit": {
+        "uz": "%",
+        "ru": "%"
+      },
+      "description": {
+        "uz": "Kambagʻallik chegarasidan past darajada yashovchi aholi ulushi. Milliy chegara minimal isteʼmol xarajatlari asosida belgilanadi.",
+        "ru": "Доля жителей, живущих за чертой бедности. Национальный порог определяется по минимальным потребительским расходам."
+      },
+      "source": {
+        "name": {
+          "uz": "Oʻzbekiston Milliy statistika qoʻmitasi (SIAT)",
+          "ru": "Национальный комитет Узбекистана по статистике (SIAT)"
+        },
+        "url": "https://siat.stat.uz/data/3495/"
+      },
+      "retrieved_at": "2026-12-08",
+      "series": [
+        {
+          "period": "2021",
+          "values": {
+            "karakalpakstan": 20.8,
+            "andijan": 19.3,
+            "bukhara": 14.5,
+            "jizzakh": 21.1,
+            "kashkadarya": 17.9,
+            "navoi": 4.7,
+            "namangan": 14.1,
+            "samarkand": 18.2,
+            "surkhandarya": 13.3,
+            "syrdarya": 30.5,
+            "tashkent-region": 22.7,
+            "fergana": 3.9,
+            "khorezm": 19.9,
+            "tashkent-city": 8.1
+          }
+        },
+        {
+          "period": "2022",
+          "values": {
+            "karakalpakstan": 19.9,
+            "andijan": 17.4,
+            "bukhara": 11.9,
+            "jizzakh": 16.1,
+            "kashkadarya": 12.7,
+            "navoi": 9.2,
+            "namangan": 12.8,
+            "samarkand": 14,
+            "surkhandarya": 13.7,
+            "syrdarya": 19.5,
+            "tashkent-region": 14.5,
+            "fergana": 11.6,
+            "khorezm": 19.1,
+            "tashkent-city": 8.5
+          }
+        },
+        {
+          "period": "2023",
+          "values": {
+            "karakalpakstan": 13.6,
+            "andijan": 11.9,
+            "bukhara": 11.8,
+            "jizzakh": 14.2,
+            "kashkadarya": 11.5,
+            "navoi": 7.6,
+            "namangan": 10.4,
+            "samarkand": 10.5,
+            "surkhandarya": 10.6,
+            "syrdarya": 13.8,
+            "tashkent-region": 10.2,
+            "fergana": 10.1,
+            "khorezm": 14.1,
+            "tashkent-city": 7.9
+          }
+        },
+        {
+          "period": "2024",
+          "values": {
+            "karakalpakstan": 10.8,
+            "andijan": 9.5,
+            "bukhara": 8.7,
+            "jizzakh": 11.8,
+            "kashkadarya": 9.6,
+            "navoi": 5.7,
+            "namangan": 7.6,
+            "samarkand": 7.5,
+            "surkhandarya": 9.3,
+            "syrdarya": 11.3,
+            "tashkent-region": 8,
+            "fergana": 8.6,
+            "khorezm": 11.9,
+            "tashkent-city": 7.3
+          }
+        },
+        {
+          "period": "2025",
+          "values": {
+            "karakalpakstan": 6.6,
+            "andijan": 6.1,
+            "bukhara": 6,
+            "jizzakh": 5.8,
+            "kashkadarya": 6.5,
+            "navoi": 4.2,
+            "namangan": 5.5,
+            "samarkand": 6.1,
+            "surkhandarya": 6.1,
+            "syrdarya": 6.2,
+            "tashkent-region": 5.3,
+            "fergana": 5.7,
+            "khorezm": 6.7,
+            "tashkent-city": 3.5
+          }
+        }
+      ]
+    }
+  ]
+}
