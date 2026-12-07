@@ -27,7 +27,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
       </>
     )}
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <title>{t.title} · {projectName}</title>
+    <title>{title} · {projectName}</title>
     <script is:inline>
       try {
         const saved = localStorage.getItem('uz-stat-theme');
@@ -44,7 +44,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
           {projectName}
         </a>
         <nav class="section-links" aria-label={t.navigation}>
-          <a href={`${home[lang]}#indicators`}>{t.indicators}</a>
+          <a href={`${home[lang]}catalog/`} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{t.catalog}</a>
           <a href={`${home[lang]}regions/`} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
           <a href={`${home[lang]}#sources`}>{t.sources}</a>
         </nav>

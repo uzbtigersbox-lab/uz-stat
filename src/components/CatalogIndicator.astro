@@ -1,0 +1,149 @@
+---
+import { catalogCopy, getYears } from '../catalog.mjs';
+import { copy, formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
+import Layout from './Layout.astro';
+import Trend from './Trend.astro';
+
+const { entry, lang } = Astro.props;
+const t = catalogCopy[lang];
+const shared = copy[lang];
+const base = import.meta.env.BASE_URL;
+const catalogPath = `${base}${lang === 'ru' ? 'ru/' : ''}catalog/`;
+const latest = entry.series.at(-1);
+---
+<Layout lang={lang} title={entry.title[lang]} description={entry.notes?.[lang] ?? t.description} page={`catalog/${entry.id}`}>
+  <section class="catalog" data-indicator data-lang={lang}>
+    <header class="report-heading">
+      <div>
+        <a href={catalogPath}>{t.title}</a>
+        <h1>{entry.title[lang]}</h1>
+        <p>{entry.source.name[lang]} · {entry.unit[lang]}</p>
+      </div>
+    </header>
+    <div class="catalog-indicator-body">
+      <div class="catalog-figure">
+        <p class="catalog-latest" data-latest-label>{t.latest}</p>
+        <strong data-latest-value>{formatValue(latest.value, lang)}</strong>
+        <time data-latest-period datetime={latest.period}>{formatObservationPeriod(latest.period, lang, entry.frequency)}</time>
+        <div data-built-chart>
+          <Trend indicator={entry} lang={lang} />
+          <div class="chart-scale" aria-hidden="true">
+            <span>{formatObservationPeriod(entry.series[0].period, lang, entry.frequency)}</span>
+            <span>{formatObservationPeriod(latest.period, lang, entry.frequency)}</span>
+          </div>
+        </div>
+        {entry.notes?.[lang] && <p>{entry.notes[lang]}</p>}
+      </div>
+      <div class="catalog-table-panel">
+        <div class="section-heading">
+          <h2>{t.history}</h2>
+          <label class="indicator-year" hidden>{t.year} <select data-history-year>
+            <option value="">{t.allYears}</option>
+            {getYears([entry]).map(year => <option value={year}>{year}</option>)}
+          </select></label>
+        </div>
+        <div class="table-wrap catalog-history" tabindex="0" role="region" aria-label={t.history}>
+          <table class="catalog-table">
+            <thead><tr><th scope="col">{shared.period}</th><th scope="col">{shared.value} · {entry.unit[lang]}</th></tr></thead>
+            <tbody>
+              {[...entry.series].reverse().map(point => <tr><th scope="row"><time datetime={point.period}>{formatObservationPeriod(point.period, lang, entry.frequency)}</time></th><td>{formatValue(point.value, lang)}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+        <p data-empty hidden>{t.missingYear}</p>
+        <a class="source-links catalog-csv" data-csv href={`${base}data/catalog/${entry.id}.csv`} download>{shared.download}</a>
+      </div>
+    </div>
+    <p class="region-attribution">{shared.source} · <a href={entry.source.url}>{entry.source.name[lang]}</a> · {shared.retrieved} · <time data-retrieved datetime={entry.retrieved_at}>{formatPeriod(entry.retrieved_at, lang)}</time></p>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(entry).replaceAll('<', '\\u003c')}></script>
+  </section>
+</Layout>
+
+<script>
+  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
+  import { formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
+  import { updateTrend } from '../trend.mjs';
+
+  const root = document.querySelector('[data-indicator]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.lang;
+    const t = catalogCopy[lang];
+    const year = root.querySelector('[data-history-year]');
+    const body = root.querySelector('tbody');
+    const empty = root.querySelector('[data-empty]');
+    const csv = root.querySelector('[data-csv]');
+    const built = JSON.parse(root.querySelector('[data-snapshot]').textContent);
+    const params = new URLSearchParams(location.search);
+    let requestedYear = params.get('year') ?? '';
+    let entry = built;
+    const staticCsv = csv.getAttribute('href');
+    const chart = root.querySelector('[data-built-chart]');
+    const latestLabel = root.querySelector('[data-latest-label]');
+    const latestValue = root.querySelector('[data-latest-value]');
+    const latestPeriod = root.querySelector('[data-latest-period]');
+    const retrieved = root.querySelector('[data-retrieved]');
+
+    function setYearOptions(preferred) {
+      const years = getYears([entry]);
+      year.replaceChildren(new Option(t.allYears, ''), ...years.map(value => new Option(value, value)));
+      year.value = years.includes(preferred) ? preferred : '';
+    }
+
+    function render() {
+      const series = rowsForYear(entry.series, year.value);
+      body.replaceChildren(...[...series].reverse().map(({ period, value }) => {
+        const row = document.createElement('tr');
+        const label = document.createElement('th');
+        label.scope = 'row';
+        const time = document.createElement('time');
+        time.dateTime = period;
+        time.textContent = formatObservationPeriod(period, lang, entry.frequency);
+        label.append(time);
+        const numeric = document.createElement('td');
+        numeric.textContent = formatValue(value, lang);
+        row.append(label, numeric);
+        return row;
+      }));
+      empty.hidden = Boolean(series.length);
+      if (!series.length) return;
+      const latest = series.at(-1);
+      latestLabel.textContent = year.value ? t.latestInYear : t.latest;
+      latestValue.textContent = formatValue(latest.value, lang);
+      latestPeriod.dateTime = latest.period;
+      latestPeriod.textContent = formatObservationPeriod(latest.period, lang, entry.frequency);
+      updateTrend(chart, { ...entry, series }, lang);
+      if (year.value || JSON.stringify(entry.series) !== JSON.stringify(built.series)) {
+        const rows = ['period,value', ...series.map(point => `${point.period},${point.value}`)];
+        const suffix = year.value ? `-${year.value}` : '';
+        setCsvDownload(csv, `${entry.id}${suffix}.csv`, rows);
+      } else {
+        if (csv.href.startsWith('blob:')) URL.revokeObjectURL(csv.href);
+        csv.setAttribute('href', staticCsv);
+        csv.download = '';
+      }
+    }
+
+    setYearOptions(requestedYear);
+    year.closest('label').hidden = false;
+    if (params.size) {
+      render();
+      writeCatalogQuery({ year: requestedYear });
+    }
+    year.addEventListener('change', () => {
+      requestedYear = year.value;
+      render();
+      writeCatalogQuery({ year: year.value });
+    });
+    fetchPublishedCatalog().then(published => {
+      [entry] = applyPublishedEntries([built], published);
+      if (entry === built) return;
+      retrieved.dateTime = entry.retrieved_at;
+      retrieved.textContent = formatPeriod(entry.retrieved_at, lang);
+      setYearOptions(requestedYear);
+      render();
+    });
+    addEventListener('pagehide', event => {
+      if (csv.href.startsWith('blob:') && !event.persisted) URL.revokeObjectURL(csv.href);
+    });
+  }
+</script>

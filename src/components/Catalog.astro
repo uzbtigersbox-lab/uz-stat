@@ -1,0 +1,132 @@
+---
+import snapshot from '../../data/catalog.json';
+import { catalogCopy, getYears } from '../catalog.mjs';
+import { copy, formatObservationPeriod, formatValue } from '../content.mjs';
+import Layout from './Layout.astro';
+
+const { lang } = Astro.props;
+const t = catalogCopy[lang];
+const shared = copy[lang];
+const base = import.meta.env.BASE_URL;
+const catalogPath = `${base}${lang === 'ru' ? 'ru/' : ''}catalog/`;
+const entries = [...snapshot.entries].sort((a, b) =>
+  Object.keys(t.categories).indexOf(a.category) - Object.keys(t.categories).indexOf(b.category) ||
+  a.title[lang].localeCompare(b.title[lang], lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ'));
+const initial = entries.map(({ id, title, category, source, frequency, series, retrieved_at }) => ({ id, title, category, source, frequency, series, retrieved_at }));
+---
+<Layout lang={lang} title={t.title} description={t.description} page="catalog">
+  <section class="catalog" data-catalog data-lang={lang}>
+    <header class="report-heading"><div><h1>{t.title}</h1><p>{t.description}</p></div></header>
+    <div class="catalog-controls" hidden>
+      <label>{t.search}<input type="search" data-filter="search" /></label>
+      <label>{t.category}
+        <select data-filter="category">
+          <option value="">{t.allCategories}</option>
+          {Object.entries(t.categories).map(([id, name]) => <option value={id}>{name}</option>)}
+        </select>
+      </label>
+      <label>{t.year}
+        <select data-filter="year">
+          <option value="">{t.latest}</option>
+          {getYears(entries).map(year => <option value={year}>{year}</option>)}
+        </select>
+      </label>
+    </div>
+    <p class="catalog-result" data-result aria-live="polite">{t.found(entries.length)}</p>
+    <table class="catalog-table">
+      <thead><tr><th scope="col">{t.indicator}</th><th scope="col">{shared.value}</th><th scope="col">{shared.period}</th></tr></thead>
+      <tbody>
+        {entries.map(entry => {
+          const point = entry.series.at(-1);
+          return <tr data-entry={entry.id}>
+            <th scope="row">
+              <a href={`${catalogPath}${entry.id}/`}>{entry.title[lang]}</a>
+              <small>{t.categories[entry.category]} · {entry.source.name[lang]}</small>
+            </th>
+            <td><strong data-value>{formatValue(point.value, lang)}</strong><small>{entry.unit[lang]}</small></td>
+            <td><time data-period datetime={point.period}>{formatObservationPeriod(point.period, lang, entry.frequency)}</time></td>
+          </tr>;
+        })}
+      </tbody>
+    </table>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(initial).replaceAll('<', '\\u003c')}></script>
+  </section>
+</Layout>
+
+<script>
+  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, rowsForYear, writeCatalogQuery } from '../catalog.mjs';
+  import { formatObservationPeriod, formatValue } from '../content.mjs';
+
+  const root = document.querySelector('[data-catalog]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.lang;
+    const copy = catalogCopy[lang];
+    const controls = root.querySelector('.catalog-controls');
+    const search = root.querySelector('[data-filter="search"]');
+    const category = root.querySelector('[data-filter="category"]');
+    const year = root.querySelector('[data-filter="year"]');
+    const result = root.querySelector('[data-result]');
+    const rows = new Map([...root.querySelectorAll('[data-entry]')].map(row => [row.dataset.entry, row]));
+    let entries = JSON.parse(root.querySelector('[data-snapshot]').textContent);
+    const params = new URLSearchParams(location.search);
+    let requestedYear = params.get('year') ?? '';
+    const normalize = text => text.toLowerCase().replace(/[ʻʼ’‘']/g, '').trim();
+    search.value = params.get('q') ?? '';
+    category.value = params.get('topic') ?? '';
+
+    function setYearOptions(preferred) {
+      const years = getYears(entries);
+      year.replaceChildren(new Option(copy.latest, ''), ...years.map(value => new Option(value, value)));
+      year.value = years.includes(preferred) ? preferred : '';
+    }
+
+    function render() {
+      let count = 0;
+      const keyword = normalize(search.value);
+      for (const entry of entries) {
+        const row = rows.get(entry.id);
+        const point = rowsForYear(entry.series, year.value).at(-1);
+        const searchable = normalize(`${entry.title.uz} ${entry.title.ru} ${entry.source.name[lang]}`);
+        const visible = point && (!category.value || entry.category === category.value) && searchable.includes(keyword);
+        row.hidden = !visible;
+        if (visible) {
+          count++;
+          const time = row.querySelector('[data-period]');
+          time.setAttribute('datetime', point.period);
+          time.textContent = formatObservationPeriod(point.period, lang, entry.frequency);
+          row.querySelector('[data-value]').textContent = formatValue(point.value, lang);
+          const link = row.querySelector('a');
+          const target = new URL(link.href);
+          if (year.value) target.searchParams.set('year', year.value);
+          else target.searchParams.delete('year');
+          link.href = target.href;
+        }
+      }
+      result.textContent = count ? copy.found(count) : copy.noResults;
+    }
+
+    function update() {
+      render();
+      writeCatalogQuery({ q: search.value, topic: category.value, year: year.value });
+    }
+
+    setYearOptions(requestedYear);
+    controls.hidden = false;
+    if (params.size) {
+      render();
+      writeCatalogQuery({ q: search.value, topic: category.value, year: requestedYear });
+    }
+    search.addEventListener('input', update);
+    category.addEventListener('change', update);
+    year.addEventListener('change', () => {
+      requestedYear = year.value;
+      update();
+    });
+    fetchPublishedCatalog().then(published => {
+      if (!published.length) return;
+      entries = applyPublishedEntries(entries, published);
+      setYearOptions(requestedYear);
+      render();
+    });
+  }
+</script>

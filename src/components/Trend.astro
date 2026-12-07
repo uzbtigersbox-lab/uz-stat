@@ -1,40 +1,9 @@
 ---
-import { copy, formatPeriod, formatValue } from '../content.mjs';
+import { formatValue } from '../content.mjs';
+import { chartGeometry } from '../trend.mjs';
 
 const { indicator, lang } = Astro.props;
-const series = indicator.series;
-const first = series.at(0);
-const latest = series.at(-1);
-const w = 340;
-const h = 102;
-const values = series.map(({ value }) => value);
-const low = Math.min(...values);
-const high = Math.max(...values);
-const ticks = high === low ? [high] : [high, low];
-const left = Math.max(...ticks.map(value => formatValue(value, lang).length)) * 7.1 + 10;
-const right = w - 5;
-const top = 10;
-const bottom = h - 9;
-const timestamps = series.map(({ period }) => Date.parse(period));
-const duration = timestamps.at(-1) - timestamps[0] || 1;
-const points = series.map(({ value }, i) => [
-  left + (right - left) * (timestamps[i] - timestamps[0]) / duration,
-  high === low ? (top + bottom) / 2 : bottom - (bottom - top) * (value - low) / (high - low),
-]);
-const periodIndex = (period) => {
-  if (period.length === 4) return Number(period);
-  if (period.length === 7) return Number(period.slice(0, 4)) * 12 + Number(period.slice(5));
-  return Date.parse(period) / 86_400_000;
-};
-const groups = [[points[0]]];
-for (let i = 1; i < points.length; i++) {
-  if (periodIndex(series[i].period) - periodIndex(series[i - 1].period) > 1) {
-    groups.push([]);
-  }
-  groups.at(-1).push(points[i]);
-}
-const [lastX, lastY] = points.at(-1);
-const label = `${copy[lang].chartTitle}: ${indicator.title[lang]}. ${formatPeriod(first.period, lang)} · ${formatValue(first.value, lang)} ${indicator.unit[lang]}; ${formatPeriod(latest.period, lang)} · ${formatValue(latest.value, lang)} ${indicator.unit[lang]}.`;
+const { w, h, left, right, top, bottom, low, high, ticks, groups, lastX, lastY, label } = chartGeometry(indicator, lang);
 ---
 <svg class="trend" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
   {ticks.map((value, i) => {

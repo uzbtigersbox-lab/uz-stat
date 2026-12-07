@@ -6,6 +6,7 @@ export const copy = {
     description: 'Aholi, iqtisodiyot va narxlar boʻyicha asosiy koʻrsatkichlar. Rasmiy manbalardan olingan maʼlumotlarni taqqoslang va CSV formatida yuklab oling.',
     home: 'Bosh sahifa',
     indicators: 'Koʻrsatkichlar',
+    catalog: 'Statistika katalogi',
     navigation: 'Asosiy navigatsiya',
     regions: 'Hududlar',
     compareRegions: 'Hududlarni taqqoslash',
@@ -36,6 +37,7 @@ export const copy = {
     description: 'Ключевые показатели населения, экономики и цен. Сравнивайте данные из официальных источников и скачивайте их в CSV.',
     home: 'Главная',
     indicators: 'Показатели',
+    catalog: 'Каталог статистики',
     navigation: 'Основная навигация',
     regions: 'Регионы',
     compareRegions: 'Сравнить регионы',
@@ -78,4 +80,11 @@ export function formatPeriod(period, lang) {
     month: period.length === 7 ? 'long' : '2-digit',
     ...(period.length === 10 && { day: '2-digit' }),
   }).format(date);
+}
+
+export function formatObservationPeriod(period, lang, frequency) {
+  if (frequency !== 'quarterly') return formatPeriod(period, lang);
+  const year = period.slice(0, 4);
+  const quarter = ['I', 'II', 'III', 'IV'][Math.ceil(Number(period.slice(5, 7)) / 3) - 1];
+  return lang === 'ru' ? `${quarter} квартал ${year}` : `${year}-yil ${quarter} chorak`;
 }

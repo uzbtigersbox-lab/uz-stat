@@ -1,0 +1,10 @@
+---
+import snapshot from '../../../data/catalog.json';
+import CatalogIndicator from '../../components/CatalogIndicator.astro';
+
+export function getStaticPaths() {
+  return snapshot.entries.map(entry => ({ params: { id: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+---
+<CatalogIndicator entry={entry} lang="uz" />

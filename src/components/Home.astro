@@ -1,15 +1,21 @@
 ---
-import snapshot from '../../data/highlights.json';
-import { copy, formatPeriod, formatValue } from '../content.mjs';
+import snapshot from '../../data/catalog.json';
+import highlights from '../../data/highlights.json';
+import { copy, formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
 import Trend from './Trend.astro';
 import Layout from './Layout.astro';
 
 const { lang } = Astro.props;
 const t = copy[lang];
-const { indicators } = snapshot;
+const highlightIds = { population: 'siat-quarterly-population', gdp: 'siat-quarterly-gdp-ytd', inflation: 'siat-inflation' };
+const indicators = Object.entries(highlightIds).map(([key, id]) => {
+  const entry = snapshot.entries.find(item => item.id === id);
+  const legacy = highlights.indicators.find(item => item.id === key);
+  return { ...entry, key, notes: entry.notes ?? legacy.description };
+});
 const retrieved = indicators.map(item => item.retrieved_at).sort().at(-1);
 const base = import.meta.env.BASE_URL;
-const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)].map(({ period }) => formatPeriod(period, lang));
+const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)].map(({ period }) => formatObservationPeriod(period, lang, indicator.frequency));
 ---
 <Layout lang={lang} title={t.title} description={t.description}>
   <header class="report-heading">
@@ -22,36 +28,36 @@ const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)
       <time datetime={retrieved}>{formatPeriod(retrieved, lang)}</time>
     </div>
   </header>
-  <section class="indicators" id="indicators" aria-labelledby="indicators-title">
+  <section class="indicators" data-highlights={lang} id="indicators" aria-labelledby="indicators-title">
     <div class="section-heading">
       <h2 id="indicators-title">{t.highlights}</h2>
-      <a href={`${base}${lang === 'ru' ? 'ru/' : ''}regions/`}>{t.compareRegions}</a>
+      <a href={`${base}${lang === 'ru' ? 'ru/' : ''}catalog/`}>{t.catalog}</a>
     </div>
     <div class="card-grid">
       {indicators.map((indicator) => {
         const point = indicator.series.at(-1);
         return (
-          <article id={indicator.id} class="card" aria-labelledby={`title-${indicator.id}`}>
+          <article id={indicator.key} class="card" aria-labelledby={`title-${indicator.id}`}>
             <div class="card-category">
-              {t.themeNames[indicator.id]}
+              {t.themeNames[indicator.key]}
             </div>
             <h3 id={`title-${indicator.id}`}>{indicator.title[lang]}</h3>
             <p class="card-value"><strong>{formatValue(point.value, lang)}</strong></p>
-            <p class="period">{indicator.unit[lang]} · <time datetime={point.period}>{formatPeriod(point.period, lang)}</time></p>
+            <p class="period">{indicator.unit[lang]} · <time datetime={point.period}>{formatObservationPeriod(point.period, lang, indicator.frequency)}</time></p>
             <Trend indicator={indicator} lang={lang} />
             <div class="chart-scale" aria-hidden="true">{periodRange(indicator).map(period => <span>{period}</span>)}</div>
             <div class="actions">
               <details>
                 <summary>{t.indicatorDetails}</summary>
-                <p class="definition">{indicator.description[lang]}</p>
+                <p class="definition">{indicator.notes[lang]}</p>
               </details>
-              <a href={`${base}data/${indicator.id}.csv`} download>{t.download}</a>
+              <a href={`${base}data/catalog/${indicator.id}.csv`} download>{t.download}</a>
               <details>
                 <summary>{t.viewData}</summary>
                 <div class="table-wrap" tabindex="0" role="region" aria-label={`${t.viewData} · ${indicator.title[lang]}`}>
                   <table aria-label={indicator.title[lang]}>
                     <thead><tr><th scope="col">{t.period}</th><th scope="col">{t.value} · {indicator.unit[lang]}</th></tr></thead>
-                    <tbody>{[...indicator.series].reverse().map(row => <tr><th scope="row">{formatPeriod(row.period, lang)}</th><td>{formatValue(row.value, lang)}</td></tr>)}</tbody>
+                    <tbody>{[...indicator.series].reverse().map(row => <tr><th scope="row">{formatObservationPeriod(row.period, lang, indicator.frequency)}</th><td>{formatValue(row.value, lang)}</td></tr>)}</tbody>
                   </table>
                 </div>
               </details>
@@ -61,6 +67,7 @@ const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)
         );
       })}
     </div>
+    <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(indicators).replaceAll('<', '\\u003c')}></script>
   </section>
   <section class="source-panel" id="sources" aria-labelledby="sources-title">
     <div>
@@ -73,3 +80,49 @@ const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)
     </div>
   </section>
 </Layout>
+
+
+<script>
+  import { formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
+  import { applyPublishedEntries, fetchPublishedCatalog, setCsvDownload } from '../catalog.mjs';
+  import { updateTrend } from '../trend.mjs';
+
+  const section = document.querySelector('[data-highlights]');
+  const date = document.querySelector('.report-date time');
+  if (section instanceof HTMLElement && date) {
+    const lang = section.dataset.highlights;
+    const built = JSON.parse(section.querySelector('[data-home-snapshot]').textContent);
+    fetchPublishedCatalog().then(published => {
+      const entries = applyPublishedEntries(built, published);
+      const lastCheck = entries.map(entry => entry.retrieved_at).sort().at(-1);
+      date.dateTime = lastCheck;
+      date.textContent = formatPeriod(lastCheck, lang);
+      for (const [index, entry] of entries.entries()) {
+        if (entry === built[index]) continue;
+        const card = document.getElementById(entry.key);
+        const retrieved = card.querySelector('.attribution time');
+        retrieved.dateTime = entry.retrieved_at;
+        retrieved.textContent = formatPeriod(entry.retrieved_at, lang);
+        if (JSON.stringify(entry.series) === JSON.stringify(built[index].series)) continue;
+        const latest = entry.series.at(-1);
+        card.querySelector('.card-value strong').textContent = formatValue(latest.value, lang);
+        const period = card.querySelector('.period time');
+        period.dateTime = latest.period;
+        period.textContent = formatObservationPeriod(latest.period, lang, entry.frequency);
+        updateTrend(card, entry, lang);
+        card.querySelector('tbody').replaceChildren(...[...entry.series].reverse().map(point => {
+          const row = document.createElement('tr');
+          const date = document.createElement('th');
+          date.scope = 'row';
+          date.textContent = formatObservationPeriod(point.period, lang, entry.frequency);
+          const numeric = document.createElement('td');
+          numeric.textContent = formatValue(point.value, lang);
+          row.append(date, numeric);
+          return row;
+        }));
+        const rows = ['period,value', ...entry.series.map(point => `${point.period},${point.value}`)];
+        setCsvDownload(card.querySelector('a[download]'), `${entry.id}.csv`, rows);
+      }
+    });
+  }
+</script>
