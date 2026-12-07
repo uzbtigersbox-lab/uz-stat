@@ -40,7 +40,7 @@ function parseExport(dataset, raw) {
   return { raw, rows: table.data }
 }
 
-async function fetchExport(dataset) {
+export async function loadSiatExport(dataset) {
   const path = `/media/uploads/sdmx/sdmx_data_${dataset}.json`
   const download = `${apiOrigin}/sdmx/${dataset}/table/download/?download_format=json`
 
@@ -113,7 +113,7 @@ export async function loadSiatCatalog({ archive } = {}) {
   const batchSize = 3
   for (let index = 0; index < datasets.length; index += batchSize) {
     const batch = datasets.slice(index, index + batchSize)
-    const loaded = await Promise.all(batch.map(fetchExport))
+    const loaded = await Promise.all(batch.map(loadSiatExport))
     batch.forEach((dataset, offset) => exports.set(dataset, loaded[offset]))
   }
 

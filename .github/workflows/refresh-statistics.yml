@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
@@ -31,7 +31,7 @@ jobs:
       - name: Fetch and validate official sources
         run: |
           node scripts/update-catalog.mjs
-          if ! node scripts/update-regions.mjs; then
+          if ! node scripts/update-regions.mjs --catalog-archive; then
             echo '::warning::SIAT regional update failed. Keeping the last verified regional snapshot.'
           fi
           npm ci
