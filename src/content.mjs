@@ -65,21 +65,21 @@ export const copy = {
   },
 };
 
+const formats = Object.fromEntries(Object.entries({ uz: 'uz-Latn-UZ', ru: 'ru-RU' }).map(([lang, locale]) => [lang, {
+  value: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
+  month: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }),
+  day: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }),
+}]));
+
 export function formatValue(value, lang) {
-  return new Intl.NumberFormat(lang === 'uz' ? 'uz-Latn-UZ' : 'ru-RU', {
-    maximumFractionDigits: 2,
-  }).format(value);
+  return (formats[lang] ?? formats.ru).value.format(value);
 }
 
 export function formatPeriod(period, lang) {
   if (period.length === 4) return period;
   const date = new Date(`${period.length === 7 ? `${period}-01` : period}T00:00:00Z`);
-  return new Intl.DateTimeFormat(lang === 'uz' ? 'uz-Latn-UZ' : 'ru-RU', {
-    timeZone: 'UTC',
-    year: 'numeric',
-    month: period.length === 7 ? 'long' : '2-digit',
-    ...(period.length === 10 && { day: '2-digit' }),
-  }).format(date);
+  const format = formats[lang] ?? formats.ru;
+  return (period.length === 7 ? format.month : format.day).format(date);
 }
 
 export function formatObservationPeriod(period, lang, frequency) {

@@ -22,9 +22,11 @@ const latest = entry.series.at(-1);
     </header>
     <div class="catalog-indicator-body">
       <div class="catalog-figure">
-        <p class="catalog-latest" data-latest-label>{t.latest}</p>
-        <strong data-latest-value>{formatValue(latest.value, lang)}</strong>
-        <time data-latest-period datetime={latest.period}>{formatObservationPeriod(latest.period, lang, entry.frequency)}</time>
+        <div aria-live="polite" aria-atomic="true">
+          <p class="catalog-latest" data-latest-label>{t.latest}</p>
+          <strong data-latest-value>{formatValue(latest.value, lang)}</strong>
+          <time data-latest-period datetime={latest.period}>{formatObservationPeriod(latest.period, lang, entry.frequency)}</time>
+        </div>
         <div data-built-chart>
           <Trend indicator={entry} lang={lang} />
           <div class="chart-scale" aria-hidden="true">
@@ -60,7 +62,7 @@ const latest = entry.series.at(-1);
 </Layout>
 
 <script>
-  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
+  import { applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
   import { updateTrend } from '../trend.mjs';
 
@@ -112,7 +114,7 @@ const latest = entry.series.at(-1);
       latestPeriod.dateTime = latest.period;
       latestPeriod.textContent = formatObservationPeriod(latest.period, lang, entry.frequency);
       updateTrend(chart, { ...entry, series }, lang);
-      if (year.value || JSON.stringify(entry.series) !== JSON.stringify(built.series)) {
+      if (year.value || entry.series !== built.series) {
         const rows = ['period,value', ...series.map(point => `${point.period},${point.value}`)];
         const suffix = year.value ? `-${year.value}` : '';
         setCsvDownload(csv, `${entry.id}${suffix}.csv`, rows);
@@ -134,13 +136,15 @@ const latest = entry.series.at(-1);
       render();
       writeCatalogQuery({ year: year.value });
     });
-    fetchPublishedCatalog().then(published => {
+    fetchPublishedSeries(built.id).then(published => {
       [entry] = applyPublishedEntries([built], published);
       if (entry === built) return;
       retrieved.dateTime = entry.retrieved_at;
       retrieved.textContent = formatPeriod(entry.retrieved_at, lang);
-      setYearOptions(requestedYear);
-      render();
+      if (entry.series !== built.series) {
+        setYearOptions(requestedYear);
+        render();
+      }
     });
     addEventListener('pagehide', event => {
       if (csv.href.startsWith('blob:') && !event.persisted) URL.revokeObjectURL(csv.href);

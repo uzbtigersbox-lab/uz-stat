@@ -92,7 +92,7 @@ const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)
   if (section instanceof HTMLElement && date) {
     const lang = section.dataset.highlights;
     const built = JSON.parse(section.querySelector('[data-home-snapshot]').textContent);
-    fetchPublishedCatalog().then(published => {
+    fetchPublishedCatalog('highlights').then(published => {
       const entries = applyPublishedEntries(built, published);
       const lastCheck = entries.map(entry => entry.retrieved_at).sort().at(-1);
       date.dateTime = lastCheck;
@@ -103,7 +103,7 @@ const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)
         const retrieved = card.querySelector('.attribution time');
         retrieved.dateTime = entry.retrieved_at;
         retrieved.textContent = formatPeriod(entry.retrieved_at, lang);
-        if (JSON.stringify(entry.series) === JSON.stringify(built[index].series)) continue;
+        if (entry.series === built[index].series) continue;
         const latest = entry.series.at(-1);
         card.querySelector('.card-value strong').textContent = formatValue(latest.value, lang);
         const period = card.querySelector('.period time');

@@ -43,7 +43,9 @@ jobs:
           cp data/catalog.json data/regions.json "$publish_dir/data/"
           cp -r data/raw/catalog "$publish_dir/data/raw/"
           cp -r data/raw/siat "$publish_dir/data/raw/"
-          git -C "$publish_dir" add data/catalog.json data/regions.json data/raw/catalog data/raw/siat
+          node scripts/build-catalog-feeds.mjs "$publish_dir/data"
+          git -C "$publish_dir" add data/catalog.json data/catalog-index.json data/catalog-highlights.json \
+            data/catalog-series data/regions.json data/raw/catalog data/raw/siat
           if git -C "$publish_dir" diff --cached --quiet; then
             exit 0
           fi
