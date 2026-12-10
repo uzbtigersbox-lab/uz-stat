@@ -1,6 +1,6 @@
 ---
 import snapshot from '../../data/catalog.json';
-import { catalogCopy, getYears } from '../catalog.mjs';
+import { catalogCopy, getYears, latestObservationsByYear } from '../catalog.mjs';
 import { copy, formatObservationPeriod, formatValue } from '../content.mjs';
 import Layout from './Layout.astro';
 
@@ -12,7 +12,11 @@ const catalogPath = `${base}${lang === 'ru' ? 'ru/' : ''}catalog/`;
 const entries = [...snapshot.entries].sort((a, b) =>
   Object.keys(t.categories).indexOf(a.category) - Object.keys(t.categories).indexOf(b.category) ||
   a.title[lang].localeCompare(b.title[lang], lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ'));
-const initial = entries.map(({ id, title, category, source, frequency, series, retrieved_at }) => ({ id, title, category, source, frequency, series, retrieved_at }));
+const initial = entries.map(({ id, title, category, source, frequency, series, retrieved_at }) => ({
+  id, category, frequency, retrieved_at,
+  searchText: `${title.uz} ${title.ru} ${source.name[lang]}`,
+  series: latestObservationsByYear(series),
+}));
 ---
 <Layout lang={lang} title={t.title} description={t.description} page="catalog">
   <section class="catalog" data-catalog data-lang={lang}>
@@ -28,11 +32,14 @@ const initial = entries.map(({ id, title, category, source, frequency, series, r
       <label>{t.year}
         <select data-filter="year">
           <option value="">{t.latest}</option>
-          {getYears(entries).map(year => <option value={year}>{year}</option>)}
+          {getYears(initial).map(year => <option value={year}>{year}</option>)}
         </select>
       </label>
     </div>
-    <p class="catalog-result" data-result aria-live="polite">{t.found(entries.length)}</p>
+    <div class="catalog-status">
+      <p class="catalog-result" data-result aria-live="polite">{t.found(entries.length)}</p>
+      <button type="button" class="catalog-reset" data-reset hidden>{t.reset}</button>
+    </div>
     <table class="catalog-table">
       <thead><tr><th scope="col">{t.indicator}</th><th scope="col">{shared.value}</th><th scope="col">{shared.period}</th></tr></thead>
       <tbody>
@@ -54,7 +61,7 @@ const initial = entries.map(({ id, title, category, source, frequency, series, r
 </Layout>
 
 <script>
-  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, rowsForYear, writeCatalogQuery } from '../catalog.mjs';
+  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, writeCatalogQuery } from '../catalog.mjs';
   import { formatObservationPeriod, formatValue } from '../content.mjs';
 
   const root = document.querySelector('[data-catalog]');
@@ -66,11 +73,19 @@ const initial = entries.map(({ id, title, category, source, frequency, series, r
     const category = root.querySelector('[data-filter="category"]');
     const year = root.querySelector('[data-filter="year"]');
     const result = root.querySelector('[data-result]');
-    const rows = new Map([...root.querySelectorAll('[data-entry]')].map(row => [row.dataset.entry, row]));
+    const reset = root.querySelector('[data-reset]');
+    const rows = new Map([...root.querySelectorAll('[data-entry]')].map(element => {
+      const link = element.querySelector('a');
+      return [element.dataset.entry, {
+        element, link, href: link.getAttribute('href'),
+        time: element.querySelector('[data-period]'), value: element.querySelector('[data-value]'),
+      }];
+    }));
     let entries = JSON.parse(root.querySelector('[data-snapshot]').textContent);
     const params = new URLSearchParams(location.search);
     let requestedYear = params.get('year') ?? '';
-    const normalize = text => text.toLowerCase().replace(/[ʻʼ’‘']/g, '').trim();
+    const normalize = text => text.normalize('NFC').toLowerCase().replace(/[ʻʼ’‘']/g, '').replaceAll('ё', 'е').trim();
+    const searchIndex = new Map(entries.map(entry => [entry.id, normalize(entry.searchText)]));
     search.value = params.get('q') ?? '';
     category.value = params.get('topic') ?? '';
 
@@ -82,27 +97,34 @@ const initial = entries.map(({ id, title, category, source, frequency, series, r
 
     function render() {
       let count = 0;
-      const keyword = normalize(search.value);
+      const selectedYear = year.value;
+      const topic = category.value;
+      const words = normalize(search.value).split(/\s+/);
       for (const entry of entries) {
         const row = rows.get(entry.id);
-        const point = rowsForYear(entry.series, year.value).at(-1);
-        const searchable = normalize(`${entry.title.uz} ${entry.title.ru} ${entry.source.name[lang]}`);
-        const visible = point && (!category.value || entry.category === category.value) && searchable.includes(keyword);
-        row.hidden = !visible;
-        if (visible) {
-          count++;
-          const time = row.querySelector('[data-period]');
-          time.setAttribute('datetime', point.period);
-          time.textContent = formatObservationPeriod(point.period, lang, entry.frequency);
-          row.querySelector('[data-value]').textContent = formatValue(point.value, lang);
-          const link = row.querySelector('a');
-          const target = new URL(link.href);
-          if (year.value) target.searchParams.set('year', year.value);
-          else target.searchParams.delete('year');
-          link.href = target.href;
+        const point = selectedYear
+          ? entry.series.find(value => value.period.startsWith(selectedYear))
+          : entry.series.at(-1);
+        const matchingTopic = !topic || entry.category === topic;
+        const matchingSearch = words.every(word => searchIndex.get(entry.id).includes(word));
+        const visible = Boolean(point && matchingTopic && matchingSearch);
+        if (row.element.hidden === visible) row.element.hidden = !visible;
+        if (!visible) continue;
+        count++;
+        if (row.point !== point) {
+          row.time.setAttribute('datetime', point.period);
+          row.time.textContent = formatObservationPeriod(point.period, lang, entry.frequency);
+          row.value.textContent = formatValue(point.value, lang);
+          row.point = point;
+        }
+        if (row.year !== selectedYear) {
+          row.link.setAttribute('href', selectedYear ? `${row.href}?year=${selectedYear}` : row.href);
+          row.year = selectedYear;
         }
       }
-      result.textContent = count ? copy.found(count) : copy.noResults;
+      const text = count ? copy.found(count) : copy.noResults;
+      if (result.textContent !== text) result.textContent = text;
+      reset.hidden = !(search.value || topic || selectedYear);
     }
 
     function update() {
@@ -122,9 +144,15 @@ const initial = entries.map(({ id, title, category, source, frequency, series, r
       requestedYear = year.value;
       update();
     });
-    fetchPublishedCatalog().then(published => {
-      if (!published.length) return;
-      entries = applyPublishedEntries(entries, published);
+    reset.addEventListener('click', () => {
+      search.value = category.value = year.value = requestedYear = '';
+      search.focus();
+      update();
+    });
+    fetchPublishedCatalog('index').then(published => {
+      const updated = applyPublishedEntries(entries, published);
+      if (!updated.some((entry, index) => entry.series !== entries[index].series)) return;
+      entries = updated;
       setYearOptions(requestedYear);
       render();
     });

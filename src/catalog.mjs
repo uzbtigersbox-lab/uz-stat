@@ -4,6 +4,7 @@ export const catalogCopy = {
     description: 'Показатели Узбекистана по данным официальных источников. По умолчанию показано последнее опубликованное наблюдение для каждого ряда.',
     categories: { population: 'Население', economy: 'Экономика', prices: 'Цены и курсы', labor: 'Рынок труда', trade: 'Торговля', social: 'Социальная сфера' },
     search: 'Название показателя',
+    reset: 'Сбросить фильтры',
     category: 'Тема',
     allCategories: 'Все темы',
     indicator: 'Показатель',
@@ -21,6 +22,7 @@ export const catalogCopy = {
     description: 'Rasmiy manbalardagi Oʻzbekiston koʻrsatkichlari. Dastlab har bir qatorning eng soʻnggi eʼlon qilingan qiymati koʻrsatiladi.',
     categories: { population: 'Aholi', economy: 'Iqtisodiyot', prices: 'Narxlar va kurslar', labor: 'Mehnat bozori', trade: 'Savdo', social: 'Ijtimoiy soha' },
     search: 'Koʻrsatkich nomi',
+    reset: 'Filtrlarni tozalash',
     category: 'Mavzu',
     allCategories: 'Barcha mavzular',
     indicator: 'Koʻrsatkich',
@@ -43,6 +45,12 @@ export function rowsForYear(series, year) {
   return year ? series.filter(point => point.period.startsWith(year)) : series;
 }
 
+export function latestObservationsByYear(series) {
+  const points = new Map();
+  for (const point of series) points.set(point.period.slice(0, 4), point);
+  return [...points.values()];
+}
+
 const feedBase = 'https://raw.githubusercontent.com/uzbtigersbox-lab/uz-stat/statistics-data/data/';
 
 export async function fetchStatisticsSnapshot(filename) {
@@ -58,9 +66,14 @@ export async function fetchStatisticsSnapshot(filename) {
   }
 }
 
-export async function fetchPublishedCatalog() {
-  const snapshot = await fetchStatisticsSnapshot('catalog.json');
+export async function fetchPublishedCatalog(view) {
+  const snapshot = await fetchStatisticsSnapshot(`catalog-${view}.json`);
   return Array.isArray(snapshot?.entries) ? snapshot.entries : [];
+}
+
+export async function fetchPublishedSeries(id) {
+  const snapshot = await fetchStatisticsSnapshot(`catalog-series/${encodeURIComponent(id)}.json`);
+  return snapshot?.id === id ? [snapshot] : [];
 }
 
 export function setCsvDownload(link, filename, rows) {
@@ -68,7 +81,6 @@ export function setCsvDownload(link, filename, rows) {
   if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
   link.href = url;
   link.download = filename;
-  return url;
 }
 
 
@@ -92,7 +104,10 @@ export function applyPublishedEntries(entries, published) {
         !(candidate.series.at(-1)?.period >= entry.series.at(-1).period)) {
       return entry;
     }
-    return { ...entry, series: candidate.series, retrieved_at: candidate.retrieved_at };
+    const unchanged = entry.series.length === candidate.series.length && entry.series.every((point, index) =>
+      point.period === candidate.series[index].period && point.value === candidate.series[index].value);
+    if (unchanged && entry.retrieved_at === candidate.retrieved_at) return entry;
+    return { ...entry, series: unchanged ? entry.series : candidate.series, retrieved_at: candidate.retrieved_at };
   });
 }
 
@@ -102,7 +117,7 @@ export function writeCatalogQuery(values) {
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
   }
-  history.replaceState(null, '', url);
+  if (url.href !== location.href) history.replaceState(null, '', url);
   for (const link of document.querySelectorAll('.languages a')) {
     const destination = new URL(link.href);
     destination.search = url.search;

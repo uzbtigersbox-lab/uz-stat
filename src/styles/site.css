@@ -199,3 +199,17 @@ td { font-variant-numeric: tabular-nums; text-align: end; }
   .catalog-indicator-body { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); }
   .catalog-table td, .catalog-table th { padding-inline: .85rem; }
 }
+
+.catalog-status { display: flex; align-items: center; justify-content: space-between; gap: .6rem 1rem; flex-wrap: wrap; }
+.catalog-reset {
+  padding: .35rem .55rem;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: .85rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
