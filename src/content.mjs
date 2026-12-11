@@ -67,12 +67,17 @@ export const copy = {
 
 const formats = Object.fromEntries(Object.entries({ uz: 'uz-Latn-UZ', ru: 'ru-RU' }).map(([lang, locale]) => [lang, {
   value: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
+  change: new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
   month: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }),
   day: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }),
 }]));
 
 export function formatValue(value, lang) {
   return (formats[lang] ?? formats.ru).value.format(value);
+}
+
+export function formatChange(value, lang) {
+  return (formats[lang] ?? formats.ru).change.format(value);
 }
 
 export function formatPeriod(period, lang) {
