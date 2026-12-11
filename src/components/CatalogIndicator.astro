@@ -15,11 +15,33 @@ const latest = entry.series.at(-1);
   <section class="catalog" data-indicator data-lang={lang}>
     <header class="report-heading">
       <div>
-        <a href={catalogPath}>{t.title}</a>
+        <a href={catalogPath} data-catalog-back>{t.title}</a>
         <h1>{entry.title[lang]}</h1>
         <p>{entry.source.name[lang]} · {entry.unit[lang]}</p>
       </div>
     </header>
+    <section class="year-comparison" aria-labelledby="comparison-heading" data-comparison hidden>
+      <h2 id="comparison-heading">{t.compareYears}</h2>
+      <div class="comparison-controls">
+        <label class="indicator-year">{t.year} <select data-history-year>
+          <option value="">{t.allYears}</option>
+          {getYears([entry]).map(year => <option value={year}>{year}</option>)}
+        </select></label>
+        <label class="indicator-year">{t.compareWith} <select data-compare-year>
+          <option value="">{t.noComparison}</option>
+        </select></label>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <p class="comparison-note" data-comparison-note hidden></p>
+        <dl class="comparison-values" data-comparison-values hidden>
+          <div><dt><time data-baseline-period></time></dt><dd data-baseline-value></dd></div>
+          <div><dt><time data-current-period></time></dt><dd data-current-value></dd></div>
+          <div><dt>{t.difference}</dt><dd data-difference></dd></div>
+          <div data-relative-cell hidden><dt>{t.relativeChange}</dt><dd data-relative></dd></div>
+        </dl>
+      </div>
+      <a class="catalog-csv" data-comparison-csv download hidden>{t.downloadComparison}</a>
+    </section>
     <div class="catalog-indicator-body">
       <div class="catalog-figure">
         <div aria-live="polite" aria-atomic="true">
@@ -37,13 +59,7 @@ const latest = entry.series.at(-1);
         {entry.notes?.[lang] && <p>{entry.notes[lang]}</p>}
       </div>
       <div class="catalog-table-panel">
-        <div class="section-heading">
-          <h2>{t.history}</h2>
-          <label class="indicator-year" hidden>{t.year} <select data-history-year>
-            <option value="">{t.allYears}</option>
-            {getYears([entry]).map(year => <option value={year}>{year}</option>)}
-          </select></label>
-        </div>
+        <h2>{t.history}</h2>
         <div class="table-wrap catalog-history" tabindex="0" role="region" aria-label={t.history}>
           <table class="catalog-table">
             <thead><tr><th scope="col">{shared.period}</th><th scope="col">{shared.value} · {entry.unit[lang]}</th></tr></thead>
@@ -63,20 +79,27 @@ const latest = entry.series.at(-1);
 
 <script>
   import { applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
-  import { formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
+  import { formatChange, formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
   import { updateTrend } from '../trend.mjs';
+  import { compareYears } from '../year-comparison.mjs';
 
   const root = document.querySelector('[data-indicator]');
   if (root instanceof HTMLElement) {
     const lang = root.dataset.lang;
     const t = catalogCopy[lang];
     const year = root.querySelector('[data-history-year]');
+    const comparison = root.querySelector('[data-compare-year]');
+    const comparisonNote = root.querySelector('[data-comparison-note]');
+    const comparisonValues = root.querySelector('[data-comparison-values]');
+    const comparisonCsv = root.querySelector('[data-comparison-csv]');
+    const relativeCell = root.querySelector('[data-relative-cell]');
     const body = root.querySelector('tbody');
     const empty = root.querySelector('[data-empty]');
     const csv = root.querySelector('[data-csv]');
     const built = JSON.parse(root.querySelector('[data-snapshot]').textContent);
     const params = new URLSearchParams(location.search);
     let requestedYear = params.get('year') ?? '';
+    let requestedComparison = params.get('compare') ?? '';
     let entry = built;
     const staticCsv = csv.getAttribute('href');
     const chart = root.querySelector('[data-built-chart]');
@@ -84,11 +107,62 @@ const latest = entry.series.at(-1);
     const latestValue = root.querySelector('[data-latest-value]');
     const latestPeriod = root.querySelector('[data-latest-period]');
     const retrieved = root.querySelector('[data-retrieved]');
+    const back = root.querySelector('[data-catalog-back]');
+    const catalogUrl = back.href;
+    const effectiveYear = () => year.value || entry.series.at(-1).period.slice(0, 4);
 
     function setYearOptions(preferred) {
       const years = getYears([entry]);
       year.replaceChildren(new Option(t.allYears, ''), ...years.map(value => new Option(value, value)));
       year.value = years.includes(preferred) ? preferred : '';
+    }
+
+    function setComparisonOptions(preferred) {
+      const years = getYears([entry]).filter(value => value !== effectiveYear());
+      comparison.replaceChildren(new Option(t.noComparison, ''), ...years.map(value => new Option(value, value)));
+      comparison.disabled = !years.length;
+      comparison.value = years.includes(preferred) ? preferred : '';
+    }
+
+    function renderComparison() {
+      const pair = comparison.value ? compareYears(entry.series, effectiveYear(), comparison.value) : null;
+      comparisonValues.hidden = !pair;
+      comparisonCsv.hidden = !pair;
+      comparisonNote.hidden = !comparison.value;
+      comparisonNote.textContent = pair ? t.comparisonPeriod : t.noCommonPeriod;
+      if (!pair) {
+        if (comparisonCsv.href.startsWith('blob:')) URL.revokeObjectURL(comparisonCsv.href);
+        comparisonCsv.removeAttribute('href');
+        return;
+      }
+
+      for (const key of ['baseline', 'current']) {
+        const point = pair[key];
+        const time = root.querySelector(`[data-${key}-period]`);
+        time.dateTime = point.period;
+        time.textContent = formatObservationPeriod(point.period, lang, entry.frequency);
+        root.querySelector(`[data-${key}-value]`).textContent = `${formatValue(point.value, lang)} ${entry.unit[lang]}`;
+      }
+
+      const delta = pair.current.value - pair.baseline.value;
+      const percentUnit = entry.unit.ru.trim().startsWith('%');
+      const unit = percentUnit ? t.percentagePoints : entry.unit[lang];
+      root.querySelector('[data-difference]').textContent = `${formatChange(delta, lang)} ${unit}`;
+      relativeCell.hidden = percentUnit || pair.baseline.value <= 0 || pair.current.value < 0;
+      if (!relativeCell.hidden) {
+        root.querySelector('[data-relative]').textContent = `${formatChange(delta / pair.baseline.value * 100, lang)} %`;
+      }
+      const unitCsv = `"${entry.unit[lang].replaceAll('"', '""')}"`;
+      const rows = ['role,period,value,unit', ...['baseline', 'current'].map(key =>
+        `${key},${pair[key].period},${pair[key].value},${unitCsv}`)];
+      setCsvDownload(comparisonCsv, `${entry.id}-${effectiveYear()}-vs-${comparison.value}.csv`, rows);
+    }
+
+    function syncQuery() {
+      writeCatalogQuery({ year: requestedYear, compare: requestedComparison });
+      const destination = new URL(catalogUrl);
+      if (year.value) destination.searchParams.set('year', year.value);
+      back.href = destination.href;
     }
 
     function render() {
@@ -126,15 +200,25 @@ const latest = entry.series.at(-1);
     }
 
     setYearOptions(requestedYear);
-    year.closest('label').hidden = false;
+    setComparisonOptions(requestedComparison);
+    root.querySelector('[data-comparison]').hidden = false;
     if (params.size) {
       render();
-      writeCatalogQuery({ year: requestedYear });
+      renderComparison();
+      syncQuery();
     }
     year.addEventListener('change', () => {
       requestedYear = year.value;
+      setComparisonOptions(requestedComparison);
+      requestedComparison = comparison.value;
       render();
-      writeCatalogQuery({ year: year.value });
+      renderComparison();
+      syncQuery();
+    });
+    comparison.addEventListener('change', () => {
+      requestedComparison = comparison.value;
+      renderComparison();
+      syncQuery();
     });
     fetchPublishedSeries(built.id).then(published => {
       [entry] = applyPublishedEntries([built], published);
@@ -143,11 +227,17 @@ const latest = entry.series.at(-1);
       retrieved.textContent = formatPeriod(entry.retrieved_at, lang);
       if (entry.series !== built.series) {
         setYearOptions(requestedYear);
+        setComparisonOptions(requestedComparison);
         render();
+        renderComparison();
+        syncQuery();
       }
     });
     addEventListener('pagehide', event => {
-      if (csv.href.startsWith('blob:') && !event.persisted) URL.revokeObjectURL(csv.href);
+      if (event.persisted) return;
+      for (const download of [csv, comparisonCsv]) {
+        if (download.href.startsWith('blob:')) URL.revokeObjectURL(download.href);
+      }
     });
   }
 </script>

@@ -213,3 +213,12 @@ td { font-variant-numeric: tabular-nums; text-align: end; }
   text-underline-offset: .2em;
   cursor: pointer;
 }
+
+.year-comparison { margin-top: 1.2rem; padding: .85rem; border: 1px solid var(--line); background: var(--surface); }
+.year-comparison h2 { margin-bottom: .65rem; }
+.comparison-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem; max-width: 32rem; }
+.comparison-note { margin-block: .8rem .35rem; color: var(--muted); font-size: .85rem; }
+.comparison-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .5rem; margin: 0; }
+.comparison-values > div { background: var(--muted-surface); padding: .55rem .7rem; }
+.comparison-values dt { color: var(--muted); font-size: .8rem; }
+.comparison-values dd { margin: 0; font-size: 1rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
