@@ -1,0 +1,60 @@
+---
+import { editions, teammates } from '../sports-data.mjs';
+import { athleteSummary, editionKey, editionName, medalCounts, medalTypes, sportCopy, sportName } from '../sports.mjs';
+import { eventName, resultDetail } from '../sports-events.mjs';
+import { formatPeriod } from '../content.mjs';
+import Layout from './Layout.astro';
+
+const { athlete, lang } = Astro.props;
+const t = sportCopy[lang];
+const base = import.meta.env.BASE_URL;
+const path = `${base}${lang === 'ru' ? 'ru/' : ''}sports/`;
+const name = lang === 'ru' ? athlete.name_ru ?? athlete.name : athlete.name;
+const profile = athlete.id.startsWith('oly-')
+  ? `https://www.olympedia.org/athletes/${athlete.id.slice(4)}`
+  : `https://www.paralympic.org/athletes/${athlete.id.slice(5)}`;
+const counts = medalCounts(athlete.results);
+const editionMap = new Map(editions.map(entry => [editionKey(entry), entry]));
+---
+<Layout lang={lang} title={`${name} · ${athleteSummary(athlete.results, lang)}`} description={`${name} · ${t.achievements}`} page={`sports/${athlete.id}`}>
+  <section class="sports">
+    <header class="report-heading">
+      <div>
+        <a href={path}>{t.title}</a>
+        <h1>{name}</h1>
+        {name !== athlete.name && <p lang="en">{athlete.name}</p>}
+        <p>{athleteSummary(athlete.results, lang)}</p>
+      </div>
+      <a class="catalog-csv" href={profile}>{t.archive} · {athlete.id.startsWith('oly-') ? 'Olympedia' : 'IPC'}</a>
+    </header>
+    <dl class="sports-medal-summary">
+      <div><dt>{t.total}</dt><dd>{athlete.results.length}</dd></div>
+      {medalTypes.map(type => <div><dt>{t.medals[type]}</dt><dd>{counts[type]}</dd></div>)}
+    </dl>
+    <h2 id="medal-results">{t.achievements}</h2>
+    <div class="sports-table-wrap" tabindex="0" role="region" aria-labelledby="medal-results">
+      <table class="catalog-table sports-table athlete-results">
+        <thead><tr><th scope="col">{t.edition}</th><th scope="col">{t.event}</th><th scope="col">{t.medal}</th><th scope="col">{t.source}</th></tr></thead>
+        <tbody>
+          {athlete.results.map(row => <tr>
+            <th scope="row">
+              <a href={`${path}?edition=${editionKey(row)}`} title={t.allResults}>{editionName(editionMap.get(editionKey(row)), lang)}</a>
+              {row.date && <small><time datetime={row.date}>{formatPeriod(row.date, lang)}</time></small>}
+            </th>
+            <td>
+              <strong>{sportName(row.sport, lang)}</strong>
+              <div>{eventName(row.event, lang)}</div>
+              {(row.mark || row.opponent) && <div class="sports-detail">{resultDetail(row, lang)}</div>}
+              {row.team && <div class="sports-team">
+                <small>{t.teammates}</small>
+                {teammates(row).map(member => <a href={`${path}${member.id}/`}>{lang === 'ru' ? member.name_ru : member.name}</a>)}
+              </div>}
+            </td>
+            <td>{t.medals[row.medal]}</td>
+            <td><a href={row.source}>{row.game === 'olympic' ? 'Olympedia' : 'IPC'}</a></td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Layout>

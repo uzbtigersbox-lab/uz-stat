@@ -1,0 +1,988 @@
+{
+  "game": "olympic",
+  "checked_at": "2026-12-11",
+  "editions": [
+    {
+      "year": 1994,
+      "season": "winter",
+      "city": {
+        "ru": "Лиллехаммер",
+        "uz": "Lillehammer"
+      },
+      "totals": {
+        "gold": 1,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/45"
+    },
+    {
+      "year": 1996,
+      "season": "summer",
+      "city": {
+        "ru": "Атланта",
+        "uz": "Atlanta"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 1,
+        "bronze": 1
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/24"
+    },
+    {
+      "year": 1998,
+      "season": "winter",
+      "city": {
+        "ru": "Нагано",
+        "uz": "Nagano"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/46"
+    },
+    {
+      "year": 2000,
+      "season": "summer",
+      "city": {
+        "ru": "Сидней",
+        "uz": "Sidney"
+      },
+      "totals": {
+        "gold": 1,
+        "silver": 1,
+        "bronze": 2
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/25"
+    },
+    {
+      "year": 2002,
+      "season": "winter",
+      "city": {
+        "ru": "Солт-Лейк-Сити",
+        "uz": "Solt-Leyk-Siti"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/47"
+    },
+    {
+      "year": 2004,
+      "season": "summer",
+      "city": {
+        "ru": "Афины",
+        "uz": "Afina"
+      },
+      "totals": {
+        "gold": 2,
+        "silver": 1,
+        "bronze": 2
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/26"
+    },
+    {
+      "year": 2006,
+      "season": "winter",
+      "city": {
+        "ru": "Турин",
+        "uz": "Turin"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/49"
+    },
+    {
+      "year": 2008,
+      "season": "summer",
+      "city": {
+        "ru": "Пекин",
+        "uz": "Pekin"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 1,
+        "bronze": 3
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/53"
+    },
+    {
+      "year": 2010,
+      "season": "winter",
+      "city": {
+        "ru": "Ванкувер",
+        "uz": "Vankuver"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/57"
+    },
+    {
+      "year": 2012,
+      "season": "summer",
+      "city": {
+        "ru": "Лондон",
+        "uz": "London"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 3
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/54"
+    },
+    {
+      "year": 2014,
+      "season": "winter",
+      "city": {
+        "ru": "Сочи",
+        "uz": "Sochi"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/58"
+    },
+    {
+      "year": 2016,
+      "season": "summer",
+      "city": {
+        "ru": "Рио-де-Жанейро",
+        "uz": "Rio-de-Janeyro"
+      },
+      "totals": {
+        "gold": 4,
+        "silver": 2,
+        "bronze": 7
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/59"
+    },
+    {
+      "year": 2018,
+      "season": "winter",
+      "city": {
+        "ru": "Пхёнчхан",
+        "uz": "Pxyonchxan"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/60"
+    },
+    {
+      "year": 2020,
+      "season": "summer",
+      "city": {
+        "ru": "Токио",
+        "uz": "Tokio"
+      },
+      "totals": {
+        "gold": 3,
+        "silver": 0,
+        "bronze": 2
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/61"
+    },
+    {
+      "year": 2022,
+      "season": "winter",
+      "city": {
+        "ru": "Пекин",
+        "uz": "Pekin"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/62"
+    },
+    {
+      "year": 2024,
+      "season": "summer",
+      "city": {
+        "ru": "Париж",
+        "uz": "Parij"
+      },
+      "totals": {
+        "gold": 8,
+        "silver": 2,
+        "bronze": 3
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/63"
+    },
+    {
+      "year": 2026,
+      "season": "winter",
+      "city": {
+        "ru": "Милан и Кортина-д’Ампеццо",
+        "uz": "Milan va Kortina-dʼAmpechcho"
+      },
+      "totals": {
+        "gold": 0,
+        "silver": 0,
+        "bronze": 0
+      },
+      "source": "https://www.olympedia.org/countries/UZB/editions/72"
+    }
+  ],
+  "results": [
+    {
+      "id": "oly-82842",
+      "name": "Lina Cheryazova",
+      "name_ru": "Лина Черязова",
+      "year": 1994,
+      "season": "winter",
+      "sport": "Freestyle Skiing",
+      "event": "Aerials, Women",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/1819",
+      "date": "1994-02-24",
+      "mark": "166.84",
+      "unit": "points"
+    },
+    {
+      "id": "oly-33443",
+      "name": "Armen Bagdasarov",
+      "name_ru": "Армен Багдасаров",
+      "year": 1996,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Middleweight (≤86 kilograms), Men",
+      "medal": "silver",
+      "source": "https://www.olympedia.org/results/17886",
+      "date": "1996-07-22",
+      "opponent": "Jeon Gi-Yeong",
+      "opponent_code": "KOR"
+    },
+    {
+      "id": "oly-8812",
+      "name": "Karim Tulaganov",
+      "name_ru": "Карим Туляганов",
+      "year": 1996,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Light-Middleweight (≤71 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/26792",
+      "date": "1996-08-01",
+      "opponent": "David Reid",
+      "opponent_code": "USA"
+    },
+    {
+      "id": "oly-8806",
+      "name": "Mukhammadkadyr Abdullayev",
+      "name_ru": "Мухаммадкадыр Абдуллаев",
+      "year": 2000,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Light-Welterweight (≤63.5 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/27157",
+      "date": "2000-10-01",
+      "opponent": "Ricardo Williams, Jr.",
+      "opponent_code": "USA"
+    },
+    {
+      "id": "oly-95185",
+      "name": "Artur Taymazov",
+      "name_ru": "Артур Таймазов",
+      "year": 2000,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Super-Heavyweight, Freestyle (≤130 kg), Men",
+      "medal": "silver",
+      "source": "https://www.olympedia.org/results/133294",
+      "date": "2000-10-01",
+      "opponent": "David Musulbes",
+      "opponent_code": "RUS"
+    },
+    {
+      "id": "oly-90062",
+      "name": "Sergey Mikhaylov",
+      "name_ru": "Сергей Михайлов",
+      "year": 2000,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Light-Heavyweight (≤81 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/27301",
+      "date": "2000-09-29",
+      "opponent": "Aleksandr Lebzyak",
+      "opponent_code": "RUS"
+    },
+    {
+      "id": "oly-90064",
+      "name": "Rustam Saidov",
+      "name_ru": "Рустам Саидов",
+      "year": 2000,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Super-Heavyweight (>91 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/27356",
+      "date": "2000-09-29",
+      "opponent": "Mukhtarkhan Dildabekov",
+      "opponent_code": "KAZ"
+    },
+    {
+      "id": "oly-107633",
+      "name": "Aleksandr Dokturishvili",
+      "name_ru": "Александр Доктуришвили",
+      "year": 2004,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Middleweight, Greco-Roman (≤74 kg), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/134093",
+      "date": "2004-08-26",
+      "opponent": "Marko Yli-Hannuksela",
+      "opponent_code": "FIN"
+    },
+    {
+      "id": "oly-95185",
+      "name": "Artur Taymazov",
+      "name_ru": "Артур Таймазов",
+      "year": 2004,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Super-Heavyweight, Freestyle (≤120 kg), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/133925",
+      "date": "2004-08-28",
+      "opponent": "Ali Reza Rezaei",
+      "opponent_code": "IRI"
+    },
+    {
+      "id": "oly-108063",
+      "name": "Magomed Ibragimov",
+      "name_ru": "Магомед Ибрагимов",
+      "year": 2004,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Heavyweight, Freestyle (≤96 kg), Men",
+      "medal": "silver",
+      "source": "https://www.olympedia.org/results/133885",
+      "date": "2004-08-29",
+      "opponent": "Khadzhimurat Gatsalov",
+      "opponent_code": "RUS"
+    },
+    {
+      "id": "oly-106177",
+      "name": "Bakhodirdzhon Sultanov",
+      "name_ru": "Баходирджон Султанов",
+      "year": 2004,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Bantamweight (≤54 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/27447",
+      "date": "2004-08-27",
+      "opponent": "Guillermo Rigondeaux",
+      "opponent_code": "CUB"
+    },
+    {
+      "id": "oly-90060",
+      "name": "Utkirbek Khaydarov",
+      "name_ru": "Уткирбек Хайдаров",
+      "year": 2004,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Light-Heavyweight (≤81 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/27663",
+      "date": "2004-08-27",
+      "opponent": "Andre Ward",
+      "opponent_code": "USA"
+    },
+    {
+      "id": "oly-92452",
+      "name": "Abdullo Tangriyev",
+      "name_ru": "Абдулло Тангриев",
+      "year": 2008,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Heavyweight (>100 kilograms), Men",
+      "medal": "silver",
+      "source": "https://www.olympedia.org/results/260537",
+      "date": "2008-08-15",
+      "opponent": "Satoshi Ishii",
+      "opponent_code": "JPN"
+    },
+    {
+      "id": "oly-111974",
+      "name": "Anton Fokin",
+      "name_ru": "Антон Фокин",
+      "year": 2008,
+      "season": "summer",
+      "sport": "Artistic Gymnastics",
+      "event": "Parallel Bars, Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/259970",
+      "date": "2008-08-19",
+      "mark": "16.200",
+      "unit": "points"
+    },
+    {
+      "id": "oly-112811",
+      "name": "Rishod Sobirov",
+      "name_ru": "Ришод Собиров",
+      "year": 2008,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Extra-Lightweight (≤60 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/260188",
+      "date": "2008-08-09",
+      "opponent": "Dimitri Dragin",
+      "opponent_code": "FRA"
+    },
+    {
+      "id": "oly-91598",
+      "name": "Yekaterina Khilko",
+      "name_ru": "Екатерина Хилько",
+      "year": 2008,
+      "season": "summer",
+      "sport": "Trampolining",
+      "event": "Individual, Women",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/262326",
+      "date": "2008-08-18",
+      "mark": "36.9",
+      "unit": "points"
+    },
+    {
+      "id": "oly-112187",
+      "name": "Abbos Atoyev",
+      "name_ru": "Аббос Атоев",
+      "year": 2012,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Middleweight (≤75 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/305259",
+      "date": "2012-08-10",
+      "opponent": "Ryota Murata",
+      "opponent_code": "JPN"
+    },
+    {
+      "id": "oly-112811",
+      "name": "Rishod Sobirov",
+      "name_ru": "Ришод Собиров",
+      "year": 2012,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Extra-Lightweight (≤60 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/316000",
+      "date": "2012-07-28",
+      "opponent": "Sofiane Milous",
+      "opponent_code": "FRA"
+    },
+    {
+      "id": "oly-121234",
+      "name": "Ivan Yefremov",
+      "name_ru": "Иван Ефремов",
+      "year": 2012,
+      "season": "summer",
+      "sport": "Weightlifting",
+      "event": "Heavyweight (≤105 kg), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/331117",
+      "date": "2012-08-06",
+      "mark": "401",
+      "unit": "kg"
+    },
+    {
+      "id": "oly-136414",
+      "name": "Shakhob Zoirov",
+      "name_ru": "Шахобиддин Зоиров",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Flyweight (≤52 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/356337",
+      "date": "2016-08-21",
+      "opponent": "Misha Aloyan",
+      "opponent_code": "RUS"
+    },
+    {
+      "id": "oly-136410",
+      "name": "Hasanboy Dusmatov",
+      "name_ru": "Хасанбой Дусматов",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Light-Flyweight (≤49 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/356300",
+      "date": "2016-08-14",
+      "opponent": "Yuberjén Martínez",
+      "opponent_code": "COL"
+    },
+    {
+      "id": "oly-123858",
+      "name": "Fazliddin Gaybnazarov",
+      "name_ru": "Фазлиддин Гаибназаров",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Light-Welterweight (≤64 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/356448",
+      "date": "2016-08-21",
+      "opponent": "Lorenzo Sotomayor",
+      "opponent_code": "AZE"
+    },
+    {
+      "id": "oly-121231",
+      "name": "Ruslan Nurudinov",
+      "name_ru": "Руслан Нурудинов",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Weightlifting",
+      "event": "Heavyweight (≤105 kg), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/354344",
+      "date": "2016-08-15",
+      "mark": "431",
+      "unit": "kg"
+    },
+    {
+      "id": "oly-136409",
+      "name": "Bektemir Melikuziyev",
+      "name_ru": "Бектемир Меликузиев",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Middleweight (≤75 kilograms), Men",
+      "medal": "silver",
+      "source": "https://www.olympedia.org/results/356522",
+      "date": "2016-08-20",
+      "opponent": "Arlen López",
+      "opponent_code": "CUB"
+    },
+    {
+      "id": "oly-136413",
+      "name": "Shakhram Giyasov",
+      "name_ru": "Шахрам Гиясов",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Welterweight (≤69 kilograms), Men",
+      "medal": "silver",
+      "source": "https://www.olympedia.org/results/356485",
+      "date": "2016-08-17",
+      "opponent": "Daniyar Yeleusinov",
+      "opponent_code": "KAZ"
+    },
+    {
+      "id": "oly-136411",
+      "name": "Murodzhon Akhmadaliyev",
+      "name_ru": "Муроджон Ахмадалиев",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Bantamweight (≤56 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/356374",
+      "date": "2016-08-18",
+      "opponent": "Robeisy Ramírez",
+      "opponent_code": "CUB"
+    },
+    {
+      "id": "oly-136412",
+      "name": "Rustam Tulaganov",
+      "name_ru": "Рустам Туляганов",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Heavyweight (≤91 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/356596",
+      "date": "2016-08-13",
+      "opponent": "Yevgeny Tishchenko",
+      "opponent_code": "RUS"
+    },
+    {
+      "id": "oly-136418",
+      "name": "Diyorbek Urozboyev",
+      "name_ru": "Диёрбек Урозбоев",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Extra-Lightweight (≤60 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/354430",
+      "date": "2016-08-06",
+      "opponent": "Amiran Papinashvili",
+      "opponent_code": "GEO"
+    },
+    {
+      "id": "oly-112811",
+      "name": "Rishod Sobirov",
+      "name_ru": "Ришод Собиров",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Half-Lightweight (≤66 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/354505",
+      "date": "2016-08-07",
+      "opponent": "Adrian Gomboc",
+      "opponent_code": "SLO"
+    },
+    {
+      "id": "oly-124125",
+      "name": "Elmurat Tasmuradov",
+      "name_ru": "Эльмурат Тасмурадов",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Featherweight, Greco-Roman (≤59 kg), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/355496",
+      "date": "2016-08-14",
+      "opponent": "Arsen Eraliyev",
+      "opponent_code": "KGZ"
+    },
+    {
+      "id": "oly-136630",
+      "name": "Magomed Ibragimov",
+      "name_ru": "Магомед Ибрагимов",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Heavyweight, Freestyle (≤97 kg), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/355404",
+      "date": "2016-08-21",
+      "opponent": "Valeriy Andriytsev",
+      "opponent_code": "UKR"
+    },
+    {
+      "id": "oly-122368",
+      "name": "Ikhtiyor Navruzov",
+      "name_ru": "Ихтиёр Наврузов",
+      "year": 2016,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Welterweight, Freestyle (≤65 kg), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/355266",
+      "date": "2016-08-21",
+      "opponent": "Ganzorigiin Mandakhnaran",
+      "opponent_code": "MGL"
+    },
+    {
+      "id": "oly-136408",
+      "name": "Bakhodir Jalolov",
+      "name_ru": "Баходир Жалолов",
+      "year": 2020,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Super-Heavyweight (>91 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/19005859",
+      "date": "2021-08-08",
+      "opponent": "Richard Torrez",
+      "opponent_code": "USA"
+    },
+    {
+      "id": "oly-2504275",
+      "name": "Ulugbek Rashitov",
+      "name_ru": "Улугбек Рашитов",
+      "year": 2020,
+      "season": "summer",
+      "sport": "Taekwondo",
+      "event": "Featherweight (≤68 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/19004326",
+      "date": "2021-07-25",
+      "opponent": "Bradly Sinden",
+      "opponent_code": "GBR"
+    },
+    {
+      "id": "oly-147551",
+      "name": "Akbar Djuraev",
+      "name_ru": "Акбар Джураев",
+      "year": 2020,
+      "season": "summer",
+      "sport": "Weightlifting",
+      "event": "Heavyweight (≤109 kg), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/19002065",
+      "date": "2021-08-03",
+      "mark": "430",
+      "unit": "kg"
+    },
+    {
+      "id": "oly-147542",
+      "name": "Davlat Bobonov",
+      "name_ru": "Давлат Бобонов",
+      "year": 2020,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Middleweight (≤90 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/18001088",
+      "date": "2021-07-28",
+      "opponent": "Mihael Žgank",
+      "opponent_code": "TUR"
+    },
+    {
+      "id": "oly-136432",
+      "name": "Bekzod Abdurakhmonov",
+      "name_ru": "Бекзод Абдурахмонов",
+      "year": 2020,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Middleweight, Freestyle (≤74 kg), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/19009532",
+      "date": "2021-08-06",
+      "opponent": "Daniyar Kaysanov",
+      "opponent_code": "KAZ"
+    },
+    {
+      "id": "oly-2504261",
+      "name": "Abdumalik Khalokov",
+      "name_ru": "Абдумалик Халоков",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Featherweight (51-57 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/2000987",
+      "date": "2024-08-10",
+      "opponent": "Munarbek Seitbek",
+      "opponent_code": "KGZ"
+    },
+    {
+      "id": "oly-136410",
+      "name": "Hasanboy Dusmatov",
+      "name_ru": "Хасанбой Дусматов",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Flyweight (48-51 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/2000950",
+      "date": "2024-08-08",
+      "opponent": "Billal Bennama",
+      "opponent_code": "FRA"
+    },
+    {
+      "id": "oly-151160",
+      "name": "Lazizbek Mullojonov",
+      "name_ru": "Лазизбек Мулложонов",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Heavyweight (81-92 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/2001135",
+      "date": "2024-08-09",
+      "opponent": "Loren Alfonso",
+      "opponent_code": "AZE"
+    },
+    {
+      "id": "oly-136408",
+      "name": "Bakhodir Jalolov",
+      "name_ru": "Баходир Жалолов",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Super-Heavyweight (>92 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/2001172",
+      "date": "2024-08-10",
+      "opponent": "Ayoub Ghadfa",
+      "opponent_code": "ESP"
+    },
+    {
+      "id": "oly-151159",
+      "name": "Asadkhuja Muydinkhujaev",
+      "name_ru": "Асадхужа Муйдинхужаев",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Boxing",
+      "event": "Welterweight (63.5-71 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/2001061",
+      "date": "2024-08-09",
+      "opponent": "Marco Verde",
+      "opponent_code": "MEX"
+    },
+    {
+      "id": "oly-147521",
+      "name": "Diyora Keldiyorova",
+      "name_ru": "Диёра Келдиёрова",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Half-Lightweight (≤52 kilograms), Women",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/2007136",
+      "date": "2024-07-28",
+      "opponent": "Distria Krasniqi",
+      "opponent_code": "KOS"
+    },
+    {
+      "id": "oly-2504275",
+      "name": "Ulugbek Rashitov",
+      "name_ru": "Улугбек Рашитов",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Taekwondo",
+      "event": "Featherweight (≤68 kilograms), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/2007575",
+      "date": "2024-08-08",
+      "opponent": "Zaid Mustafa",
+      "opponent_code": "JOR"
+    },
+    {
+      "id": "oly-155765",
+      "name": "Razambek Zhamalov",
+      "name_ru": "Разамбек Жамалов",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Middleweight, Freestyle (≤74 kg), Men",
+      "medal": "gold",
+      "source": "https://www.olympedia.org/results/2008010",
+      "date": "2024-08-10",
+      "opponent": "Daichi Takatani",
+      "opponent_code": "JPN"
+    },
+    {
+      "id": "oly-147531",
+      "name": "Svetlana Osipova",
+      "name_ru": "Светлана Осипова",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Taekwondo",
+      "event": "Heavyweight (>67 kilograms), Women",
+      "medal": "silver",
+      "source": "https://www.olympedia.org/results/2007730",
+      "date": "2024-08-10",
+      "opponent": "Althéa Laurin",
+      "opponent_code": "FRA"
+    },
+    {
+      "id": "oly-147551",
+      "name": "Akbar Djuraev",
+      "name_ru": "Акбар Джураев",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Weightlifting",
+      "event": "Heavyweight (≤102 kg), Men",
+      "medal": "silver",
+      "source": "https://www.olympedia.org/results/2013227",
+      "date": "2024-08-10",
+      "mark": "404",
+      "unit": "kg"
+    },
+    {
+      "id": "oly-153390",
+      "name": "Muzaffarbek Turoboyev",
+      "name_ru": "Музаффарбек Туробоев",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Half-Heavyweight (≤100 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/2007010",
+      "date": "2024-08-01",
+      "opponent": "Nikoloz Sherazadishvili",
+      "opponent_code": "ESP"
+    },
+    {
+      "id": "oly-153387",
+      "name": "Alisher Yusupov",
+      "name_ru": "Алишер Юсупов",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Judo",
+      "event": "Heavyweight (>100 kilograms), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/2007052",
+      "date": "2024-08-02",
+      "opponent": "Tatsuru Saito",
+      "opponent_code": "JPN"
+    },
+    {
+      "id": "oly-147552",
+      "name": "Gulomjon Abdullaev",
+      "name_ru": "Гуломжон Абдуллаев",
+      "year": 2024,
+      "season": "summer",
+      "sport": "Wrestling",
+      "event": "Featherweight, Freestyle (≤57 kg), Men",
+      "medal": "bronze",
+      "source": "https://www.olympedia.org/results/2007958",
+      "date": "2024-08-10",
+      "opponent": "Bekzat Almaz",
+      "opponent_code": "KGZ"
+    }
+  ],
+  "verification_sources": [
+    {
+      "title": "Olympedia — Uzbekistan participations and medals",
+      "url": "https://www.olympedia.org/countries/UZB"
+    },
+    {
+      "title": "FIS — Lillehammer 1994 women’s aerials results",
+      "url": "https://www.fis-ski.com/DB/general/results.html?sectorcode=FS&raceid=1449"
+    },
+    {
+      "title": "IOC — Beijing 2008 decision covering Artur Taymazov",
+      "url": "https://www.olympics.com/ioc/news/ioc-sanctions-three-athletes-for-failing-anti-doping-test-at-beijing-2008-and-london-2012"
+    },
+    {
+      "title": "IOC — Beijing 2008 decision covering Soslan Tigiev",
+      "url": "https://www.olympics.com/ioc/news/ioc-sanctions-nine-athletes-for-failing-anti-doping-test-at-beijing-2008"
+    },
+    {
+      "title": "IOC — London 2012 decision covering Artur Taymazov",
+      "url": "https://www.olympics.com/ioc/news/ioc-sanctions-one-athlete-for-failing-anti-doping-tests-at-london-2012-3"
+    },
+    {
+      "title": "IOC — London 2012 decision covering Soslan Tigiev",
+      "url": "https://www.olympics.com/ioc/news/ioc-strips-uzbek-wrestler-of-london-bronze"
+    },
+    {
+      "title": "IOC — London 2012 decision covering Oleksiy Torokhtiy",
+      "url": "https://www.olympics.com/ioc/news/ioc-sanctions-one-athlete-for-failing-anti-doping-tests-at-london-2012-4"
+    },
+    {
+      "title": "Olympedia — London 2012 men’s 105 kg weightlifting final standings and reallocation",
+      "url": "https://www.olympedia.org/results/331117"
+    },
+    {
+      "title": "National Olympic Committee of Uzbekistan — Paris 2024 medalists",
+      "url": "https://olympic.uz/en/uzb_olympic_games/8443"
+    },
+    {
+      "title": "UzA — Uzbekistan’s Milano Cortina 2026 delegation",
+      "url": "https://uza.uz/en/posts/two-uzbekistan-athletes-to-compete-today-at-the-winter-olympic-games_819523"
+    }
+  ]
+}

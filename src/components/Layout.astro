@@ -1,5 +1,6 @@
 ---
 import { copy, projectName } from '../content.mjs';
+import { sportCopy } from '../sports.mjs';
 import '../styles/site.css';
 
 const { lang, title, description, page = '' } = Astro.props;
@@ -46,6 +47,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
         <nav class="section-links" aria-label={t.navigation}>
           <a href={`${home[lang]}catalog/`} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{t.catalog}</a>
           <a href={`${home[lang]}regions/`} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
+          <a href={`${home[lang]}sports/`} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
           <a href={`${home[lang]}#sources`}>{t.sources}</a>
         </nav>
         <div class="tools">
