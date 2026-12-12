@@ -2,6 +2,7 @@
 import snapshot from '../../data/catalog.json';
 import { catalogCopy, getYears, latestObservationsByYear, searchTerms } from '../catalog.mjs';
 import { copy, formatObservationPeriod, formatValue } from '../content.mjs';
+import Icon from './Icon.astro';
 import Layout from './Layout.astro';
 
 const { lang } = Astro.props;
@@ -22,7 +23,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, ser
 <Layout lang={lang} title={t.title} description={t.description} page="catalog">
   <section class="catalog" data-catalog data-lang={lang}>
     <header class="report-heading"><div><h1>{t.title}</h1><p>{t.description}</p></div>
-      <a class="catalog-csv" data-export href={`${base}data/catalog-${lang}.csv`} download>{t.download}</a>
+      <a class="catalog-csv" data-export href={`${base}data/catalog-${lang}.csv`} download><Icon name="download" size={18}/>{t.download}</a>
     </header>
     <div class="catalog-controls" hidden>
       <label>{t.search}<input type="search" data-filter="search" placeholder={shared.searchHint} /></label>
@@ -50,7 +51,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, ser
         {entries.map(entry => {
           const point = entry.series.at(-1);
           return <tr data-entry={entry.id}>
-            <th scope="row">
+            <th scope="row"><Icon name={entry.category}/>
               <a href={`${catalogPath}${entry.id}/`}>{entry.title[lang]}</a>
               <small>{t.categories[entry.category]} · {entry.source.name[lang]}</small>
             </th>

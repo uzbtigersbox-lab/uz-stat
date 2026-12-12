@@ -50,9 +50,13 @@ const info = ru ? [
       <h2>{ru ? 'Как читать данные' : 'Maʼlumotlarni tushunish'}</h2>
       {info.map(([title, text]) => <article><h3>{title}</h3><p>{text}</p></article>)}
       <article>
+        <h3>{ru ? 'Карта регионов' : 'Hududlar xaritasi'}</h3>
+        <p>{ru ? 'Границы упрощены по данным' : 'Chegaralar manbasi'} <a href="https://www.naturalearthdata.com/">Natural Earth</a> (1:10m). {ru ? 'Оттенок показывает положение между минимумом и максимумом за выбранный год. Ташкент обозначен кругом.' : 'Rang tanlangan yildagi eng past va eng yuqori qiymatlar oraligʻini bildiradi. Toshkent shahri doira bilan belgilangan.'}</p>
+      </article>
+      <article>
         <h3>{t.openData}</h3>
         <p>{ru ? 'Указывайте первоисточник, период и выполненные расчёты. Для SIAT и большинства рядов Всемирного банка применяется лицензия' : 'Asl manba, davr va hisob-kitoblarni koʻrsating. SIAT va Jahon bankining aksariyat qatorlari uchun litsenziya'} <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. {ru ? 'Проверяйте условия использования каждой таблицы у её издателя.' : 'Har bir jadvaldan foydalanish shartlarini manbadan tekshiring.'}</p>
-        <a class="catalog-csv" href={`${path}catalog/`}>{t.catalog} →</a>
+        <a class="catalog-csv" href={`${path}catalog/`}>{t.catalog}</a>
       </article>
     </section>
   </div>

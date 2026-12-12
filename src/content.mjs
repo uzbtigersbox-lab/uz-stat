@@ -77,9 +77,14 @@ export const copy = {
   },
 };
 
+// Some browsers omit Uzbek ICU data and silently switch separators to English.
+export const numberLocale = {
+  uz: Intl.NumberFormat.supportedLocalesOf(['uz-Latn-UZ'])[0] || 'ru-RU',
+  ru: 'ru-RU',
+};
 const formats = Object.fromEntries(Object.entries({ uz: 'uz-Latn-UZ', ru: 'ru-RU' }).map(([lang, locale]) => [lang, {
-  value: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
-  change: new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
+  value: new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2 }),
+  change: new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
   month: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }),
   day: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }),
 }]));
@@ -94,6 +99,12 @@ export function formatChange(value, lang) {
 
 export function formatPeriod(period, lang) {
   if (period.length === 4) return period;
+  if (lang === 'uz') {
+    const [year,month,day] = period.split('-');
+    if (day) return [day,month,year].join('.');
+    const label = 'yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr'.split(' ')[Number(month)-1];
+    return year + '-yil ' + label;
+  }
   const date = new Date(`${period.length === 7 ? `${period}-01` : period}T00:00:00Z`);
   const format = formats[lang] ?? formats.ru;
   return (period.length === 7 ? format.month : format.day).format(date);

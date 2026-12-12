@@ -45,7 +45,7 @@ export function updateTrend(container, entry, lang) {
   const svg = container.querySelector('svg');
   if (!svg) return;
   const { left, right, top, bottom, low, high, ticks, groups, lastX, lastY, label } = chartGeometry(entry, lang);
-  const nodes = [];
+  const nodes = [svg.querySelector("defs")];
   const append = (tag, attributes, text) => {
     const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
     for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
@@ -64,10 +64,12 @@ export function updateTrend(container, entry, lang) {
       append('circle', { cx, cy, r: 2.3, fill: 'currentColor' });
     } else {
       const points = group.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+      append('polygon', { points: `${group[0][0]},${bottom} ${points} ${group.at(-1)[0]},${bottom}`, fill: 'url(#area)' });
       append('polyline', { points, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5,
         'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' });
     }
   }
+  append('line', { class:'trace', x1:lastX, x2:lastX, y1:lastY, y2:bottom });
   append('circle', { cx: lastX, cy: lastY, r: 3.5, fill: 'currentColor' });
   svg.setAttribute('aria-label', label);
   svg.replaceChildren(...nodes);

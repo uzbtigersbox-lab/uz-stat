@@ -6,6 +6,7 @@ const { indicator, lang } = Astro.props;
 const { w, h, left, right, top, bottom, low, high, ticks, groups, lastX, lastY, label } = chartGeometry(indicator, lang);
 ---
 <svg class="trend" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/></linearGradient></defs>
   {ticks.map((value, i) => {
     const y = high === low ? (top + bottom) / 2 : i === 0 ? top : bottom;
     return <>
@@ -19,8 +20,10 @@ const { w, h, left, right, top, bottom, low, high, ticks, groups, lastX, lastY, 
 
     const line = group.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
     return <>
+      <polygon points={`${startX},${bottom} ${line} ${group.at(-1)[0]},${bottom}`} fill="url(#area)"/>
       <polyline points={line} fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
     </>;
   })}
+  <line class="trace" x1={lastX} x2={lastX} y1={lastY} y2={bottom}/>
   <circle cx={lastX} cy={lastY} r="3.5" fill="currentColor" />
 </svg>
