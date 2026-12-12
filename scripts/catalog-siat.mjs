@@ -1,4 +1,5 @@
 import { setTimeout as wait } from 'node:timers/promises'
+import { hasAllPeriods } from '../src/catalog.mjs'
 import { definitions } from './catalog-siat-definitions.mjs'
 
 const apiOrigin = 'https://api.siat.stat.uz'
@@ -107,19 +108,30 @@ function buildEntry(definition, { rows, publishedPeriod }) {
   }
 }
 
-export async function loadSiatCatalog({ archive } = {}) {
+export async function loadSiatCatalog({ archive, previous = [], strict = false, download = loadSiatExport } = {}) {
   const datasets = [...new Set(definitions.map(({ dataset }) => dataset))]
-  const exports = new Map()
-  const batchSize = 3
-  for (let index = 0; index < datasets.length; index += batchSize) {
-    const batch = datasets.slice(index, index + batchSize)
-    const loaded = await Promise.all(batch.map(loadSiatExport))
-    batch.forEach((dataset, offset) => exports.set(dataset, loaded[offset]))
+  const entries = []
+  const old = new Map(previous.map(entry => [entry.id, entry]))
+  async function refresh(dataset) {
+    const definitionsForTable = definitions.filter(def => def.dataset === dataset)
+    try {
+      const table = await download(dataset)
+      const next = definitionsForTable.map(def => buildEntry(def, table))
+      for (const entry of next) {
+        const prior = old.get(entry.id)
+        if (prior && !hasAllPeriods(prior.series, entry.series)) throw new Error('history shortened')
+      }
+      await archive?.(`siat-${dataset}.json`, table.raw)
+      return next
+    } catch (error) {
+      const saved = definitionsForTable.map(def => old.get('siat-' + def.id))
+      if (strict || saved.some(entry => !entry)) throw error
+      console.warn(`SIAT ${dataset}: kept previous snapshot. ${error.message}`)
+      return saved
+    }
   }
-
-  const entries = definitions.map((definition) => buildEntry(definition, exports.get(definition.dataset)))
-  if (archive) {
-    for (const [dataset, { raw }] of exports) await archive(`siat-${dataset}.json`, raw)
+  for (let i = 0; i < datasets.length; i += 3) {
+    entries.push(...(await Promise.all(datasets.slice(i, i + 3).map(refresh))).flat())
   }
   return entries
 }

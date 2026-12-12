@@ -27,7 +27,8 @@ jobs:
       - name: Read last published data
         run: |
           git fetch origin refs/heads/statistics-data:refs/remotes/origin/statistics-data
-          git restore --source=origin/statistics-data -- data/catalog.json data/regions.json data/raw/catalog data/raw/siat
+          git worktree add --detach "$RUNNER_TEMP/statistics-data" origin/statistics-data
+          node scripts/merge-snapshots.mjs "$RUNNER_TEMP/statistics-data/data"
       - name: Fetch and validate official sources
         run: |
           node scripts/update-catalog.mjs
@@ -35,11 +36,12 @@ jobs:
             echo '::warning::SIAT regional update failed. Keeping the last verified regional snapshot.'
           fi
           npm ci
+          npm test
           npm run build
+          npm run verify
       - name: Publish verified snapshots
         run: |
-          publish_dir="$(mktemp -d)"
-          git worktree add --detach "$publish_dir" origin/statistics-data
+          publish_dir="$RUNNER_TEMP/statistics-data"
           cp data/catalog.json data/regions.json "$publish_dir/data/"
           cp -r data/raw/catalog "$publish_dir/data/raw/"
           cp -r data/raw/siat "$publish_dir/data/raw/"

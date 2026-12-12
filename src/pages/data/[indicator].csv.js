@@ -1,15 +1,11 @@
-import snapshot from '../../../data/highlights.json';
+// Preserve the original public URLs, units and frequency using the current catalog.
+import snapshot from '../../../data/catalog.json';
+export { GET } from './catalog/[id].csv.js';
 
 export function getStaticPaths() {
-  return snapshot.indicators.map((indicator) => ({
-    params: { indicator: indicator.id },
-    props: { indicator },
-  }));
-}
-
-export function GET({ props }) {
-  const rows = ['period,value', ...props.indicator.series.map(({ period, value }) => `${period},${value}`)];
-  return new Response(`${rows.join('\r\n')}\r\n`, {
-    headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+  return ['population', 'gdp', 'inflation'].map(indicator => {
+    const entry = snapshot.entries.find(item => item.id === `siat-${indicator}`);
+    if (!entry) throw new Error(`Missing source for ${indicator}.csv`);
+    return { params: { indicator }, props: { entry } };
   });
 }

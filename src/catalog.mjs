@@ -2,8 +2,15 @@ export const catalogCopy = {
   ru: {
     title: 'Каталог статистики',
     description: 'Показатели Узбекистана по данным официальных источников. По умолчанию показано последнее опубликованное наблюдение для каждого ряда.',
-    categories: { population: 'Население', economy: 'Экономика', prices: 'Цены и курсы', labor: 'Рынок труда', trade: 'Торговля', social: 'Социальная сфера' },
-    search: 'Название показателя',
+    categories: { population: 'Население', economy: 'Экономика', prices: 'Цены и курсы', labor: 'Рынок труда', wages: 'Зарплаты по отраслям', trade: 'Торговля', social: 'Социальная сфера' },
+    search: 'Поиск по каталогу',
+    download: 'Скачать выборку в CSV',
+    unavailable: 'Запрошенный год недоступен. Проверьте выбранный период.',
+    fallback: 'Новые данные загрузить не удалось. Показан сохранённый набор.',
+    periodLabel: 'Период наблюдений',
+    dataCoverage: 'Доступные данные',
+    explore: 'Значение на графике',
+    goRegion: 'Сравнить по регионам',
     reset: 'Сбросить фильтры',
     category: 'Тема',
     allCategories: 'Все темы',
@@ -29,8 +36,15 @@ export const catalogCopy = {
   uz: {
     title: 'Statistika katalogi',
     description: 'Rasmiy manbalardagi Oʻzbekiston koʻrsatkichlari. Dastlab har bir qatorning eng soʻnggi eʼlon qilingan qiymati koʻrsatiladi.',
-    categories: { population: 'Aholi', economy: 'Iqtisodiyot', prices: 'Narxlar va kurslar', labor: 'Mehnat bozori', trade: 'Savdo', social: 'Ijtimoiy soha' },
-    search: 'Koʻrsatkich nomi',
+    categories: { population: 'Aholi', economy: 'Iqtisodiyot', prices: 'Narxlar va kurslar', labor: 'Mehnat bozori', wages: 'Tarmoqlar boʻyicha ish haqi', trade: 'Savdo', social: 'Ijtimoiy soha' },
+    search: 'Katalogdan qidirish',
+    download: 'Tanlangan maʼlumotlarni CSV formatida yuklab olish',
+    unavailable: 'Soʻralgan yil uchun maʼlumot yoʻq. Tanlangan davrni tekshiring.',
+    fallback: 'Yangi maʼlumotlarni yuklab boʻlmadi. Saqlangan maʼlumotlar koʻrsatilmoqda.',
+    periodLabel: 'Kuzatuv davri',
+    dataCoverage: 'Mavjud maʼlumotlar',
+    explore: 'Grafikdagi qiymat',
+    goRegion: 'Hududlar boʻyicha taqqoslash',
     reset: 'Filtrlarni tozalash',
     category: 'Mavzu',
     allCategories: 'Barcha mavzular',
@@ -110,7 +124,7 @@ export function isPeriod(value, length = value?.length) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
 }
 
-export function applyPublishedEntries(entries, published) {
+export function applyPublishedEntries(entries, published, { annualIndex = false } = {}) {
   const current = new Map(published.map(entry => [entry?.id, entry]));
   return entries.map(entry => {
     const candidate = current.get(entry.id);
@@ -119,7 +133,8 @@ export function applyPublishedEntries(entries, published) {
           point && isPeriod(point.period, entry.series[0].period.length) &&
           (entry.frequency !== 'quarterly' || ['03', '06', '09', '12'].includes(point.period.slice(-2))) &&
           Number.isFinite(point.value) && (!index || point.period > candidate.series[index - 1].period)) ||
-        !(candidate.series.at(-1)?.period >= entry.series.at(-1).period)) {
+        !(candidate.series.at(-1)?.period >= entry.series.at(-1).period) ||
+        !hasAllPeriods(entry.series, candidate.series, annualIndex)) {
       return entry;
     }
     const unchanged = entry.series.length === candidate.series.length && entry.series.every((point, index) =>
@@ -141,4 +156,42 @@ export function writeCatalogQuery(values) {
     destination.search = url.search;
     link.href = destination.href;
   }
+}
+
+// A successful response can still be a truncated export. Keep the verified history intact.
+export function hasAllPeriods(previous, next, annualIndex = false) {
+  if (next.length < previous.length) return false;
+  // The index keeps a single observation per year. A newer month can replace that year's value.
+  if (annualIndex) {
+    const periods = new Map(next.map(row => [row.period.slice(0, 4), row.period]));
+    return periods.size === next.length && previous.every(row => periods.get(row.period.slice(0, 4)) >= row.period);
+  }
+  const periods = new Set(next.map(row => row.period));
+  return previous.every(row => periods.has(row.period));
+}
+
+const aliases = {
+  'siat-inflation': 'инфляция ИПЦ inflyatsiya INI CPI inflation',
+  'siat-food-inflation': 'инфляция продовольствие inflyatsiya oziq-ovqat CPI',
+  'siat-quarterly-gdp-ytd': 'номинальный ВВП GDP',
+  'siat-gdp': 'номинальный ВВП GDP',
+};
+
+export function normalizeSearch(text) {
+  return text.normalize('NFC').toLowerCase().replace(/[ʻʼ’‘`']/g, '').replaceAll('ё', 'е').trim();
+}
+
+export function searchTerms({ id, category, title, unit, source }) {
+  return normalizeSearch([id, title.ru, title.uz, unit.ru, unit.uz, source.name.ru, source.name.uz,
+    catalogCopy.uz.categories[category], catalogCopy.ru.categories[category], aliases[id],
+    source.id === 'cbu' ? 'курс валют обмен valyuta kursi' : '',
+    id.endsWith('-inflation') ? 'инфляция ИПЦ inflyatsiya CPI' : '',
+  ].join(' '));
+}
+
+export function selectionCsv(rows, lang) {
+  const quote = value => `"${String(value).replaceAll('"', '""')}"`;
+  return ['id,indicator,period,value,unit,source,retrieved_at', ...rows.map(({ entry, point }) =>
+    [entry.id, quote(entry.title[lang]), point.period, point.value, quote(entry.unit[lang]),
+      quote(entry.source.url), entry.retrieved_at].join(','))];
 }

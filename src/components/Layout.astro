@@ -16,12 +16,18 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="theme-color" content="#193752" />
     <meta name="color-scheme" content="light dark" />
     <meta property="og:title" content={`${title} · ${projectName}`} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     {Astro.site && (
       <>
+        <meta property="og:url" content={new URL(route[lang], Astro.site)} />
+        <meta property="og:site_name" content={projectName} />
+        <meta property="og:locale" content={lang === 'ru' ? 'ru_RU' : 'uz_UZ'} />
+        <link rel="alternate" hreflang="x-default" href={new URL(route.uz, Astro.site)} />
         <link rel="canonical" href={new URL(route[lang], Astro.site)} />
         <link rel="alternate" hreflang="uz-Latn" href={new URL(route.uz, Astro.site)} />
         <link rel="alternate" hreflang="ru" href={new URL(route.ru, Astro.site)} />
@@ -48,7 +54,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
           <a href={`${home[lang]}catalog/`} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{t.catalog}</a>
           <a href={`${home[lang]}regions/`} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
           <a href={`${home[lang]}sports/`} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
-          <a href={`${home[lang]}#sources`}>{t.sources}</a>
+          <a href={`${home[lang]}sources/`} aria-current={page === 'sources' ? 'page' : undefined}>{t.sources}</a>
         </nav>
         <div class="tools">
           <nav class="languages" aria-label={t.language}>
@@ -63,7 +69,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
       </div>
     </header>
     <main id="main" class="container"><slot /></main>
-    <footer class="container footer"><span class="footer-name">{projectName}</span><p>{t.disclaimer}</p></footer>
+    <footer class="container footer"><span class="footer-name">{projectName}</span><p>{t.disclaimer}</p><a href={`${home[lang]}sources/`}>{t.sourcesPage}</a></footer>
     <script>
       const button = document.querySelector('.theme-toggle');
       const system = matchMedia('(prefers-color-scheme: dark)');
