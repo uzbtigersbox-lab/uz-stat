@@ -1,10 +1,11 @@
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isPeriod, latestObservationsByYear } from '../src/catalog.mjs';
+import { currencies, features } from '../src/overview.mjs';
 
 const source = new URL('../data/catalog.json', import.meta.url);
 const indicatorId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const highlightIds = ['siat-quarterly-population', 'siat-quarterly-gdp-ytd', 'siat-inflation'];
+const highlightIds = [...features.map(item => item.id), ...currencies.map(code => 'cbu-' + code.toLowerCase())];
 
 function compactEntries(snapshot) {
   if (!Array.isArray(snapshot?.entries) || !snapshot.entries.length) throw new Error('Missing catalog entries');

@@ -1,6 +1,7 @@
 ---
 import { copy, projectName } from '../content.mjs';
 import { sportCopy } from '../sports.mjs';
+import Icon from './Icon.astro';
 import '../styles/site.css';
 
 const { lang, title, description, page = '' } = Astro.props;
@@ -17,7 +18,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <meta name="theme-color" content="#193752" />
+    <meta name="theme-color" content="#0a3374" />
     <meta name="color-scheme" content="light dark" />
     <meta property="og:title" content={`${title} · ${projectName}`} />
     <meta property="og:description" content={description} />
@@ -36,6 +37,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <title>{title} · {projectName}</title>
     <script is:inline>
+      document.documentElement.classList.add('interactive');
       try {
         const saved = localStorage.getItem('uz-stat-theme');
         if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
@@ -47,30 +49,58 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
     <header class="masthead">
       <div class="container masthead-inner">
         <a class="brand" href={home[lang]} aria-label={`${projectName} · ${t.home}`}>
-          <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 18v-4m7 4V9m7 9V5" /></svg></span>
-          {projectName}
+          <img src={base + 'favicon.svg'} width="42" height="42" alt="" />
+          <span>Oʻz<span>Statistika</span></span>
         </a>
-        <nav class="section-links" aria-label={t.navigation}>
-          <a href={`${home[lang]}catalog/`} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{t.catalog}</a>
-          <a href={`${home[lang]}regions/`} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
-          <a href={`${home[lang]}sports/`} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
-          <a href={`${home[lang]}sources/`} aria-current={page === 'sources' ? 'page' : undefined}>{t.sources}</a>
+        <nav id="main-menu" class="section-links" aria-label={t.navigation}>
+          <a href={home[lang]} aria-current={!page ? 'page' : undefined}>{t.home}</a>
+          <a href={home[lang] + 'catalog/'} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{lang === 'ru' ? 'Каталог' : 'Katalog'}</a>
+          <a href={home[lang] + 'regions/'} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
+          <a href={home[lang] + 'sports/'} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
+          <a href={home[lang] + 'sources/'} aria-current={page === 'sources' ? 'page' : undefined}>{t.sources}</a>
         </nav>
         <div class="tools">
-          <nav class="languages" aria-label={t.language}>
-            <a lang="uz-Latn" href={route.uz} hreflang="uz-Latn" aria-label="Oʻzbekcha" aria-current={lang === 'uz' ? 'page' : undefined}>Oʻz</a>
-            <a lang="ru" href={route.ru} hreflang="ru" aria-label="Русский" aria-current={lang === 'ru' ? 'page' : undefined}>Ру</a>
-          </nav>
+          <details class="languages">
+            <summary aria-label={t.language + ' · ' + lang.toUpperCase()}><Icon name="globe" size={19} />{lang.toUpperCase()}<Icon name="chevron" size={15} /></summary>
+            <nav aria-label={t.language}>
+              <a lang="uz-Latn" href={route.uz} hreflang="uz-Latn" aria-current={lang === 'uz' ? 'page' : undefined}>Oʻzbekcha</a>
+              <a lang="ru" href={route.ru} hreflang="ru" aria-current={lang === 'ru' ? 'page' : undefined}>Русский</a>
+            </nav>
+          </details>
           <button type="button" class="theme-toggle" aria-label={t.theme} aria-pressed="false" hidden>
             <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13.35A9 9 0 0 1 10.65 3 9 9 0 1 0 21 13.35Z" /></svg>
             <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" /></svg>
           </button>
+          <button hidden type="button" class="menu-toggle" aria-controls="main-menu" aria-expanded="false" aria-label={t.navigation}><Icon name="menu" size={23}/><Icon name="close" size={23}/></button>
         </div>
       </div>
     </header>
     <main id="main" class="container"><slot /></main>
-    <footer class="container footer"><span class="footer-name">{projectName}</span><p>{t.disclaimer}</p><a href={`${home[lang]}sources/`}>{t.sourcesPage}</a></footer>
+    <footer class="footer"><div class="container">
+      <a class="brand" href={home[lang]}><img src={base + 'favicon.svg'} width="32" height="32" alt="" />{projectName}</a>
+      <p>{t.disclaimer}</p><a href={home[lang] + 'sources/'}>{t.sourcesPage}</a>
+    </div></footer>
     <script>
+      const menu = document.querySelector<HTMLButtonElement>('.menu-toggle')!;
+      const languages = document.querySelector<HTMLDetailsElement>('.languages')!;
+      const setMenu = (open: boolean) => {
+        menu.setAttribute('aria-expanded', String(open));
+        document.querySelector('.section-links')?.classList.toggle('is-open', open);
+      };
+      menu.hidden = false;
+      menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+      document.addEventListener('click', e => {
+        if (!(e.target instanceof Element)) return;
+        if (!e.target.closest('.languages')) languages.open = false;
+        if (!e.target.closest('.menu-toggle, .section-links')) setMenu(false);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (languages.open) languages.querySelector('summary')?.focus();
+        if (menu.getAttribute('aria-expanded') === 'true') menu.focus();
+        languages.open = false;
+        setMenu(false);
+      });
       const button = document.querySelector('.theme-toggle');
       const system = matchMedia('(prefers-color-scheme: dark)');
       const root = document.documentElement;

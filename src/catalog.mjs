@@ -184,7 +184,7 @@ export function normalizeSearch(text) {
 export function searchTerms({ id, category, title, unit, source }) {
   return normalizeSearch([id, title.ru, title.uz, unit.ru, unit.uz, source.name.ru, source.name.uz,
     catalogCopy.uz.categories[category], catalogCopy.ru.categories[category], aliases[id],
-    source.id === 'cbu' ? 'курс валют обмен valyuta kursi' : '',
+    source.id === 'cbu' ? 'курс валют валюта обмен valyuta kursi' : '',
     id.endsWith('-inflation') ? 'инфляция ИПЦ inflyatsiya CPI' : '',
   ].join(' '));
 }

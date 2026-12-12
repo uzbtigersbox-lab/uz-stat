@@ -1,162 +1,196 @@
 ---
 import snapshot from '../../data/catalog.json';
-import regions from '../../data/regions.json';
+import regional from '../../data/regions.json';
 import { athletes } from '../sports-data.mjs';
 import { catalogCopy } from '../catalog.mjs';
-import { annualChange } from '../year-comparison.mjs';
-import { copy, formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
-import Trend from './Trend.astro';
+import { copy, formatPeriod } from '../content.mjs';
+import { currencies, features, rate, summary } from '../overview.mjs';
 import Layout from './Layout.astro';
+import RegionMap from './RegionMap.astro';
+import Icon from './Icon.astro';
+import '../styles/home.css';
 
 const { lang } = Astro.props;
+const ru = lang === 'ru';
 const t = copy[lang];
-const highlightIds = { population: 'siat-quarterly-population', gdp: 'siat-quarterly-gdp-ytd', inflation: 'siat-inflation' };
-const indicators = Object.entries(highlightIds).map(([key, id]) => {
-  const entry = snapshot.entries.find(item => item.id === id);
-  return { ...entry, key };
-});
-const retrieved = indicators.map(item => item.retrieved_at).sort().at(-1);
 const base = import.meta.env.BASE_URL;
-const home = base + (lang === 'ru' ? 'ru/' : '');
+const home = base + (ru ? 'ru/' : '');
+const getEntry = id => snapshot.entries.find(item => item.id === id);
+const indicators = features.map(item => getEntry(item.id));
+const retrieved = indicators.map(item => item.retrieved_at).sort()[0];
 const topics = Object.entries(catalogCopy[lang].categories).map(([id, label]) => ({
   id, label, count: snapshot.entries.filter(entry => entry.category === id).length,
 })).filter(topic => topic.count);
-const sections = [
-  { label: t.indicators, count: snapshot.entries.length, path: 'catalog' },
-  { label: t.regions, count: regions.regions.length, path: 'regions' },
-  { label: lang === 'ru' ? 'Медалисты' : 'Medalchilar', count: athletes.length, path: 'sports' },
+const flags = { USD:'us', EUR:'eu', RUB:'ru', CNY:'cn', GBP:'gb', TRY:'tr', AED:'ae' };
+const fx = currencies.map(code => getEntry('cbu-' + code.toLowerCase()));
+const quick = ru ? ['Население','ВВП','Инфляция','Зарплата'] : ['Aholi','YaIM','Inflyatsiya','Ish haqi'];
+const metrics = [
+  ['population','Население','Aholi soni'],['average-wage','Зарплата','Ish haqi'],
+  ['life-expectancy','Продолжительность жизни','Umr davomiyligi'],['unemployment','Безработица','Ishsizlik'],
+  ['gdp-per-capita','ВРП на душу','Aholi jon boshiga YAHM'],
 ];
-const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)].map(({ period }) => formatObservationPeriod(period, lang, indicator.frequency));
+const data = {
+  indicators, fx:fx.map(({id,retrieved_at,series}) => ({id,retrieved_at,series:series.slice(-2)})),
+  regional:{regions:regional.regions, indicators:metrics.map(([id])=>regional.indicators.find(entry=>entry.id===id))},
+};
 ---
 <Layout lang={lang} title={t.title} description={t.description}>
-  <header class="report-heading home-heading">
-    <div>
-      <h1>{t.title}</h1>
-      <p>{t.description}</p>
-    </div>
-    <form class="home-search" action={`${home}catalog/`} role="search">
-      <label for="home-search">{catalogCopy[lang].search}</label>
-      <div>
-        <input id="home-search" type="search" name="q" placeholder={t.searchHint} />
-        <button type="submit">{t.searchButton}</button>
+  <header class="hero">
+    <div class="container hero-inner">
+      <img class="city" alt="" src={base+'samarkand.svg'} width="820" height="350" fetchpriority="high"/>
+      <div class="hero-copy">
+        <p><img src={base+'flags/uz.svg'} width="24" height="16" alt=""/>{ru ? 'Портал открытой статистики' : 'Ochiq statistika portali'}</p>
+        <h1>{t.title}</h1>
+        <form class="home-search" action={home+'catalog/'} role="search">
+          <Icon name="search" size={23} />
+          <input id="home-search" aria-label={catalogCopy[lang].search} type="search" name="q" placeholder={ru ? 'Найти показатель или тему' : 'Koʻrsatkich yoki mavzu'} />
+          <button type="submit">{t.searchButton}</button>
+        </form>
+        <nav class="quick-links" aria-label={t.indicators}>
+          <span>{ru ? 'Часто ищут' : 'Koʻp izlanadi'}</span>
+          {indicators.map((entry,i) => <a href={home+'catalog/'+entry.id+'/'}>{quick[i]}</a>)}
+        </nav>
       </div>
-    </form>
+    </div>
   </header>
-  <nav class="overview" aria-label={t.overview}>
-    {sections.map(({ label, count, path }) => <a href={`${home}${path}/`}>
-      <strong>{count}</strong><span>{label}</span><span aria-hidden="true">→</span>
-    </a>)}
-  </nav>
-  <section class="indicators" data-highlights={lang} id="indicators" aria-labelledby="indicators-title">
-    <div class="section-heading">
-      <h2 id="indicators-title">{t.highlights}</h2>
-      <div class="report-date">
-        <span>{t.retrieved}</span>
-        <time datetime={retrieved}>{formatPeriod(retrieved, lang)}</time>
+  <div data-highlights={lang}>
+    <section class="indicators" id="indicators" aria-labelledby="indicators-title">
+      <div class="section-heading">
+        <h2 id="indicators-title">{ru ? 'Ключевые показатели' : t.highlights}</h2>
+        <div class="report-date">
+          <Icon name="calendar" size={17}/>{ru ? 'Проверено' : 'Tekshirildi'} <time datetime={retrieved}>{formatPeriod(retrieved, lang)}</time>
+        </div>
       </div>
+      <div class="card-grid">
+        {indicators.map((entry,i) => {
+          const feature = features[i];
+          const { value, delta, period, path } = summary(entry, lang);
+          const [title, unit] = feature[lang];
+          return (
+            <a id={feature.key} class="kpi" href={home+'catalog/'+entry.id+'/'} title={entry.title[lang]}>
+              <h3><span class="symbol"><Icon name={feature.icon} size={21}/></span>{title}</h3>
+              <p class="card-value"><strong>{value}</strong> {unit}</p>
+              <div class="kpi-meta">
+                <span class="delta" data-negative={delta.startsWith('-')} hidden={!delta} aria-label={delta+' '+t.yearChange}>{delta}</span>
+                <span class="period"><time datetime={entry.series.at(-1).period}>{period}</time></span>
+              </div>
+              <svg class="spark" viewBox="0 0 300 68" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id={'shade'+i} x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".23"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
+                <path class="shade" d={path+' V68 H0 Z'} fill={`url(#shade${i})`}/>
+                <path class="curve" d={path} stroke-width="2.25" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+              </svg>
+            </a>
+          );
+        })}
+      </div>
+      <p class="delta-note">{ru ? 'Изменение к тому же периоду прошлого года' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan'}</p>
+    </section>
+    <div class="dash">
+      <section class="map-panel panel">
+        <div class="panel-heading">
+          <h2>{ru ? 'Регионы Узбекистана' : 'Oʻzbekiston hududlari'}</h2>
+          <select data-map-metric aria-label={catalogCopy[lang].indicator}>{metrics.map(([id,r,u])=><option value={id}>{ru?r:u}</option>)}</select>
+        </div>
+        <RegionMap lang={lang} regions={regional.regions} metric={regional.indicators[0]} home={home} />
+      </section>
+      <section class="rates panel">
+        <div class="panel-heading">
+          <h2>{ru ? 'Курсы валют' : 'Valyuta kurslari'}</h2>
+          <a href={home+'catalog/?q='+(ru?'валюта':'valyuta')}>{ru ? 'Все валюты' : 'Barcha valyutalar'}</a>
+        </div>
+        <div class="quotes">
+          {fx.slice(0,5).map((entry,i)=>{
+            const code = currencies[i];
+            const { value, delta, previous } = rate(entry,lang);
+            return <a href={home+'catalog/'+entry.id+'/'} data-fx={code} title={entry.title[lang]}>
+              <img src={base+'flags/'+flags[code]+'.svg'} width="26" height="26" alt=""/>
+              <strong>{code}</strong><span data-quote>{value}</span>
+              <span class="delta" data-negative={delta.startsWith('-')} title={previous && formatPeriod(previous,lang)}>{delta}</span>
+            </a>;
+          })}
+        </div>
+        <p class="rate-info">{ru?'ЦБ • в сумах':'MB • soʻmda'} · <span>{formatPeriod(rate(fx[0],lang).date,lang)}</span></p>
+      </section>
     </div>
-    <div class="card-grid">
-      {indicators.map((indicator) => {
-        const point = indicator.series.at(-1);
-        const change = annualChange(indicator, lang);
-        const link = `${home}catalog/${indicator.id}/`;
-        return (
-          <article id={indicator.key} class="card" aria-labelledby={`title-${indicator.id}`}>
-            <div class="card-category">
-              {t.themeNames[indicator.key]}
-            </div>
-            <h3 id={`title-${indicator.id}`}><a href={link}>{indicator.title[lang]}</a></h3>
-            <p class="card-value"><strong>{formatValue(point.value, lang)}</strong></p>
-            <p class="period">{indicator.unit[lang]} · <time datetime={point.period}>{formatObservationPeriod(point.period, lang, indicator.frequency)}</time></p>
-            <p class="annual-change" hidden={!change}><strong>{change}</strong> {t.yearChange}</p>
-            <Trend indicator={indicator} lang={lang} />
-            <div class="chart-scale" aria-hidden="true">{periodRange(indicator).map(period => <span>{period}</span>)}</div>
-            <div class="actions">
-              <a class="card-detail" href={link}>{t.details} <span aria-hidden="true">→</span></a>
-              <a href={`${base}data/catalog/${indicator.id}.csv`} download>{t.download}</a>
-              <details>
-                <summary>{t.viewData}</summary>
-                {indicator.notes && <p class="definition">{indicator.notes[lang]}</p>}
-                <div class="table-wrap" tabindex="0" role="region" aria-label={`${t.viewData} · ${indicator.title[lang]}`}>
-                  <table aria-label={indicator.title[lang]}>
-                    <thead><tr><th scope="col">{t.period}</th><th scope="col">{t.value} · {indicator.unit[lang]}</th></tr></thead>
-                    <tbody>{[...indicator.series].reverse().map(row => <tr><th scope="row">{formatObservationPeriod(row.period, lang, indicator.frequency)}</th><td>{formatValue(row.value, lang)}</td></tr>)}</tbody>
-                  </table>
-                </div>
-              </details>
-            </div>
-            <p class="attribution">{t.source} · <a href={indicator.source.url}>{indicator.source.name[lang]}</a><br />{t.retrieved} · <time datetime={indicator.retrieved_at}>{formatPeriod(indicator.retrieved_at, lang)}</time></p>
-          </article>
-        );
-      })}
-    </div>
-    <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(indicators).replaceAll('<', '\\u003c')}></script>
-  </section>
+    <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\u003c')}></script>
+  </div>
   <section class="home-topics" aria-labelledby="topics-title">
     <div class="section-heading">
       <h2 id="topics-title">{t.topics}</h2>
-      <a href={`${home}catalog/`}>{t.catalog} →</a>
+      <a href={home+'catalog/'}><Icon name="grid" size={17}/>{t.catalog}</a>
     </div>
-    <ul>{topics.map(topic => <li><a href={`${home}catalog/?topic=${topic.id}`}>{topic.label}<span>{topic.count}</span></a></li>)}</ul>
+    <ul>
+      {topics.map(topic => <li><a href={home+'catalog/?topic='+topic.id}><Icon name={topic.id}/>{topic.label}<span>{topic.count}</span></a></li>)}
+      <li><a href={home+'sports/'}><Icon name="sports"/>{t.archive}<span>{athletes.length}</span></a></li>
+    </ul>
   </section>
-  <section class="source-panel" id="sources" aria-labelledby="sources-title">
-    <div>
-      <h2 id="sources-title">{t.sources}</h2>
-      <p>{t.sourceIntro}</p>
-
-    </div>
-    <div class="source-links">
-      <a href={`${home}sources/`}>{t.sourcesPage} →</a>
-    </div>
+  <section class="source-panel" id="sources">
+    <h2>{t.sources}</h2>
+    <p>{t.sourceIntro}</p>
+    <a href={home+'sources/'}>{t.sourcesPage}</a>
   </section>
 </Layout>
-
-
 <script>
-  import { formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
-  import { applyPublishedEntries, fetchPublishedCatalog, setCsvDownload } from '../catalog.mjs';
-  import { updateTrend } from '../trend.mjs';
-  import { annualChange } from '../year-comparison.mjs';
-
+  import { copy, formatPeriod } from '../content.mjs';
+  import { applyPublishedEntries, fetchPublishedCatalog, fetchStatisticsSnapshot } from '../catalog.mjs';
+  import { applyRegionalSnapshot } from '../regions.mjs';
+  import { regionMap } from '../map.mjs';
+  import { features, rate, summary } from '../overview.mjs';
   const section = document.querySelector('[data-highlights]');
-  const date = document.querySelector('.report-date time');
-  if (section instanceof HTMLElement && date) {
+  if (section instanceof HTMLElement) {
     const lang = section.dataset.highlights;
     const built = JSON.parse(section.querySelector('[data-home-snapshot]').textContent);
+    const date = section.querySelector('.report-date time');
+    function updateDelta(el, value) {
+      el.hidden = !value;
+      el.textContent = value;
+      el.dataset.negative = String(value.startsWith('-'));
+    }
     fetchPublishedCatalog('highlights').then(published => {
-      const entries = applyPublishedEntries(built, published);
-      const lastCheck = entries.map(entry => entry.retrieved_at).sort().at(-1);
+      const entries = applyPublishedEntries(built.indicators, published);
+      const lastCheck = entries.map(entry => entry.retrieved_at).sort()[0];
       date.dateTime = lastCheck;
       date.textContent = formatPeriod(lastCheck, lang);
       for (const [index, entry] of entries.entries()) {
-        if (entry === built[index]) continue;
-        const card = document.getElementById(entry.key);
-        const retrieved = card.querySelector('.attribution time');
-        retrieved.dateTime = entry.retrieved_at;
-        retrieved.textContent = formatPeriod(entry.retrieved_at, lang);
-        if (entry.series === built[index].series) continue;
-        const latest = entry.series.at(-1);
-        card.querySelector('.card-value strong').textContent = formatValue(latest.value, lang);
-        const period = card.querySelector('.period time');
-        period.dateTime = latest.period;
-        period.textContent = formatObservationPeriod(latest.period, lang, entry.frequency);
-        const change = annualChange(entry, lang);
-        card.querySelector('.annual-change').hidden = !change;
-        card.querySelector('.annual-change strong').textContent = change;
-        updateTrend(card, entry, lang);
-        card.querySelector('tbody').replaceChildren(...[...entry.series].reverse().map(point => {
-          const row = document.createElement('tr');
-          const date = document.createElement('th');
-          date.scope = 'row';
-          date.textContent = formatObservationPeriod(point.period, lang, entry.frequency);
-          const numeric = document.createElement('td');
-          numeric.textContent = formatValue(point.value, lang);
-          row.append(date, numeric);
-          return row;
-        }));
-        const rows = ['period,value', ...entry.series.map(point => `${point.period},${point.value}`)];
-        setCsvDownload(card.querySelector('a[download]'), `${entry.id}.csv`, rows);
+        if (entry === built.indicators[index]) continue;
+        const card = document.getElementById(features[index].key);
+        const { value, delta, period, path } = summary(entry,lang);
+        card.querySelector('strong').textContent = value;
+        const time = card.querySelector('time');
+        time.dateTime = entry.series.at(-1).period;
+        time.textContent = period;
+        const diff = card.querySelector('.delta');
+        updateDelta(diff, delta);
+        diff.setAttribute('aria-label',delta + ' ' + copy[lang].yearChange);
+        card.querySelector('.shade').setAttribute('d', path+' V68 H0 Z');
+        card.querySelector('.curve').setAttribute('d', path);
       }
+      const quotes = applyPublishedEntries(built.fx, published);
+      section.querySelectorAll('[data-fx]').forEach((row, i) => {
+        const { value, delta, date, previous } = rate(quotes[i],lang);
+        row.querySelector('[data-quote]').textContent = value;
+        const diff = row.querySelector('.delta');
+        updateDelta(diff,delta);
+        diff.title = previous ? formatPeriod(previous,lang) : '';
+        if (!i) section.querySelector('.rate-info span').textContent = formatPeriod(date,lang);
+      });
+    });
+    const updateMap = regionMap(section);
+    const select = section.querySelector('[data-map-metric]');
+    let metrics = built.regional.indicators;
+    function show() {
+      const metric = metrics.find(item => item.id === select.value);
+      updateMap(metric);
+      const link = section.querySelector('.map-link');
+      const url = new URL(link.href);
+      url.searchParams.set('indicator',metric.id);
+      link.href = url;
+    }
+    select.addEventListener('change', show);
+    show();
+    fetchStatisticsSnapshot('regions.json').then(published => {
+      metrics = applyRegionalSnapshot(built.regional, published);
+      show();
     });
   }
 </script>

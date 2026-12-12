@@ -3,6 +3,7 @@ import { athleteSource, editions, teammates } from '../sports-data.mjs';
 import { athleteSummary, editionKey, editionName, medalCounts, medalTypes, sportCopy, sportName } from '../sports.mjs';
 import { eventName, resultDetail } from '../sports-events.mjs';
 import { formatPeriod } from '../content.mjs';
+import Icon from './Icon.astro';
 import Layout from './Layout.astro';
 
 const { athlete, lang } = Astro.props;
@@ -26,8 +27,8 @@ const editionMap = new Map(editions.map(entry => [editionKey(entry), entry]));
       <a class="catalog-csv" href={profile}>{t.archive} · {athlete.id.startsWith('oly-') ? 'Olympedia' : 'IPC'}</a>
     </header>
     <dl class="sports-medal-summary">
-      <div><dt>{t.total}</dt><dd>{athlete.results.length}</dd></div>
-      {medalTypes.map(type => <div><dt>{t.medals[type]}</dt><dd>{counts[type]}</dd></div>)}
+      <div><dt><Icon name="economy" />{t.total}</dt><dd>{athlete.results.length}</dd></div>
+      {medalTypes.map(type => <div><dt><Icon name="sports"/>{t.medals[type]}</dt><dd>{counts[type]}</dd></div>)}
     </dl>
     <h2 id="medal-results">{t.achievements}</h2>
     <div class="sports-table-wrap" tabindex="0" role="region" aria-labelledby="medal-results">

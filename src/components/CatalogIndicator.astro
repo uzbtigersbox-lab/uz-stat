@@ -2,6 +2,7 @@
 import regional from '../../data/regions.json';
 import { catalogCopy, getYears } from '../catalog.mjs';
 import { copy, formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
+import Icon from './Icon.astro';
 import Layout from './Layout.astro';
 import Trend from './Trend.astro';
 
@@ -23,7 +24,7 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
         <h1>{entry.title[lang]}</h1>
         <p>{entry.source.name[lang]} · {entry.unit[lang]}</p>
       </div>
-      {regionalId && <a class="catalog-csv" data-region-link href={regionPath}>{t.goRegion} →</a>}
+      {regionalId && <a class="catalog-csv" data-region-link href={regionPath}><Icon name="region" size={18}/>{t.goRegion}</a>}
     </header>
     <p class="status-note" data-unavailable hidden role="status">{t.unavailable}</p>
     <section class="year-comparison" aria-labelledby="comparison-heading" data-comparison hidden>
@@ -52,7 +53,7 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
       <div class="catalog-figure">
         <div aria-live="polite" aria-atomic="true">
           <p class="catalog-latest" data-latest-label>{t.latest}</p>
-          <strong data-latest-value>{formatValue(latest.value, lang)}</strong>
+          <strong data-latest-value>{formatValue(latest.value, lang)}</strong><span data-unit>{entry.unit[lang]}</span>
           <time data-latest-period datetime={latest.period}>{formatObservationPeriod(latest.period, lang, entry.frequency)}</time>
         </div>
         <div data-built-chart>
@@ -80,7 +81,7 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
           </table>
         </div>
         <p data-empty hidden>{t.missingYear}</p>
-        <a class="source-links catalog-csv" data-csv href={`${base}data/catalog/${entry.id}.csv`} download>{shared.download}</a>
+        <a class="source-links catalog-csv" data-csv href={`${base}data/catalog/${entry.id}.csv`} download><Icon name="download" size={18}/>{shared.download}</a>
       </div>
     </div>
     <p class="region-attribution">{shared.source} · <a href={entry.source.url}>{entry.source.name[lang]}</a> · {shared.retrieved} · <time data-retrieved datetime={entry.retrieved_at}>{formatPeriod(entry.retrieved_at, lang)}</time></p>
@@ -138,6 +139,10 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
         const [cx, cy] = coordinates[Number(slider.value)];
         dot.setAttribute('cx', cx);
         dot.setAttribute('cy', cy);
+        const line = chart.querySelector('.trace');
+        line.setAttribute('x1',cx);
+        line.setAttribute('x2',cx);
+        line.setAttribute('y1',cy);
       }
     }
     let coordinates = [];
@@ -150,6 +155,21 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
       showPoint();
     }
     slider.addEventListener('input', showPoint);
+    const plot = chart.querySelector('svg');
+    function readChart(event) {
+      if (coordinates.length < 2) return;
+      const transform = plot.getScreenCTM();
+      if (!transform) return;
+      const { x } = new DOMPoint(event.clientX,event.clientY).matrixTransform(transform.inverse());
+      const index = coordinates.reduce((closest, point, i) =>
+        Math.abs(point[0] - x) < Math.abs(coordinates[closest][0] - x) ? i : closest, 0);
+      if (index !== Number(slider.value)) {
+        slider.value = String(index);
+        showPoint();
+      }
+    }
+    plot.addEventListener('pointermove',readChart);
+    plot.addEventListener('pointerdown',readChart);
     resetReader(shown);
     const effectiveYear = () => year.value || entry.series.at(-1).period.slice(0, 4);
 

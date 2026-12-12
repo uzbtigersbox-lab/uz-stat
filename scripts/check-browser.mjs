@@ -7,8 +7,8 @@ import { chromium } from 'playwright-core';
 const base = (process.env.SITE_BASE_PATH || '/').replace(/\/?$/, '/');
 const origin = 'https://statistics.test';
 const root = resolve('dist') + sep;
-const types = { '.html':'text/html', '.css':'text/css', '.js':'application/javascript', '.svg':'image/svg+xml' };
-const browser = await chromium.launch({ channel: 'chrome' });
+const types = { '.html':'text/html', '.css':'text/css', '.js':'application/javascript', '.svg':'image/svg+xml', '.woff2':'font/woff2' };
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' });
 try {
   const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
   const errors = [];
@@ -32,12 +32,39 @@ try {
     for (const path of ['', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'regions/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
-      for (const width of [320, 390, 768, 1280]) {
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [320, 390, 768, 1024, 1280, 1600]) {
         await page.setViewportSize({ width, height: 820 });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(overflow <= 1, `${locale}${path} at ${width}px overflows by ${overflow}px`);
       }
     }
+    await go('');
+    await page.setViewportSize({width:390,height:825});
+    await page.locator('.menu-toggle').click();
+    assert.equal(await page.locator('.section-links a:visible').count(),5);
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('.section-links').isHidden());
+    await page.locator('.languages summary').click();
+    assert.equal(await page.locator('.languages a:visible').count(),2);
+    await page.keyboard.press('Escape');
+    await page.locator('.theme-toggle').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.locator('.theme-toggle').click();
+    assert.equal(await page.locator('.kpi').count(),4);
+    assert.equal(await page.locator('[data-fx]').count(),5);
+    await page.locator('[data-map-metric]').selectOption('average-wage');
+    await page.locator('[data-area-select]').selectOption('navoi');
+    const value = await page.locator('[data-map-value]').textContent();
+    await page.locator('.map-link').click();
+    await page.locator('[data-filter=indicator]').waitFor();
+    assert.equal(await page.locator('[data-filter=indicator]').inputValue(),'average-wage');
+    assert.equal(await page.locator('[data-area-select]').inputValue(),'navoi');
+    assert.equal(await page.locator('[data-map-value]').textContent(),value);
+    assert.equal(await page.locator('.region-table tr.selected').getAttribute('data-record'),'navoi');
+    await page.locator('[data-area=fergana]').press('Enter');
+    assert.equal(await page.locator('[data-area-select]').inputValue(),'fergana');
+    await page.setViewportSize({width:1280,height:820});
     await go('');
     await page.locator('#home-search').fill('курс USD');
     await page.locator('#home-search').press('Enter');
@@ -51,6 +78,8 @@ try {
     assert.equal(new URL(await page.locator('[data-catalog-back]').getAttribute('href')).searchParams.get('q'), 'инфляция');
     await page.locator('#observation').press('Home');
     assert.ok((await page.locator('.chart-reader output').textContent()).includes('2025'));
+    await page.locator('.trend').click({ position: {x: 260, y: 74} });
+    assert.ok(Number(await page.locator('#observation').inputValue()) > 0);
     await go('regions/?indicator=average-wage&year=2025&compare=2024');
     await page.locator('[data-current=comparison]').waitFor();
     assert.equal(await page.locator('tbody tr small').count(),14);

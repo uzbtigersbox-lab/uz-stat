@@ -3,6 +3,7 @@ import { athletes, checkedAt, editions, results } from '../sports-data.mjs';
 import { athleteSummary, compareMedals, editionKey, editionName, medalCounts, medalTypes, sportCopy, sportKey, sportName, totalMedals } from '../sports.mjs';
 import { eventName } from '../sports-events.mjs';
 import { formatPeriod } from '../content.mjs';
+import Icon from './Icon.astro';
 import Layout from './Layout.astro';
 
 const { lang } = Astro.props;
@@ -31,14 +32,19 @@ const filterData = alphabetical.map(athlete => ({
   <section class="sports" data-sports data-lang={lang}>
     <header class="report-heading">
       <div><h1>{t.title}</h1><p>{t.description}</p></div>
-      <a class="catalog-csv" href={`${base}data/sports-medals.csv`} download>{t.download}</a>
+      <a class="catalog-csv" href={`${base}data/sports-medals.csv`} download><Icon name="download" size={18}/>{t.download}</a>
     </header>
+    <dl class="sports-medal-summary">
+      <div><dt><Icon name="economy" />{t.total}</dt><dd data-total>{totalMedals(totals)}</dd></div>
+      {medalTypes.map(type => <div><dt><Icon name="sports"/>{t.medals[type]}</dt><dd data-medal-summary={type}>{totals[type]}</dd></div>)}
+    </dl>
+
     <details class="sports-editions">
       <summary>{t.editions}<span class="sports-checked">{t.checked} · <time datetime={checkedAt}>{formatPeriod(checkedAt, lang)}</time></span></summary>
       <div class="sports-table-wrap" tabindex="0" role="region" aria-label={t.editions}>
         <table class="catalog-table sports-table">
           <thead><tr><th scope="col">{t.edition}</th>
-            {medalTypes.map(type => <th scope="col">{t.medals[type]}</th>)}
+            {medalTypes.map(type => <th scope="col" data-medal={type} title={t.medals[type]}><Icon name="sports" size={19} /><span>{t.medals[type]}</span></th>)}
             <th scope="col">{t.source}</th>
           </tr></thead>
           <tbody>
@@ -76,14 +82,10 @@ const filterData = alphabetical.map(athlete => ({
       <p class="catalog-result" data-sports-count aria-live="polite">{t.athletes(athletes.length)} · {t.champions(champions)}</p>
       <button type="button" class="catalog-reset" data-sports-reset hidden>{t.reset}</button>
     </div>
-    <dl class="sports-medal-summary">
-      <div><dt>{t.total}</dt><dd data-total>{totalMedals(totals)}</dd></div>
-      {medalTypes.map(type => <div><dt>{t.medals[type]}</dt><dd data-medal-summary={type}>{totals[type]}</dd></div>)}
-    </dl>
     <div class="sports-table-wrap" tabindex="0" role="region" aria-label={t.title}>
       <table class="catalog-table sports-table" data-sports-table>
         <thead><tr><th scope="col">{t.athlete}</th>
-          {medalTypes.map(type => <th scope="col">{t.medals[type]}</th>)}
+          {medalTypes.map(type => <th scope="col" data-medal={type} title={t.medals[type]}><Icon name="sports" size={19} /><span>{t.medals[type]}</span></th>)}
         </tr></thead>
         <tbody>
           {sorted.map(athlete => {

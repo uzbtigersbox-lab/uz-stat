@@ -6,6 +6,8 @@ import { applyPublishedEntries, catalogCopy, isPeriod, normalizeSearch, searchTe
 import { applyRegionalSnapshot, compareRegions, regionalComparisonCsv } from '../src/regions.mjs';
 import { annualChange } from '../src/year-comparison.mjs';
 import { definitions } from '../scripts/catalog-siat-definitions.mjs';
+import { currencies, features, rate, sparkline, summary } from '../src/overview.mjs';
+import paths from '../src/region-paths.json' with {type:'json'};
 
 const get = id => catalog.entries.find(item => item.id === id);
 test('every SIAT definition has an export and both translations', () => {
@@ -57,4 +59,20 @@ test('regional comparisons preserve all territories and reject missing years', (
     const updated = applyRegionalSnapshot(regional, truncated);
     assert.equal(updated.find(item => item.id === metric.id), metric);
   }
+});
+
+test('homepage charts use comparable periods and valid units', () => {
+  for (const { id, divisor } of features) {
+    const entry = get(id);
+    const {value, path} = summary(entry, 'ru');
+    assert.ok(path.startsWith('M0 ') && !/NaN|Infinity/.test(path));
+    assert.ok(Math.abs(Number(value.replace(/\s/g,'').replace(',','.')) - entry.series.at(-1).value / divisor) < .0051);
+  }
+  const rows = [{period:'2025-09',value:2},{period:'2025-12',value:10},{period:'2026-09',value:3}];
+  assert.equal(sparkline({cumulative:true,series:rows}),sparkline({series:[rows[0],rows[2]]}));
+  for (const code of currencies) {
+    const entry = get('cbu-' + code.toLowerCase());
+    assert.equal(rate(entry,'uz').date,entry.series.at(-1).period);
+  }
+  assert.deepEqual(Object.keys(paths).sort(),regional.regions.map(r => r.id).sort());
 });

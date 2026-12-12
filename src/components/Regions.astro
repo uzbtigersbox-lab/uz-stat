@@ -3,6 +3,7 @@ import snapshot from '../../data/regions.json';
 import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod, formatValue } from '../content.mjs';
 import { compareRegions, regionCopy } from '../regions.mjs';
+import RegionMap from './RegionMap.astro';
 import Layout from './Layout.astro';
 
 const { lang } = Astro.props;
@@ -62,6 +63,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
           <a class="region-download" data-current="comparison" download hidden>{catalog.downloadComparison}</a>
         </div>
       </div>
+      <RegionMap lang={lang} regions={regions} metric={metric} />
       <table class="region-table" aria-labelledby="region-metric">
         <thead><tr><th scope="col">{view.region}</th><th scope="col">{t.value} · <span data-current="unit">{metric.unit[lang]}</span></th></tr></thead>
         <tbody>
@@ -79,7 +81,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 <style>
   .region-controls { grid-template-columns: minmax(0, 1fr); }
   .region-controls select { width: 100%; }
-  .region-actions { display: flex; flex-wrap: wrap; gap: 0 1rem; max-width: 100%; }
+  .region-actions { display: flex; flex-wrap: wrap; gap: .62rem 1rem; max-width: 100%; }
   .region-summary > div, .region-attribution, .region-table { overflow-wrap: anywhere; }
   .region-table { table-layout: fixed; }
   .region-table thead th:last-child { width: 52%; }
@@ -103,6 +105,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 </style>
 
 <script>
+  import { regionMap } from '../map.mjs';
   import { formatChange, formatPeriod, formatValue } from '../content.mjs';
   import { catalogCopy, fetchStatisticsSnapshot, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { applyRegionalSnapshot, compareRegions, differenceUnit, regionalComparisonCsv, regionalCsvRows, regionCopy } from '../regions.mjs';
@@ -120,6 +123,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
     const compare = page.querySelector('[data-filter="compare"]');
     const order = page.querySelector('[data-filter="order"]');
     const body = page.querySelector('tbody');
+    const updateMap = regionMap(page);
     const fields = Object.fromEntries([...page.querySelectorAll('[data-current]')].map(element => [element.getAttribute('data-current'), element]));
     const active = () => indicators.find(metric => metric.id === indicator.value) ?? indicators[0];
     const query = new URLSearchParams(location.search);
@@ -149,8 +153,9 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
       const period = metric.series.find(row => row.period === year.value);
       const baseline = metric.series.find(row => row.period === compare.value);
       const rows = compareRegions(regions, period.values, language, order.value, baseline?.values);
-      body.replaceChildren(...rows.map(({ name, value, width, baseline: previous, difference }) => {
+      body.replaceChildren(...rows.map(({ id, name, value, width, baseline: previous, difference }) => {
         const row = document.createElement('tr');
+        row.dataset.record = id;
         const heading = document.createElement('th');
         heading.scope = 'row';
         heading.textContent = name;
@@ -174,6 +179,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
         return row;
       }));
 
+      updateMap(metric, period);
       fields.title.textContent = metric.title[language];
       fields.year.textContent = period.period;
       fields.description.textContent = metric.description[language];
@@ -214,7 +220,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 
     indicator.value = (indicators.find(metric => metric.id === query.get('indicator')) ?? indicators[0]).id;
     setYears();
-    if (query.size) render();
+    render();
     controls.hidden = false;
     controls.addEventListener('change', event => {
       if (event.target === year) preferredYear = year.value;

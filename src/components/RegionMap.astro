@@ -1,0 +1,36 @@
+---
+import paths from '../region-paths.json';
+import { copy, formatValue } from '../content.mjs';
+import { regionCopy } from '../regions.mjs';
+const { lang, regions, metric, home } = Astro.props;
+const view = regionCopy[lang];
+const latest = metric.series.at(-1);
+const ids = Object.keys(paths);
+const min = Math.min(...Object.values(latest.values));
+const max = Math.max(...Object.values(latest.values));
+const initial = ids.find(id => latest.values[id] === max);
+---
+<div class="map-content" data-region-map data-locale={lang}>
+  <svg viewBox="-2 0 697 456" role="group" aria-label={copy[lang].regions}>
+    {ids.map(id => {
+      const name = regions.find(item => item.id === id).name[lang];
+      const value = latest.values[id];
+      return <g data-area={id} role="button" tabindex="0" aria-pressed={id === initial}
+        aria-label={name} style={`--level:${Math.round(100 * (value-min)/(max-min||1))}%`}>
+        <path d={paths[id]} fill-rule="evenodd" />
+        {id === 'tashkent-city' && <circle cx="534" cy="230" r="9"/>}
+      </g>;
+    })}
+  </svg>
+  <div class="map-readout">
+    <select data-area-select aria-label={view.region}>
+      {regions.map(({id,name}) => <option value={id} selected={id === initial}>{name[lang]}</option>)}
+    </select>
+    <div aria-live="polite">
+      <strong data-map-value>{formatValue(max, lang)}</strong>
+      <span data-map-unit>{metric.unit[lang]} · {latest.period}</span>
+    </div>
+    <div class="map-key" aria-hidden="true"><span>{formatValue(min,lang)}</span><span>{formatValue(max,lang)}</span></div>
+    {home && <a class="map-link" href={home+'regions/'}>{copy[lang].compareRegions}</a>}
+  </div>
+</div>
