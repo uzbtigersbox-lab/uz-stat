@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { athletes, editions, results, teammates } from '../src/sports-data.mjs';
+import { athleteSource, athletes, editions, results, teammates } from '../src/sports-data.mjs';
 import { medalCounts, searchName } from '../src/sports.mjs';
 import { eventName, resultDetail } from '../src/sports-events.mjs';
 
@@ -40,11 +40,27 @@ test('all events have both translations and preserve classes and weight limits',
   for (const row of results) {
     for (const lang of ['ru', 'uz']) {
       assert.ok(eventName(row.event, lang));
-      if (row.mark || row.opponent) assert.ok(resultDetail(row, lang));
+      assert.ok(resultDetail(row, lang));
     }
   }
   assert.equal(searchName("Og'ir"), searchName('Ogʻir'));
   assert.match(eventName("Women's +65kg K44", 'ru'), /Свыше 65 кг K44/);
   assert.match(eventName("Men's -73 kg J2", 'uz'), /73 kg gacha J2/);
   assert.match(eventName("Women's 100 m Butterfly S13", 'ru'), /баттерфляем S13/);
+});
+
+test('IPC bouts with shared event URLs have both profiles and a verified date', () => {
+  const bouts = results.filter(row => row.year <= 2026 && row.opponent_source);
+  assert.equal(bouts.length, 5);
+  for (const row of bouts) {
+    assert.match(row.opponent_source, /^https:\/\/www\.paralympic\.org\/athletes\/[a-z0-9-]+$/);
+    assert.notEqual(athleteSource(row.id), row.opponent_source);
+  }
+  assert.deepEqual(bouts.map(row => [row.id, row.date, row.opponent_code]).sort(), [
+    ['para-asadbek-toshtemirov', '2024-08-31', 'MEX'],
+    ['para-davurkhon-karomatov', '2024-09-07', 'GEO'],
+    ['para-gulruh-rahimova', '2016-09-10', 'HUN'],
+    ['para-sharif-khalilov-0', '2021-08-29', 'BRA'],
+    ['para-shirin-sharipov', '2016-09-10', 'AZE'],
+  ]);
 });

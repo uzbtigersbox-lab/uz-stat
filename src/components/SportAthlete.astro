@@ -1,5 +1,5 @@
 ---
-import { editions, teammates } from '../sports-data.mjs';
+import { athleteSource, editions, teammates } from '../sports-data.mjs';
 import { athleteSummary, editionKey, editionName, medalCounts, medalTypes, sportCopy, sportName } from '../sports.mjs';
 import { eventName, resultDetail } from '../sports-events.mjs';
 import { formatPeriod } from '../content.mjs';
@@ -10,9 +10,7 @@ const t = sportCopy[lang];
 const base = import.meta.env.BASE_URL;
 const path = `${base}${lang === 'ru' ? 'ru/' : ''}sports/`;
 const name = lang === 'ru' ? athlete.name_ru ?? athlete.name : athlete.name;
-const profile = athlete.id.startsWith('oly-')
-  ? `https://www.olympedia.org/athletes/${athlete.id.slice(4)}`
-  : `https://www.paralympic.org/athletes/${athlete.id.slice(5)}`;
+const profile = athleteSource(athlete.id);
 const counts = medalCounts(athlete.results);
 const editionMap = new Map(editions.map(entry => [editionKey(entry), entry]));
 ---
@@ -39,12 +37,13 @@ const editionMap = new Map(editions.map(entry => [editionKey(entry), entry]));
           {athlete.results.map(row => <tr>
             <th scope="row">
               <a href={`${path}?edition=${editionKey(row)}`} title={t.allResults}>{editionName(editionMap.get(editionKey(row)), lang)}</a>
-              {row.date && <small><time datetime={row.date}>{formatPeriod(row.date, lang)}</time></small>}
+              <small><time datetime={row.date}>{formatPeriod(row.date, lang)}</time></small>
             </th>
             <td>
               <strong>{sportName(row.sport, lang)}</strong>
               <div>{eventName(row.event, lang)}</div>
-              {(row.mark || row.opponent) && <div class="sports-detail">{resultDetail(row, lang)}</div>}
+              <div class="sports-detail">{resultDetail(row, lang)}</div>
+              {row.opponent_source && <small><a href={row.opponent_source}>{t.opponentProfile} · IPC</a></small>}
               {row.team && <div class="sports-team">
                 <small>{t.teammates}</small>
                 {teammates(row).map(member => <a href={`${path}${member.id}/`}>{lang === 'ru' ? member.name_ru : member.name}</a>)}

@@ -43,7 +43,9 @@ for (const archive of archives) {
       throw new Error(`Invalid or duplicate medal row ${key}`);
     }
     const yearHeld = row.year === 2020 ? 2021 : row.year;
-    if ((row.date && (!isPeriod(row.date, 10) || Number(row.date.slice(0, 4)) !== yearHeld)) ||
+    if (!isPeriod(row.date, 10) || Number(row.date.slice(0, 4)) !== yearHeld ||
+        (!row.mark && !row.opponent) ||
+        (row.opponent_source !== undefined && (!row.opponent || !isSource(row.opponent_source))) ||
         Boolean(row.mark) !== Boolean(row.unit) || Boolean(row.opponent) !== Boolean(row.opponent_code) ||
         (row.mark && (!['m', 'kg', 'time', 'points'].includes(row.unit) ||
           !(row.unit === 'time' ? /^\d+:[0-5]\d\.\d{2}$/ : /^\d+(\.\d+)?$/).test(row.mark))) ||
@@ -75,6 +77,12 @@ for (const [id, members] of teams) {
   if (members.length < 2 || members.some(member => keys.some(key => member[key] !== members[0][key]))) {
     throw new Error(`Inconsistent team result for ${id}`);
   }
+}
+
+export function athleteSource(id) {
+  return id.startsWith('oly-')
+    ? `https://www.olympedia.org/athletes/${id.slice(4)}`
+    : `https://www.paralympic.org/athletes/${id.slice(5)}`;
 }
 
 export function teammates(row) {
