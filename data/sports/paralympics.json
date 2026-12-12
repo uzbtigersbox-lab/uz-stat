@@ -1,6 +1,6 @@
 {
   "game": "paralympic",
-  "checked_at": "2026-12-11",
+  "checked_at": "2026-12-12",
   "editions": [
     {
       "year": 2004,
@@ -437,7 +437,11 @@
       "sport": "judo",
       "event": "Men's -100 kg",
       "medal": "bronze",
-      "source": "https://www.paralympic.org/rio-2016/results/judo"
+      "source": "https://www.paralympic.org/rio-2016/results/judo",
+      "date": "2016-09-10",
+      "opponent": "Kanan Abdullakhanli",
+      "opponent_code": "AZE",
+      "opponent_source": "https://www.paralympic.org/athletes/kanan-abdullakhanli"
     },
     {
       "id": "para-feruz-sayidov",
@@ -504,7 +508,11 @@
       "sport": "judo",
       "event": "Women's -70 kg",
       "medal": "bronze",
-      "source": "https://www.paralympic.org/rio-2016/results/judo"
+      "source": "https://www.paralympic.org/rio-2016/results/judo",
+      "date": "2016-09-10",
+      "opponent": "Nikolett Szabo",
+      "opponent_code": "HUN",
+      "opponent_source": "https://www.paralympic.org/athletes/nikolett-szabo"
     },
     {
       "id": "para-akhror-bozorov",
@@ -837,7 +845,11 @@
       "sport": "judo",
       "event": "Men's -100 kg",
       "medal": "bronze",
-      "source": "https://www.paralympic.org/tokyo-2020/results/judo"
+      "source": "https://www.paralympic.org/tokyo-2020/results/judo",
+      "date": "2021-08-29",
+      "opponent": "Antonio Tenorio",
+      "opponent_code": "BRA",
+      "opponent_source": "https://www.paralympic.org/athletes/antonio-tenorio"
     },
     {
       "id": "para-nafisa-sheripboeva",
@@ -1016,7 +1028,11 @@
       "sport": "taekwondo",
       "event": "Men's -80kg K44",
       "medal": "gold",
-      "source": "https://www.paralympic.org/paris-2024-paralympic-games/results/taekwondo"
+      "source": "https://www.paralympic.org/paris-2024-paralympic-games/results/taekwondo",
+      "date": "2024-08-31",
+      "opponent": "Luis Mario Najera",
+      "opponent_code": "MEX",
+      "opponent_source": "https://www.paralympic.org/athletes/luis-mario-najera"
     },
     {
       "id": "para-doniyor-saliev",
@@ -1223,7 +1239,11 @@
       "sport": "judo",
       "event": "Men's -90 kg J2",
       "medal": "bronze",
-      "source": "https://www.paralympic.org/paris-2024-paralympic-games/results/judo"
+      "source": "https://www.paralympic.org/paris-2024-paralympic-games/results/judo",
+      "date": "2024-09-07",
+      "opponent": "Lasha Kizilashvili",
+      "opponent_code": "GEO",
+      "opponent_source": "https://www.paralympic.org/athletes/lasha-kizilashvili"
     },
     {
       "id": "para-muslima-odilova",
