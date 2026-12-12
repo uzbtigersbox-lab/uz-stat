@@ -1,4 +1,4 @@
-import { isPeriod } from '../src/catalog.mjs';
+import { hasAllPeriods, isPeriod } from '../src/catalog.mjs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { loadCbuCatalog } from './catalog-cbu.mjs';
 import { loadSiatCatalog } from './catalog-siat.mjs';
@@ -32,8 +32,8 @@ function validate(entries, provider, oldEntries) {
       }
     }
     const old = oldEntries.find(item => item.id === entry.id);
-    if (old && entry.series.at(-1).period < old.series.at(-1).period) {
-      throw new Error(`latest period moved backwards for ${entry.id}`);
+    if (old && !hasAllPeriods(old.series, entry.series)) {
+      throw new Error(`missing previous periods for ${entry.id}`);
     }
   }
 }
@@ -43,10 +43,12 @@ const results = await Promise.all(Object.entries(sources).map(async ([provider, 
   const oldEntries = previous.filter(entry => entry.source.id === provider);
   const raw = new Map();
   try {
-    const entries = await load({ today, previous: oldEntries, archive: (filename, content) => raw.set(filename, content) });
+    const entries = await load({ today, strict: process.argv.includes('--strict'), previous: oldEntries, archive: (filename, content) => raw.set(filename, content) });
     validate(entries, provider, oldEntries);
-    console.log(`${provider}: ${entries.length} datasets verified on ${today}`);
-    return { entries: entries.map(entry => ({ ...entry, retrieved_at: today })), raw, failed: false };
+    const count = entries.filter(entry => !entry.retrieved_at).length;
+    if (!count) throw new Error('no new downloads');
+    console.log(`${provider}: ${count} of ${entries.length} datasets verified on ${today}`);
+    return { entries: entries.map(entry => ({ retrieved_at: today, ...entry })), raw, failed: false };
   } catch (error) {
     if (!oldEntries.length || process.argv.includes('--strict')) throw error;
     console.warn(`${provider}: kept last verified snapshot. ${error.message}`);

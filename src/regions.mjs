@@ -1,51 +1,79 @@
-import { isPeriod } from './catalog.mjs';
+import { catalogCopy, hasAllPeriods, isPeriod } from './catalog.mjs';
 
 export const regionCopy = {
   uz: {
     title: 'Hududlarni taqqoslash',
-    description: 'Qoraqalpogʻiston Respublikasi, 12 viloyat va Toshkent shahri boʻyicha rasmiy koʻrsatkichlarni taqqoslang.',
+    description: 'Qoraqalpogʻiston Respublikasi, 12 viloyat va Toshkent shahri boʻyicha koʻrsatkichlarni solishtiring. Ikki yilni tanlab, har bir hududdagi oʻzgarishni koʻring.',
     indicator: 'Koʻrsatkich',
     year: 'Yil',
     order: 'Saralash',
     byValue: 'Qiymat boʻyicha',
     byName: 'Nom boʻyicha',
+    byChange: 'Farq boʻyicha',
     region: 'Hudud',
     csv: 'Barcha yillar uchun CSV',
-    coverage: '14 hudud',
+    coverage: count => `14 hudud · ${count} ta koʻrsatkich`,
+    national: 'Respublika koʻrsatkichi',
+    comparison: (year, baseline) => `Farq = ${year}-yil qiymati − ${baseline}-yil qiymati`,
   },
   ru: {
     title: 'Сравнение регионов',
-    description: 'Сравните официальные показатели Республики Каракалпакстан, 12 областей и города Ташкента.',
+    description: 'Сравните показатели Республики Каракалпакстан, 12 областей и города Ташкента. Выберите два года, чтобы увидеть изменения в каждом регионе.',
     indicator: 'Показатель',
     year: 'Год',
     order: 'Сортировка',
     byValue: 'По значению',
     byName: 'По названию',
+    byChange: 'По разнице',
     region: 'Регион',
     csv: 'CSV за все годы',
-    coverage: '14 территорий',
+    coverage: count => {
+      const plural = new Intl.PluralRules('ru').select(count);
+      return `14 территорий · ${count} ${plural === 'one' ? 'показатель' : plural === 'few' ? 'показателя' : 'показателей'}`;
+    },
+    national: 'Показатель по стране',
+    comparison: (year, baseline) => `Разница = значение за ${year} год − значение за ${baseline} год`,
   },
 };
 
-export function compareRegions(regions, values, lang, order = 'value') {
+const rounded = value => Number(value.toFixed(8));
+
+export function compareRegions(regions, values, lang, order = 'value', baseline) {
   const locale = lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ';
   const collator = new Intl.Collator(locale);
-  const scale = Math.max(...Object.values(values)) || 1;
-  return regions.map(({ id, name }) => ({ name: name[lang], value: values[id] }))
-    .sort((a, b) => (order === 'name' ? 0 : b.value - a.value) || collator.compare(a.name, b.name))
-    .map((row) => ({ ...row, width: row.value / scale * 100 }));
+  const scale = Math.max(...regions.map(({ id }) => values[id])) || 1;
+  const field = order === 'change' && baseline ? 'difference' : 'value';
+  return regions.map(({ id, name }) => ({
+    id, name: name[lang], value: values[id], width: values[id] / scale * 100,
+    ...(baseline && { baseline: baseline[id], difference: rounded(values[id] - baseline[id]) }),
+  })).sort((a, b) => (order === 'name' ? 0 : b[field] - a[field]) || collator.compare(a.name, b.name));
 }
 
+const quote = value => `"${value.replaceAll('"', '""')}"`;
+
 export function regionalCsvRows(regions, indicator) {
-  const quote = value => `"${value.replaceAll('"', '""')}"`;
   const rows = ['period,region_id,region_uz,region_ru,value,unit_uz,unit_ru'];
   for (const { period, values } of indicator.series) {
     for (const { id, name } of regions) {
-      rows.push([period, id, quote(name.uz), quote(name.ru), values[id],
+      rows.push([period, id, quote(name.uz), quote(name.ru), rounded(values[id]),
         quote(indicator.unit.uz), quote(indicator.unit.ru)].join(','));
     }
   }
   return rows;
+}
+
+export function differenceUnit(metric, lang) {
+  return metric.unit.ru === '%' ? catalogCopy[lang].percentagePoints : metric.unit[lang];
+}
+
+export function regionalComparisonCsv(rows, metric, year, comparison, lang) {
+  return [
+    'region_id,region,year,value,baseline_year,baseline_value,unit,difference,difference_unit',
+    ...rows.map(row => [
+      row.id, quote(row.name), year, rounded(row.value), comparison, rounded(row.baseline),
+      quote(metric.unit[lang]), row.difference, quote(differenceUnit(metric, lang)),
+    ].join(',')),
+  ];
 }
 
 export function applyRegionalSnapshot(built, published) {
@@ -56,12 +84,16 @@ export function applyRegionalSnapshot(built, published) {
     const update = updates.get(indicator.id);
     if (!update || !isPeriod(update.retrieved_at, 10) || update.retrieved_at < indicator.retrieved_at ||
         !Array.isArray(update.series) || !update.series.length ||
-        !update.series.every((row, index) => row && /^\d{4}$/.test(row.period) &&
+        !update.series.every((row, index) => row && isPeriod(row.period, 4) &&
           (!index || row.period > update.series[index - 1].period) &&
-          ids.every(id => Number.isFinite(row.values?.[id]))) ||
-        update.series.at(-1).period < indicator.series.at(-1).period) {
+          ids.every(id => Number.isFinite(row.values?.[id]) && row.values[id] >= 0 &&
+            (indicator.unit.ru !== '%' || row.values[id] <= 100))) ||
+        !hasAllPeriods(indicator.series, update.series)) {
       return indicator;
     }
-    return { ...indicator, retrieved_at: update.retrieved_at, series: update.series };
+    const unchanged = update.series.length === indicator.series.length &&
+      update.series.every((row, index) => ids.every(id => row.values[id] === indicator.series[index].values[id]));
+    if (unchanged && update.retrieved_at === indicator.retrieved_at) return indicator;
+    return { ...indicator, retrieved_at: update.retrieved_at, series: unchanged ? indicator.series : update.series };
   });
 }

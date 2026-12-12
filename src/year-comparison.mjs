@@ -1,3 +1,6 @@
+import { formatChange } from './content.mjs';
+import { catalogCopy } from './catalog.mjs';
+
 export function compareYears(series, year, baselineYear) {
   if (!year || !baselineYear || year === baselineYear) return null;
 
@@ -18,4 +21,16 @@ export function compareYears(series, year, baselineYear) {
   }
 
   return null;
+}
+
+// Never compare a partial year with a full one, or an earlier month with the latest.
+export function annualChange(entry, lang) {
+  const latest = entry.series.at(-1);
+  const year = latest.period.slice(0, 4);
+  const pair = compareYears(entry.series, year, String(Number(year) - 1));
+  if (pair?.current !== latest) return '';
+  const delta = latest.value - pair.baseline.value;
+  if (entry.unit.ru.startsWith('%')) return `${formatChange(delta, lang)} ${catalogCopy[lang].percentagePoints}`;
+  if (pair.baseline.value <= 0 || latest.value < 0) return '';
+  return `${formatChange(100 * delta / pair.baseline.value, lang)} %`;
 }

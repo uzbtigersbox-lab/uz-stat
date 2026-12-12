@@ -1,6 +1,8 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 
 import { loadSiatExport } from './catalog-siat.mjs'
+import { definitions } from './catalog-siat-definitions.mjs'
+import { hasAllPeriods, isPeriod } from '../src/catalog.mjs'
 
 const dataDir = new URL('../data/', import.meta.url)
 const sourceName = {
@@ -31,51 +33,121 @@ const territories = [
   ['1726', 'tashkent-city', 'Toshkent shahri', 'город Ташкент'],
 ].map(([code, id, uz, ru]) => ({ code, id, name: { uz, ru } }))
 
-const indicators = [
-  {
-    id: 'population', dataset: 246,
-    title: { uz: 'Aholi soni', ru: 'Численность населения' },
-    unit: { uz: 'ming kishi', ru: 'тыс. человек' },
-    description: {
-      uz: 'Yil boshida hududda doimiy yashovchi aholi soni. Qator soʻnggi aholi roʻyxati asosida qayta hisoblangan.',
-      ru: 'Численность постоянного населения территории на начало года. Исторический ряд пересчитан с учётом последней переписи.',
-    },
+// Include only audited, annual SOATO tables. The country and the regions share the
+// same underlying download, unit and period. GRP is the regional counterpart of GDP.
+const descriptions = {
+  population: {
+    uz: 'Yil boshidagi doimiy aholi soni. 2010–2026-yillar maʼlumotlari 2026-yilgi aholini roʻyxatga olish natijalari asosida yangilangan.',
+    ru: 'Численность постоянного населения на начало года. Ряд за 2010–2026 годы пересчитан по итогам переписи 2026 года.',
   },
-  {
-    id: 'real-income-per-capita', dataset: 403,
-    title: { uz: 'Aholi jon boshiga real daromad', ru: 'Реальный доход на душу населения' },
-    unit: { uz: 'ming soʻm', ru: 'тыс. сумов' },
-    description: {
-      uz: 'Hudud aholisining jon boshiga toʻgʻri keladigan real jami daromadi. SIAT nominal daromadni tegishli davrdagi isteʼmol narxlari indeksiga moslashtiradi.',
-      ru: 'Совокупный реальный доход жителей территории в расчёте на человека. SIAT корректирует номинальный доход на индекс потребительских цен за соответствующий период.',
-    },
+  'urban-population': {
+    uz: 'Yil boshida shaharlarda doimiy yashovchi aholi soni.',
+    ru: 'Число постоянных жителей городских населённых пунктов на начало года.',
   },
-  {
-    id: 'poverty-rate', dataset: 3495,
-    title: { uz: 'Kambagʻallik darajasi', ru: 'Уровень бедности' },
-    unit: { uz: '%', ru: '%' },
-    description: {
-      uz: 'Kambagʻallik chegarasidan past darajada yashovchi aholi ulushi. Milliy chegara minimal isteʼmol xarajatlari asosida belgilanadi.',
-      ru: 'Доля жителей, живущих за чертой бедности. Национальный порог определяется по минимальным потребительским расходам.',
-    },
+  'rural-population': {
+    uz: 'Yil boshida qishloqlarda doimiy yashovchi aholi soni. Toshkent shahri alohida hudud sifatida koʻrsatiladi.',
+    ru: 'Число постоянных жителей сельской местности на начало года. Ташкент учитывается отдельно от Ташкентской области.',
   },
-]
+  births: {
+    uz: 'Yil davomida tirik tugʻilgan bolalar soni.',
+    ru: 'Число детей, родившихся живыми в течение года.',
+  },
+  deaths: {
+    uz: 'Yil davomida vafot etganlar soni.',
+    ru: 'Число умерших в течение года.',
+  },
+  'life-expectancy': {
+    uz: 'Yosh guruhlari boʻyicha oʻlim darajasi shu yilgi holatda saqlansa, yangi tugʻilgan chaqaloq oʻrtacha necha yil yashashi kutiladi.',
+    ru: 'Среднее число лет, которое прожил бы новорождённый при сохранении возрастных уровней смертности выбранного года.',
+  },
+  'gdp-per-capita': {
+    uz: 'Yalpi hududiy mahsulotning joriy narxlardagi hajmi hududning oʻrtacha yillik aholisi soniga boʻlinadi.',
+    ru: 'Валовой региональный продукт в текущих ценах делится на среднегодовую численность населения региона.',
+  },
+  'small-business-value-added': null,
+  'trade-turnover': null,
+  'average-wage': {
+    uz: 'Hududdagi xodimlarga hisoblangan oʻrtacha oylik nominal ish haqi. Narxlar oʻzgarishiga tuzatish kiritilmagan.',
+    ru: 'Средняя начисленная зарплата за месяц в номинальном выражении, без поправки на изменение цен.',
+  },
+  'real-income-per-capita': {
+    uz: 'Aholi jon boshiga toʻgʻri keladigan yillik jami daromad isteʼmol narxlari indeksiga moslashtirilgan.',
+    ru: 'Годовой совокупный доход на человека с поправкой на индекс потребительских цен.',
+  },
+  employment: {
+    uz: 'Hudud iqtisodiyotida band boʻlgan aholi soni.',
+    ru: 'Численность населения, занятого в экономике региона.',
+  },
+  unemployment: {
+    uz: 'Ishsizlarning ishchi kuchidagi ulushi.',
+    ru: 'Доля безработных в составе рабочей силы региона.',
+  },
+  'poverty-rate': {
+    uz: 'Minimal isteʼmol xarajatlari asosida belgilangan kambagʻallik chegarasidan past daromadga ega aholi ulushi.',
+    ru: 'Доля жителей с доходами ниже национальной черты бедности, определённой по минимальным потребительским расходам.',
+  },
+  'preschool-coverage': null,
+  'school-students': {
+    uz: 'Hududdagi umumtaʼlim tashkilotlarida taʼlim olayotgan oʻquvchilar soni.',
+    ru: 'Число учащихся общеобразовательных организаций региона.',
+  },
+  'higher-education-students': {
+    uz: 'Hududdagi oliy taʼlim tashkilotlarida tahsil olayotgan talabalar soni. SIAT jadvalida Navoiy viloyati uchun 1990 va 1991-yillarda nol koʻrsatilgan.',
+    ru: 'Число студентов вузов региона. За 1990 и 1991 годы в таблице SIAT для Навоийской области стоит ноль.',
+  },
+  'higher-education-graduates': {
+    uz: 'SIAT oʻquv yili boshida bitiruvchilar sonini eʼlon qiladi. Navoiy viloyati uchun 1990 va 1991-yillarda nol koʻrsatilgan.',
+    ru: 'SIAT публикует число выпускников на начало учебного года. За 1990 и 1991 годы для Навоийской области указан ноль.',
+  },
+  physicians: {
+    uz: 'Har 10 ming aholiga toʻgʻri keladigan shifokorlar soni.',
+    ru: 'Число врачей в расчёте на 10 тысяч жителей региона.',
+  },
+  'hospital-beds': {
+    uz: 'Har 10 ming aholiga toʻgʻri keladigan shifoxona oʻrinlari soni.',
+    ru: 'Число больничных коек в расчёте на 10 тысяч жителей региона.',
+  },
+  'housing-area-per-capita': null,
+}
+
+const indicators = Object.entries(descriptions).map(([id, description]) => {
+  const definition = definitions.find(item => item.id === id)
+  if (!definition || definition.frequency || definition.monthly || definition.indexToChange ||
+      !(description ?? definition.notes)) {
+    throw new Error(`Expected an annual SIAT definition for ${id}`)
+  }
+  const { dataset, title, unit, notes } = definition
+  return {
+    id, dataset, unit,
+    title: id === 'gdp-per-capita'
+      ? { uz: 'Aholi jon boshiga yalpi hududiy mahsulot', ru: 'ВРП на душу населения' }
+      : title,
+    description: description ?? notes,
+  }
+})
 
 const fromCatalog = process.argv.includes('--catalog-archive')
 const catalog = fromCatalog ? JSON.parse(await readFile(new URL('catalog.json', dataDir), 'utf8')) : null
 
-async function loadRegionalExport(dataset) {
-  if (!catalog) return loadSiatExport(dataset)
+async function loadRegionalExport(id, dataset) {
+  if (!catalog) return { ...await loadSiatExport(dataset), date: retrievedAt }
   const source = `https://siat.stat.uz/data/${dataset}/`
-  if (!catalog.entries.some(entry => entry.source.url === source && entry.retrieved_at === retrievedAt)) {
-    throw new Error(`SIAT ${dataset}: no verified catalog download for ${retrievedAt}`)
+  const entry = catalog.entries.find(item => item.id === `siat-${id}` && item.source.url === source)
+  if (!entry || !isPeriod(entry.retrieved_at, 10) || entry.retrieved_at > retrievedAt) {
+    throw new Error(`SIAT ${dataset}: no verified catalog download`)
   }
   const raw = await readFile(new URL(`raw/catalog/siat-${dataset}.json`, dataDir), 'utf8')
-  return { raw, rows: JSON.parse(raw)[0]?.data }
+  const rows = JSON.parse(raw)[0]?.data
+  const national = rows?.filter(row => row.Code === '1700')
+  if (national?.length !== 1 || !entry.series.length ||
+      entry.series.some(({ period, value }) => national[0][period] !== value)) {
+    throw new Error(`SIAT ${dataset}: archive does not match the verified national series`)
+  }
+  return { rows, date: entry.retrieved_at }
 }
 
 async function loadIndicator({ id, dataset, ...copy }) {
-  const { raw, rows: sourceRows } = await loadRegionalExport(dataset)
+  const { raw, rows: sourceRows, date } = await loadRegionalExport(id, dataset)
   if (!Array.isArray(sourceRows)) throw new Error(`${id}: invalid table`)
 
   const rows = territories.map(({ code, id: territoryId }) => {
@@ -89,7 +161,13 @@ async function loadIndicator({ id, dataset, ...copy }) {
     .filter((period) => rows.every(({ row }) => Number.isFinite(row[period])))
     .map((period) => ({
       period,
-      values: Object.fromEntries(rows.map(({ territoryId, row }) => [territoryId, row[period]])),
+      values: Object.fromEntries(rows.map(({ territoryId, row }) => {
+        const value = row[period]
+        if (value < 0 || (copy.unit.ru === '%' && value > 100)) {
+          throw new Error(`SIAT ${id}: invalid value for ${territoryId} in ${period}`)
+        }
+        return [territoryId, value]
+      })),
     }))
   if (series.length === 0) throw new Error(`${id}: no period covers all 14 territories`)
 
@@ -98,7 +176,7 @@ async function loadIndicator({ id, dataset, ...copy }) {
     snapshot: {
       id, ...copy,
       source: { name: sourceName, url: `https://siat.stat.uz/data/${dataset}/` },
-      retrieved_at: retrievedAt,
+      retrieved_at: date,
       series,
     },
   }
@@ -118,19 +196,25 @@ try {
   if (error.code !== 'ENOENT') throw error
 }
 
-const results = await Promise.all(indicators.map(loadIndicator))
+const results = []
+for (let index = 0; index < indicators.length; index += 3) {
+  results.push(...await Promise.all(indicators.slice(index, index + 3).map(loadIndicator)))
+}
 for (const { snapshot } of results) {
   const old = previous?.indicators.find(indicator => indicator.id === snapshot.id)
-  if (old && snapshot.series.at(-1).period < old.series.at(-1).period) {
-    throw new Error(`SIAT ${snapshot.id}: latest complete regional year moved backwards`)
+  if (old && (snapshot.retrieved_at < old.retrieved_at || !hasAllPeriods(old.series, snapshot.series))) {
+    throw new Error(`SIAT ${snapshot.id}: regional history is older or missing a previously complete year`)
   }
 }
-const rawDir = new URL(`raw/siat/${retrievedAt}/`, dataDir)
-await mkdir(rawDir, { recursive: true })
-await Promise.all(results.map(({ raw, snapshot }) => writeAtomic(rawDir, `${snapshot.id}.json`, raw)))
+// In the daily workflow the raw export is already preserved in the catalog archive.
+if (!catalog) {
+  const rawDir = new URL(`raw/siat/${retrievedAt}/`, dataDir)
+  await mkdir(rawDir, { recursive: true })
+  await Promise.all(results.map(({ raw, snapshot }) => writeAtomic(rawDir, `${snapshot.id}.json`, raw)))
+}
 await writeAtomic(dataDir, 'regions.json', `${JSON.stringify({
   regions: territories.map(({ id, name }) => ({ id, name })),
   indicators: results.map(({ snapshot }) => snapshot),
-}, null, 2)}\n`)
+})}\n`)
 
-console.log(`Retrieved ${results.length} SIAT regional datasets on ${retrievedAt}.`)
+console.log(`Verified ${results.length} SIAT regional datasets on ${retrievedAt}.`)

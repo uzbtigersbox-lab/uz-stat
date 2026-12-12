@@ -1,6 +1,9 @@
 ---
 import snapshot from '../../data/catalog.json';
-import highlights from '../../data/highlights.json';
+import regions from '../../data/regions.json';
+import { athletes } from '../sports-data.mjs';
+import { catalogCopy } from '../catalog.mjs';
+import { annualChange } from '../year-comparison.mjs';
 import { copy, formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
 import Trend from './Trend.astro';
 import Layout from './Layout.astro';
@@ -10,50 +13,70 @@ const t = copy[lang];
 const highlightIds = { population: 'siat-quarterly-population', gdp: 'siat-quarterly-gdp-ytd', inflation: 'siat-inflation' };
 const indicators = Object.entries(highlightIds).map(([key, id]) => {
   const entry = snapshot.entries.find(item => item.id === id);
-  const legacy = highlights.indicators.find(item => item.id === key);
-  return { ...entry, key, notes: entry.notes ?? legacy.description };
+  return { ...entry, key };
 });
 const retrieved = indicators.map(item => item.retrieved_at).sort().at(-1);
 const base = import.meta.env.BASE_URL;
+const home = base + (lang === 'ru' ? 'ru/' : '');
+const topics = Object.entries(catalogCopy[lang].categories).map(([id, label]) => ({
+  id, label, count: snapshot.entries.filter(entry => entry.category === id).length,
+})).filter(topic => topic.count);
+const sections = [
+  { label: t.indicators, count: snapshot.entries.length, path: 'catalog' },
+  { label: t.regions, count: regions.regions.length, path: 'regions' },
+  { label: lang === 'ru' ? 'Медалисты' : 'Medalchilar', count: athletes.length, path: 'sports' },
+];
 const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)].map(({ period }) => formatObservationPeriod(period, lang, indicator.frequency));
 ---
 <Layout lang={lang} title={t.title} description={t.description}>
-  <header class="report-heading">
+  <header class="report-heading home-heading">
     <div>
       <h1>{t.title}</h1>
       <p>{t.description}</p>
     </div>
-    <div class="report-date">
-      <span>{t.retrieved}</span>
-      <time datetime={retrieved}>{formatPeriod(retrieved, lang)}</time>
-    </div>
+    <form class="home-search" action={`${home}catalog/`} role="search">
+      <label for="home-search">{catalogCopy[lang].search}</label>
+      <div>
+        <input id="home-search" type="search" name="q" placeholder={t.searchHint} />
+        <button type="submit">{t.searchButton}</button>
+      </div>
+    </form>
   </header>
+  <nav class="overview" aria-label={t.overview}>
+    {sections.map(({ label, count, path }) => <a href={`${home}${path}/`}>
+      <strong>{count}</strong><span>{label}</span><span aria-hidden="true">→</span>
+    </a>)}
+  </nav>
   <section class="indicators" data-highlights={lang} id="indicators" aria-labelledby="indicators-title">
     <div class="section-heading">
       <h2 id="indicators-title">{t.highlights}</h2>
-      <a href={`${base}${lang === 'ru' ? 'ru/' : ''}catalog/`}>{t.catalog}</a>
+      <div class="report-date">
+        <span>{t.retrieved}</span>
+        <time datetime={retrieved}>{formatPeriod(retrieved, lang)}</time>
+      </div>
     </div>
     <div class="card-grid">
       {indicators.map((indicator) => {
         const point = indicator.series.at(-1);
+        const change = annualChange(indicator, lang);
+        const link = `${home}catalog/${indicator.id}/`;
         return (
           <article id={indicator.key} class="card" aria-labelledby={`title-${indicator.id}`}>
             <div class="card-category">
               {t.themeNames[indicator.key]}
             </div>
-            <h3 id={`title-${indicator.id}`}>{indicator.title[lang]}</h3>
+            <h3 id={`title-${indicator.id}`}><a href={link}>{indicator.title[lang]}</a></h3>
             <p class="card-value"><strong>{formatValue(point.value, lang)}</strong></p>
             <p class="period">{indicator.unit[lang]} · <time datetime={point.period}>{formatObservationPeriod(point.period, lang, indicator.frequency)}</time></p>
+            <p class="annual-change" hidden={!change}><strong>{change}</strong> {t.yearChange}</p>
             <Trend indicator={indicator} lang={lang} />
             <div class="chart-scale" aria-hidden="true">{periodRange(indicator).map(period => <span>{period}</span>)}</div>
             <div class="actions">
-              <details>
-                <summary>{t.indicatorDetails}</summary>
-                <p class="definition">{indicator.notes[lang]}</p>
-              </details>
+              <a class="card-detail" href={link}>{t.details} <span aria-hidden="true">→</span></a>
               <a href={`${base}data/catalog/${indicator.id}.csv`} download>{t.download}</a>
               <details>
                 <summary>{t.viewData}</summary>
+                {indicator.notes && <p class="definition">{indicator.notes[lang]}</p>}
                 <div class="table-wrap" tabindex="0" role="region" aria-label={`${t.viewData} · ${indicator.title[lang]}`}>
                   <table aria-label={indicator.title[lang]}>
                     <thead><tr><th scope="col">{t.period}</th><th scope="col">{t.value} · {indicator.unit[lang]}</th></tr></thead>
@@ -69,14 +92,21 @@ const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)
     </div>
     <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(indicators).replaceAll('<', '\\u003c')}></script>
   </section>
+  <section class="home-topics" aria-labelledby="topics-title">
+    <div class="section-heading">
+      <h2 id="topics-title">{t.topics}</h2>
+      <a href={`${home}catalog/`}>{t.catalog} →</a>
+    </div>
+    <ul>{topics.map(topic => <li><a href={`${home}catalog/?topic=${topic.id}`}>{topic.label}<span>{topic.count}</span></a></li>)}</ul>
+  </section>
   <section class="source-panel" id="sources" aria-labelledby="sources-title">
     <div>
       <h2 id="sources-title">{t.sources}</h2>
       <p>{t.sourceIntro}</p>
-      <p>{t.sourceReport}</p>
+
     </div>
     <div class="source-links">
-      <a href="https://siat.stat.uz/">{t.sourceCatalog}</a>
+      <a href={`${home}sources/`}>{t.sourcesPage} →</a>
     </div>
   </section>
 </Layout>
@@ -86,6 +116,7 @@ const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)
   import { formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
   import { applyPublishedEntries, fetchPublishedCatalog, setCsvDownload } from '../catalog.mjs';
   import { updateTrend } from '../trend.mjs';
+  import { annualChange } from '../year-comparison.mjs';
 
   const section = document.querySelector('[data-highlights]');
   const date = document.querySelector('.report-date time');
@@ -109,6 +140,9 @@ const periodRange = (indicator) => [indicator.series[0], indicator.series.at(-1)
         const period = card.querySelector('.period time');
         period.dateTime = latest.period;
         period.textContent = formatObservationPeriod(latest.period, lang, entry.frequency);
+        const change = annualChange(entry, lang);
+        card.querySelector('.annual-change').hidden = !change;
+        card.querySelector('.annual-change strong').textContent = change;
         updateTrend(card, entry, lang);
         card.querySelector('tbody').replaceChildren(...[...entry.series].reverse().map(point => {
           const row = document.createElement('tr');

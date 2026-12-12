@@ -14,7 +14,7 @@ const profile = athleteSource(athlete.id);
 const counts = medalCounts(athlete.results);
 const editionMap = new Map(editions.map(entry => [editionKey(entry), entry]));
 ---
-<Layout lang={lang} title={`${name} · ${athleteSummary(athlete.results, lang)}`} description={`${name} · ${t.achievements}`} page={`sports/${athlete.id}`}>
+<Layout lang={lang} title={`${name} · ${athleteSummary(athlete.results, lang)}`} description={`${name} · ${athleteSummary(athlete.results, lang)} · ${t.achievements}`} page={`sports/${athlete.id}`}>
   <section class="sports">
     <header class="report-heading">
       <div>

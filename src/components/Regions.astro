@@ -1,11 +1,13 @@
 ---
 import snapshot from '../../data/regions.json';
+import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod, formatValue } from '../content.mjs';
 import { compareRegions, regionCopy } from '../regions.mjs';
 import Layout from './Layout.astro';
 
 const { lang } = Astro.props;
 const t = copy[lang];
+const catalog = catalogCopy[lang];
 const view = regionCopy[lang];
 const { regions, indicators } = snapshot;
 const metric = indicators[0];
@@ -13,10 +15,11 @@ const latest = metric.series.at(-1);
 const rows = compareRegions(regions, latest.values, lang);
 const base = import.meta.env.BASE_URL;
 const csvDirectory = `${base}data/regions/`;
+const catalogDirectory = `${base}${lang === 'ru' ? 'ru/' : ''}catalog/`;
 const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 ---
 <Layout lang={lang} title={view.title} description={view.description} page="regions">
-  <section class="regions" data-language={lang} data-csv-directory={csvDirectory}>
+  <section class="regions" data-language={lang} data-csv-directory={csvDirectory} data-catalog-directory={catalogDirectory}>
     <header class="regions-intro">
       <h1>{view.title}</h1>
       <p>{view.description}</p>
@@ -33,10 +36,16 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
             {[...metric.series].reverse().map(({ period }) => <option value={period}>{period}</option>)}
           </select>
         </label>
+        <label>{catalog.compareWith}
+          <select data-filter="compare">
+            <option value="">{catalog.noComparison}</option>
+          </select>
+        </label>
         <label>{view.order}
           <select data-filter="order">
             <option value="value">{view.byValue}</option>
             <option value="name">{view.byName}</option>
+            <option value="change" disabled>{view.byChange}</option>
           </select>
         </label>
       </div>
@@ -44,9 +53,14 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
         <div>
           <h2 id="region-metric" aria-live="polite"><span data-current="title">{metric.title[lang]}</span> · <span data-current="year">{latest.period}</span></h2>
           <p class="region-definition" data-current="description">{metric.description[lang]}</p>
-          <p class="region-coverage">{view.coverage}</p>
+          <p class="region-coverage">{view.coverage(indicators.length)}</p>
+          <p class="region-coverage" data-current="formula" aria-live="polite" hidden></p>
         </div>
-        <a class="region-download" data-current="csv" href={`${csvDirectory}${metric.id}.csv`} download>{view.csv}</a>
+        <div class="region-actions">
+          <a class="region-download" data-current="national" href={`${catalogDirectory}siat-${metric.id}/?year=${latest.period}`}>{view.national}</a>
+          <a class="region-download" data-current="csv" href={`${csvDirectory}${metric.id}.csv`} download>{view.csv}</a>
+          <a class="region-download" data-current="comparison" download hidden>{catalog.downloadComparison}</a>
+        </div>
       </div>
       <table class="region-table" aria-labelledby="region-metric">
         <thead><tr><th scope="col">{view.region}</th><th scope="col">{t.value} · <span data-current="unit">{metric.unit[lang]}</span></th></tr></thead>
@@ -62,10 +76,36 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
   </section>
 </Layout>
 
+<style>
+  .region-controls { grid-template-columns: minmax(0, 1fr); }
+  .region-controls select { width: 100%; }
+  .region-actions { display: flex; flex-wrap: wrap; gap: 0 1rem; max-width: 100%; }
+  .region-summary > div, .region-attribution, .region-table { overflow-wrap: anywhere; }
+  .region-table { table-layout: fixed; }
+  .region-table thead th:last-child { width: 52%; }
+  .region-table :global(small) { display: block; margin-top: .2rem; font-size: .8rem; color: var(--muted); }
+  @media (min-width: 34rem) {
+    .region-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .region-controls label:first-child, .region-controls label:last-child { grid-column: 1 / -1; }
+  }
+  @media (min-width: 42rem) {
+    .region-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .region-controls label:last-child { grid-column: auto; }
+  }
+  @media (min-width: 60rem) {
+    .region-controls { grid-template-columns: minmax(0, 2fr) 6rem 11rem 11rem; }
+    .region-controls label:first-child { grid-column: auto; }
+  }
+  @media (max-width: 28rem) {
+    .region-table { font-size: .83rem; }
+    .region-table :global(th), .region-table :global(td) { padding-inline: .2rem; }
+  }
+</style>
+
 <script>
-  import { formatPeriod, formatValue } from '../content.mjs';
-  import { fetchStatisticsSnapshot, setCsvDownload } from '../catalog.mjs';
-  import { applyRegionalSnapshot, compareRegions, regionalCsvRows } from '../regions.mjs';
+  import { formatChange, formatPeriod, formatValue } from '../content.mjs';
+  import { catalogCopy, fetchStatisticsSnapshot, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
+  import { applyRegionalSnapshot, compareRegions, differenceUnit, regionalComparisonCsv, regionalCsvRows, regionCopy } from '../regions.mjs';
 
   const page = document.querySelector('.regions');
   const data = page?.querySelector('#region-data');
@@ -73,28 +113,43 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
     const built = JSON.parse(data.textContent);
     const { regions } = built;
     let { indicators } = built;
-    const { language, csvDirectory } = page.dataset;
+    const { language, csvDirectory, catalogDirectory } = page.dataset;
     const controls = page.querySelector('.region-controls');
     const indicator = page.querySelector('[data-filter="indicator"]');
     const year = page.querySelector('[data-filter="year"]');
+    const compare = page.querySelector('[data-filter="compare"]');
     const order = page.querySelector('[data-filter="order"]');
     const body = page.querySelector('tbody');
-    let requestedYear;
-    const languageLinks = document.querySelectorAll('.languages a');
     const fields = Object.fromEntries([...page.querySelectorAll('[data-current]')].map(element => [element.getAttribute('data-current'), element]));
     const active = () => indicators.find(metric => metric.id === indicator.value) ?? indicators[0];
+    const query = new URLSearchParams(location.search);
+    let preferredYear = query.get('year');
+    let preferredComparison = query.get('compare');
+    let preferredOrder = query.get('order');
 
-    function setYears(preferred) {
+    function setYears() {
       const periods = active().series.map(row => row.period).reverse();
       year.replaceChildren(...periods.map(period => new Option(period, period)));
-      year.value = periods.includes(preferred) ? preferred : periods[0];
+      year.value = periods.includes(preferredYear) ? preferredYear : periods[0];
+      const alternatives = periods.filter(period => period !== year.value);
+      compare.replaceChildren(new Option(catalogCopy[language].noComparison, ''), ...alternatives.map(period => new Option(period, period)));
+      compare.value = alternatives.includes(preferredComparison) ? preferredComparison : '';
+      compare.disabled = !alternatives.length;
+      order.querySelector('[value="change"]').disabled = !compare.value;
+      order.value = preferredOrder === 'name' || (preferredOrder === 'change' && compare.value) ? preferredOrder : 'value';
+    }
+
+    function release(link) {
+      if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);
+      link.removeAttribute('href');
     }
 
     function render() {
       const metric = active();
       const period = metric.series.find(row => row.period === year.value);
-      const rows = compareRegions(regions, period.values, language, order.value);
-      body.replaceChildren(...rows.map(({ name, value, width }) => {
+      const baseline = metric.series.find(row => row.period === compare.value);
+      const rows = compareRegions(regions, period.values, language, order.value, baseline?.values);
+      body.replaceChildren(...rows.map(({ name, value, width, baseline: previous, difference }) => {
         const row = document.createElement('tr');
         const heading = document.createElement('th');
         heading.scope = 'row';
@@ -110,6 +165,11 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
         number.textContent = formatValue(value, language);
         content.append(bar, number);
         cell.append(content);
+        if (baseline) {
+          const note = document.createElement('small');
+          note.textContent = `${baseline.period} · ${formatValue(previous, language)} ${metric.unit[language]} · ${catalogCopy[language].difference} ${formatChange(difference, language)} ${differenceUnit(metric, language)}`;
+          cell.append(note);
+        }
         row.append(heading, cell);
         return row;
       }));
@@ -118,11 +178,24 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
       fields.year.textContent = period.period;
       fields.description.textContent = metric.description[language];
       fields.unit.textContent = metric.unit[language];
-      if (JSON.stringify(metric.series) !== JSON.stringify(built.indicators.find(item => item.id === metric.id).series)) {
+      const destination = new URL(`${catalogDirectory}siat-${metric.id}/`, location.href);
+      destination.searchParams.set('year', year.value);
+      if (baseline) destination.searchParams.set('compare', baseline.period);
+      fields.national.href = destination.href;
+      fields.formula.hidden = fields.comparison.hidden = !baseline;
+      if (baseline) {
+        fields.formula.textContent = regionCopy[language].comparison(year.value, baseline.period);
+        const csv = regionalComparisonCsv(rows, metric, year.value, baseline.period, language);
+        setCsvDownload(fields.comparison, `${metric.id}-${year.value}-vs-${baseline.period}.csv`, csv);
+      } else {
+        release(fields.comparison);
+      }
+      if (metric.series !== built.indicators.find(item => item.id === metric.id).series) {
         setCsvDownload(fields.csv, `${metric.id}.csv`, regionalCsvRows(regions, metric));
       } else {
-        if (fields.csv.href.startsWith('blob:')) URL.revokeObjectURL(fields.csv.href);
+        release(fields.csv);
         fields.csv.setAttribute('href', `${csvDirectory}${metric.id}.csv`);
+        fields.csv.download = '';
       }
       fields.source.setAttribute('href', metric.source.url);
       fields.source.textContent = metric.source.name[language];
@@ -130,43 +203,44 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
       fields.date.textContent = formatPeriod(metric.retrieved_at, language);
     }
 
-    function shareSelection(updateAddress) {
-      const url = new URL(location.href);
-      url.searchParams.set('indicator', active().id);
-      url.searchParams.set('year', year.value);
-      url.searchParams.set('order', order.value);
-      if (updateAddress) history.replaceState(null, '', url);
-      for (const link of languageLinks) {
-        const destination = new URL(link.href);
-        destination.search = url.search;
-        link.href = destination.href;
-      }
+    function updateAddress() {
+      writeCatalogQuery({
+        indicator: indicator.value === indicators[0].id ? '' : indicator.value,
+        year: preferredYear === year.value ? year.value : '',
+        compare: compare.value,
+        order: order.value === 'value' ? '' : order.value,
+      });
     }
 
-    const query = new URLSearchParams(location.search);
-    const selected = indicators.find(metric => metric.id === query.get('indicator'));
-    indicator.value = (selected ?? indicators[0]).id;
-    order.value = query.get('order') === 'name' ? 'name' : 'value';
-    requestedYear = query.get('year');
-    setYears(requestedYear);
+    indicator.value = (indicators.find(metric => metric.id === query.get('indicator')) ?? indicators[0]).id;
+    setYears();
     if (query.size) render();
-    shareSelection(false);
     controls.hidden = false;
     controls.addEventListener('change', event => {
-      if (event.target === indicator) setYears(year.value);
-      if (event.target === indicator || event.target === year) requestedYear = year.value;
+      if (event.target === year) preferredYear = year.value;
+      if (event.target === compare) preferredComparison = compare.value;
+      if (event.target === order) preferredOrder = order.value;
+      setYears();
+      if (preferredYear !== year.value) preferredYear = '';
+      preferredComparison = compare.value;
+      preferredOrder = order.value;
       render();
-      shareSelection(true);
+      updateAddress();
     });
     fetchStatisticsSnapshot('regions.json').then(published => {
-      if (!published) return;
+      const before = active();
       indicators = applyRegionalSnapshot(built, published);
-      setYears(requestedYear);
-      render();
-      shareSelection(false);
+      if (active() !== before) {
+        setYears();
+        render();
+      }
+      updateAddress();
     });
     addEventListener('pagehide', event => {
-      if (!event.persisted && fields.csv.href.startsWith('blob:')) URL.revokeObjectURL(fields.csv.href);
+      if (!event.persisted) {
+        release(fields.csv);
+        release(fields.comparison);
+      }
     });
   }
 </script>

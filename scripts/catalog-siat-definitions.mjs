@@ -4,7 +4,63 @@ const thousandSoums = { uz: 'ming soʻm', ru: 'тыс. сумов' }
 const millionDollars = { uz: 'mln AQSH dollari', ru: 'млн долларов США' }
 const percent = { uz: '%', ru: '%' }
 
+const sectorWages = [
+  ['A', 'agriculture', 'Qishloq, oʻrmon va baliq xoʻjaligi', 'Сельское, лесное и рыбное хозяйство'],
+  ['B', 'mining', 'Togʻ-kon sanoati va ochiq konlar', 'Добыча полезных ископаемых и разработка карьеров'],
+  ['C', 'manufacturing', 'Ishlab chiqarish sanoati', 'Обрабатывающая промышленность'],
+  ['D', 'energy', 'Elektr, gaz, bugʻ taʼminoti va konditsiyalash', 'Электроснабжение, газ, пар и кондиционирование воздуха'],
+  ['E', 'water', 'Suv taʼminoti, kanalizatsiya va chiqindilar', 'Водоснабжение, канализация и утилизация отходов'],
+  ['F', 'construction', 'Qurilish', 'Строительство'],
+  ['G', 'trade', 'Savdo, avtomobil va mototsikllarni taʼmirlash', 'Торговля, ремонт автомобилей и мотоциклов'],
+  ['H', 'transport', 'Tashish va saqlash', 'Перевозка и хранение'],
+  ['I', 'hospitality', 'Yashash va ovqatlanish xizmatlari', 'Гостиницы и общественное питание'],
+  ['J', 'information', 'Axborot va aloqa', 'Информация и связь'],
+  ['K', 'finance', 'Moliya va sugʻurta', 'Финансы и страхование'],
+  ['L', 'real-estate', 'Koʻchmas mulk bilan operatsiyalar', 'Операции с недвижимостью'],
+  ['M', 'professional', 'Kasbiy, ilmiy va texnik faoliyat', 'Профессиональная, научная и техническая деятельность'],
+  ['N', 'administration', 'Boshqaruv va yordamchi xizmatlar', 'Административные и вспомогательные услуги'],
+  ['O', 'public', 'Davlat boshqaruvi, mudofaa va majburiy ijtimoiy taʼminot', 'Госуправление, оборона и обязательное социальное обеспечение'],
+  ['P', 'education', 'Taʼlim', 'Образование'],
+  ['Q', 'health', 'Sogʻliqni saqlash va ijtimoiy xizmatlar', 'Здравоохранение и социальные услуги'],
+  ['R', 'culture', 'Sanʼat, koʻngilochar xizmatlar va dam olish', 'Искусство, развлечения и отдых'],
+  ['S', 'other', 'Boshqa xizmatlar', 'Прочие услуги'],
+].map(([rowCode, sector, uz, ru]) => ({
+  dataset: 464, rowCode, id: `wage-${sector}`, category: 'wages', unit: { uz: 'soʻm', ru: 'сумов' },
+  title: { uz: `${uz} · oʻrtacha oylik ish haqi`, ru: `${ru} · средняя зарплата за месяц` },
+  notes: {
+    uz: 'Oʻrtacha oylik nominal hisoblangan ish haqiga soliqlar va boshqa majburiy toʻlovlar kiradi. Narxlar oʻzgarishiga tuzatish kiritilmagan.',
+    ru: 'Среднемесячная начисленная зарплата до удержания налогов и других обязательных платежей. Поправка на изменение цен не применяется.',
+  },
+}))
+
+const priceGroups = [
+  ['1.03', 'nonfood', 'Nooziq-ovqat mahsulotlari', 'Непродовольственные товары'],
+  ['1.04', 'services', 'Xizmatlar', 'Услуги'],
+  ['02', 'alcohol-tobacco', 'Spirtli ichimliklar va tamaki mahsulotlari', 'Алкогольные напитки и табачные изделия'],
+  ['03', 'clothing', 'Kiyim va poyafzal', 'Одежда и обувь'],
+  ['04', 'utilities', 'Turar joy xizmatlari, suv, elektr, gaz va boshqa yoqilgʻi', 'Жилищные услуги, вода, электроэнергия, газ и другое топливо'],
+  ['05', 'household', 'Uy-roʻzgʻor buyumlari, maishiy texnika va uyga xizmat koʻrsatish', 'Товары для дома, бытовая техника и текущее обслуживание жилья'],
+  ['06', 'health', 'Sogʻliqni saqlash', 'Здравоохранение'],
+  ['07', 'transport', 'Transport', 'Транспорт'],
+  ['08', 'communications', 'Axborot va aloqa', 'Информация и связь'],
+  ['09', 'recreation', 'Dam olish, sport va madaniyat', 'Отдых, спорт и культура'],
+  ['10', 'education', 'Taʼlim xizmatlari', 'Услуги образования'],
+  ['11', 'hospitality', 'Restoranlar va mehmonxonalar xizmatlari', 'Рестораны и гостиницы'],
+  ['12', 'finance', 'Sugʻurta va moliyaviy xizmatlar', 'Страхование и финансовые услуги'],
+  ['13', 'other', 'Maishiy tovar va xizmatlar, ijtimoiy himoya va boshqa tovar va xizmatlar', 'Бытовые товары и услуги, социальная защита и прочие товары и услуги'],
+].map(([rowCode, group, uz, ru]) => ({
+  dataset: 4689, rowCode, id: `${group}-inflation`, category: 'prices', unit: percent,
+  monthly: true, indexToChange: true,
+  title: { uz: `${uz} · narxlarning yillik oʻzgarishi`, ru: `${ru} · изменение цен год к году` },
+  notes: {
+    uz: 'Narxlar oʻtgan yilning shu oyiga nisbatan taqqoslanadi. Masalan, 105 indeks narxlarning 5 foizga oshganini bildiradi.',
+    ru: 'Цены сравниваются с тем же месяцем прошлого года. Например, индекс 105 соответствует росту цен на 5%.',
+  },
+}))
+
 export const definitions = [
+  ...sectorWages,
+  ...priceGroups,
   {
     dataset: 246, id: 'population', category: 'population', unit: thousandPeople,
     title: { uz: 'Yil boshidagi doimiy aholi', ru: 'Постоянное население на начало года' },
@@ -196,6 +252,56 @@ export const definitions = [
     notes: {
       uz: 'SIAT kamida 256 kbit/s tezlikdagi statsionar keng polosali ulanishlarni hisobga oladi.',
       ru: 'SIAT учитывает фиксированные широкополосные подключения со скоростью от 256 кбит/с.',
+    },
+  },
+  {
+    dataset: 694, id: 'higher-education-graduates', category: 'social', unit: people,
+    title: { uz: 'Oliy taʼlim tashkilotlari bitiruvchilari', ru: 'Число выпускников вузов' },
+    notes: {
+      uz: 'SIAT bitiruvchilar sonini oʻquv yili boshidagi holat boʻyicha eʼlon qiladi.',
+      ru: 'SIAT публикует число выпускников по состоянию на начало учебного года.',
+    },
+  },
+  {
+    dataset: 2358, id: 'trade-turnover', category: 'trade', unit: millionDollars,
+    title: { uz: 'Tovar va xizmatlar tashqi savdo aylanmasi', ru: 'Внешнеторговый оборот товаров и услуг' },
+    notes: {
+      uz: 'Eksport va import qiymatlari yigʻindisi. SIAT yaxlitlagan raqamlarda kichik tafovutlar boʻlishi mumkin.',
+      ru: 'Сумма стоимости экспорта и импорта. Из-за округления она может немного отличаться от суммы опубликованных компонентов.',
+    },
+  },
+  {
+    dataset: 1145, id: 'monthly-trade-turnover-ytd', category: 'trade', unit: millionDollars,
+    frequency: 'monthly', cumulative: true,
+    title: { uz: 'Yil boshidan tovar va xizmatlar tashqi savdo aylanmasi', ru: 'Внешнеторговый оборот товаров и услуг с начала года' },
+    notes: {
+      uz: '1-yanvardan koʻrsatilgan oy oxirigacha boʻlgan eksport va import qiymatlari yigʻindisi.',
+      ru: 'Сумма экспорта и импорта с 1 января по конец указанного месяца.',
+    },
+  },
+  {
+    dataset: 974, id: 'outbound-tourist-trips', category: 'economy', unit: thousandPeople,
+    title: { uz: 'Oʻzbekiston fuqarolarining chet elga turistik safarlari', ru: 'Туристические поездки граждан Узбекистана за рубеж' },
+    notes: {
+      uz: 'Chegaradan oʻtishda rasman qayd etilgan turistik maqsaddagi chiqishlar hisobga olinadi.',
+      ru: 'Учитываются выезды с туристическими целями, официально зарегистрированные при пересечении границы.',
+    },
+  },
+  {
+    dataset: 517, id: 'freight-volume', category: 'economy', unit: { uz: 'mln tonna', ru: 'млн тонн' },
+    title: { uz: 'Barcha transport turlarida tashilgan yuklar', ru: 'Объём грузов, перевезённых всеми видами транспорта' },
+    notes: {
+      uz: 'Yil davomida tashilgan yuklar ogʻirligiga pullik bagaj va pochta ham kiradi.',
+      ru: 'В общий вес грузов, перевезённых за год, включены платный багаж и почта.',
+    },
+  },
+  {
+    dataset: 3267, id: 'freight-turnover-ytd', category: 'economy', unit: { uz: 'mlrd tonna-km', ru: 'млрд тонно-км' },
+    frequency: 'quarterly', cumulative: true,
+    title: { uz: 'Yil boshidan transportning jami yuk aylanmasi', ru: 'Грузооборот всех видов транспорта с начала года' },
+    notes: {
+      uz: 'Har bir yukning ogʻirligi bosib oʻtilgan masofaga koʻpaytiriladi. Natijalar 1-yanvardan chorak oxirigacha jamlanadi.',
+      ru: 'Вес каждой партии груза умножают на пройденное расстояние. Результаты суммируют с 1 января по конец квартала.',
     },
   },
 ]
