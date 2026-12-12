@@ -1,0 +1,190 @@
+---
+import { athletes, checkedAt, editions, results } from '../sports-data.mjs';
+import { athleteSummary, compareMedals, editionKey, editionName, medalCounts, medalTypes, sportCopy, sportKey, sportName, totalMedals } from '../sports.mjs';
+import { eventName } from '../sports-events.mjs';
+import { formatPeriod } from '../content.mjs';
+import Layout from './Layout.astro';
+
+const { lang } = Astro.props;
+const t = sportCopy[lang];
+const base = import.meta.env.BASE_URL;
+const path = `${base}${lang === 'ru' ? 'ru/' : ''}sports/`;
+const totals = medalCounts(results, true);
+const locale = lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ';
+const name = athlete => lang === 'ru' ? athlete.name_ru ?? athlete.name : athlete.name;
+const alphabetical = athletes.map(athlete => ({ ...athlete, counts: medalCounts(athlete.results) }))
+  .sort((a, b) => name(a).localeCompare(name(b), locale));
+const sorted = [...alphabetical].sort((a, b) => compareMedals(a.counts, b.counts, 'gold'));
+const champions = sorted.filter(athlete => athlete.counts.gold).length;
+const allSports = [...new Map(results.map(row => [sportKey(row.sport), sportName(row.sport, lang)]))]
+  .sort((a, b) => a[1].localeCompare(b[1], locale));
+const filterData = alphabetical.map(athlete => ({
+  id: athlete.id,
+  query: `${athlete.name} ${athlete.name_ru ?? ''}`,
+  results: athlete.results.map(({ game, year, season, sport, event, medal, team }) => ({
+    game, year, season, sport, event, medal, team,
+    keywords: [eventName(event, 'ru'), eventName(event, 'uz')].join(' '),
+  })),
+}));
+---
+<Layout lang={lang} title={t.title} description={t.description} page="sports">
+  <section class="sports" data-sports data-lang={lang}>
+    <header class="report-heading">
+      <div><h1>{t.title}</h1><p>{t.description}</p></div>
+      <a class="catalog-csv" href={`${base}data/sports-medals.csv`} download>{t.download}</a>
+    </header>
+    <details class="sports-editions">
+      <summary>{t.editions}<span class="sports-checked">{t.checked} · <time datetime={checkedAt}>{formatPeriod(checkedAt, lang)}</time></span></summary>
+      <div class="sports-table-wrap" tabindex="0" role="region" aria-label={t.editions}>
+        <table class="catalog-table sports-table">
+          <thead><tr><th scope="col">{t.edition}</th>
+            {medalTypes.map(type => <th scope="col">{t.medals[type]}</th>)}
+            <th scope="col">{t.source}</th>
+          </tr></thead>
+          <tbody>
+            {editions.map(edition => <tr>
+              <th scope="row">{totalMedals(edition.totals)
+                ? <a href={`${path}?edition=${editionKey(edition)}`}>{editionName(edition, lang)}</a>
+                : editionName(edition, lang)}</th>
+              {medalTypes.map(type => <td>{edition.totals[type]}</td>)}
+              <td><a href={edition.source}>{t.openSource}</a></td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p class="region-attribution">{t.coverage}</p>
+    </details>
+    <div class="sports-filters catalog-controls" hidden>
+      <label>{t.search}<input type="search" data-filter="q" /></label>
+      <label>{t.edition}<select data-filter="edition"><option value="">{t.all}</option>
+        {editions.map(edition => <option value={editionKey(edition)}>{editionName(edition, lang)}</option>)}
+      </select></label>
+      <label>{t.game}<select data-filter="game"><option value="">{t.all}</option>
+        {Object.entries(t.games).map(([value, label]) => <option value={value}>{label}</option>)}
+      </select></label>
+      <label>{t.sport}<select data-filter="sport"><option value="">{t.all}</option>
+        {allSports.map(([value, label]) => <option value={value}>{label}</option>)}
+      </select></label>
+      <label>{t.medal}<select data-filter="medal"><option value="">{t.all}</option>
+        {medalTypes.map(value => <option value={value}>{t.medals[value]}</option>)}
+      </select></label>
+      <label>{t.sort}<select data-filter="sort">
+        {Object.entries(t.orders).map(([key, label]) => <option value={key === 'gold' ? '' : key}>{label}</option>)}
+      </select></label>
+    </div>
+    <div class="catalog-status">
+      <p class="catalog-result" data-sports-count aria-live="polite">{t.athletes(athletes.length)} · {t.champions(champions)}</p>
+      <button type="button" class="catalog-reset" data-sports-reset hidden>{t.reset}</button>
+    </div>
+    <dl class="sports-medal-summary">
+      <div><dt>{t.total}</dt><dd data-total>{totalMedals(totals)}</dd></div>
+      {medalTypes.map(type => <div><dt>{t.medals[type]}</dt><dd data-medal-summary={type}>{totals[type]}</dd></div>)}
+    </dl>
+    <div class="sports-table-wrap" tabindex="0" role="region" aria-label={t.title}>
+      <table class="catalog-table sports-table" data-sports-table>
+        <thead><tr><th scope="col">{t.athlete}</th>
+          {medalTypes.map(type => <th scope="col">{t.medals[type]}</th>)}
+        </tr></thead>
+        <tbody>
+          {sorted.map(athlete => {
+            const { counts } = athlete;
+            return <tr data-athlete={athlete.id}>
+              <th scope="row"><a href={`${path}${athlete.id}/`}>{name(athlete)}</a><small data-athlete-sports>{athleteSummary(athlete.results, lang)}</small></th>
+              {medalTypes.map(type => <td data-medal-count={type}>{counts[type]}</td>)}
+            </tr>;
+          })}
+        </tbody>
+      </table>
+    </div>
+    <script is:inline type="application/json" data-sports-data set:html={JSON.stringify(filterData).replaceAll('<', '\\u003c')}></script>
+  </section>
+</Layout>
+
+<script>
+  import { writeCatalogQuery } from '../catalog.mjs';
+  import { athleteSummary, compareMedals, editionKey, medalCounts, medalTypes, searchName, sportCopy, sportKey, sportName, totalMedals } from '../sports.mjs';
+
+  const root = document.querySelector('[data-sports]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.lang;
+    const copy = sportCopy[lang];
+    const data = JSON.parse(root.querySelector('[data-sports-data]').textContent);
+    const selectors = Object.fromEntries([...root.querySelectorAll('[data-filter]')].map(input => [input.dataset.filter, input]));
+    const rows = new Map([...root.querySelectorAll('[data-athlete]')].map(row => [row.dataset.athlete, row]));
+    const summary = Object.fromEntries(medalTypes.map(type => [type, root.querySelector(`[data-medal-summary="${type}"]`)]));
+    const status = root.querySelector('[data-sports-count]');
+    const body = root.querySelector('[data-sports-table] tbody');
+    const total = root.querySelector('[data-total]');
+    const reset = root.querySelector('[data-sports-reset]');
+    const query = new URLSearchParams(location.search);
+    const list = data.map(athlete => ({
+      id: athlete.id,
+      records: athlete.results.map(record => ({
+        ...record,
+        sportKey: sportKey(record.sport),
+        keyword: searchName([athlete.query, record.year, record.sport, sportName(record.sport, 'ru'),
+          sportName(record.sport, 'uz'), record.event, record.keywords].join(' ')),
+      })),
+    }));
+
+    function values() {
+      return Object.fromEntries(Object.entries(selectors).map(([key, input]) => [key, input.value]));
+    }
+
+    function render() {
+      const { q, game, edition, sport, medal, sort } = values();
+      const words = searchName(q).split(/\s+/);
+      const visible = [];
+      const matched = [];
+      for (const athlete of list) {
+        const matching = athlete.records.filter(record =>
+          (!game || record.game === game) && (!edition || editionKey(record) === edition) &&
+          (!sport || record.sportKey === sport) && (!medal || record.medal === medal) &&
+          words.every(word => record.keyword.includes(word)));
+        const row = rows.get(athlete.id);
+        row.hidden = !matching.length;
+        if (!matching.length) continue;
+        matched.push(...matching);
+        const counts = medalCounts(matching);
+        visible.push({ row, counts });
+        row.querySelector('[data-athlete-sports]').textContent = athleteSummary(matching, lang);
+        for (const type of medalTypes) row.querySelector(`[data-medal-count="${type}"]`).textContent = String(counts[type]);
+      }
+      visible.sort((a, b) => compareMedals(a.counts, b.counts, sort));
+      body.append(...visible.map(entry => entry.row));
+      const totals = medalCounts(matched, true);
+      total.textContent = String(totalMedals(totals));
+      for (const type of medalTypes) summary[type].textContent = String(totals[type]);
+      const champions = visible.filter(entry => entry.counts.gold).length;
+      status.textContent = visible.length
+        ? [copy.athletes(visible.length), ...(!medal ? [copy.champions(champions)] : [])].join(' · ')
+        : copy.noResults;
+      reset.hidden = !Object.values(values()).some(Boolean);
+    }
+
+    function update() {
+      render();
+      writeCatalogQuery(values());
+    }
+
+    for (const [key, input] of Object.entries(selectors)) {
+      input.value = query.get(key) ?? '';
+      input.addEventListener(key === 'q' ? 'input' : 'change', () => {
+        if (key === 'game' && selectors.edition.value && !selectors.edition.value.startsWith(`${input.value}-`) && input.value) {
+          selectors.edition.value = '';
+        }
+        if (key === 'edition' && selectors.game.value && input.value && !input.value.startsWith(`${selectors.game.value}-`)) {
+          selectors.game.value = '';
+        }
+        update();
+      });
+    }
+    reset.addEventListener('click', () => {
+      for (const input of Object.values(selectors)) input.value = '';
+      selectors.q.focus();
+      update();
+    });
+    root.querySelector('.sports-filters').hidden = false;
+    if (query.size) update();
+  }
+</script>

@@ -1,0 +1,10 @@
+---
+import { athletes } from '../../../sports-data.mjs';
+import SportAthlete from '../../../components/SportAthlete.astro';
+
+export function getStaticPaths() {
+  return athletes.map(athlete => ({ params: { id: athlete.id }, props: { athlete } }));
+}
+const { athlete } = Astro.props;
+---
+<SportAthlete athlete={athlete} lang="ru" />
