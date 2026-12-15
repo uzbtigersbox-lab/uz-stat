@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: uz-stat
+    runtime: static
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm ci --no-audit --no-fund && npm test && npm run build && npm run verify
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24.x"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: ASTRO_TELEMETRY_DISABLED
+        value: "1"
+      - key: SITE_BASE_PATH
+        value: /
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /_astro/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
