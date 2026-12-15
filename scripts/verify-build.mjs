@@ -30,7 +30,7 @@ for (const file of files) {
 
 assert(pages.has('index.html'), 'Missing homepage');
 assert(pages.has('404.html'), 'Missing 404.html');
-const site = process.env.SITE_URL || pages.get('index.html').canonical;
+const site = process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL || pages.get('index.html').canonical;
 const base = new URL(process.env.SITE_BASE_PATH || '/', site || 'https://local.invalid/');
 if (!base.pathname.endsWith('/')) base.pathname += '/';
 const address = file => new URL(file.replace(/index\.html$/, ''), base).href;
