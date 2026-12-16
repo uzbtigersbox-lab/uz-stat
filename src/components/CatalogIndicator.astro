@@ -1,7 +1,8 @@
 ---
 import regional from '../../data/regions.json';
 import { catalogCopy, getYears } from '../catalog.mjs';
-import { copy, formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
+import { copy, formatPeriod } from '../content.mjs';
+import { amount, displayUnit, observationDate, observationLabel, sourceUnitNote } from '../display.mjs';
 import Icon from './Icon.astro';
 import Layout from './Layout.astro';
 import Trend from './Trend.astro';
@@ -14,7 +15,7 @@ const catalogPath = `${base}${lang === 'ru' ? 'ru/' : ''}catalog/`;
 const latest = entry.series.at(-1);
 const regionalId = regional.indicators.find(item => 'siat-' + item.id === entry.id)?.id;
 const regionPath = `${base}${lang === 'ru' ? 'ru/' : ''}regions/?indicator=${regionalId}`;
-const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang], t.compareYears, shared.download].join(' · ');
+const description = [entry.title[lang], displayUnit(entry, lang), entry.source.name[lang], t.compareYears, shared.download].join(' · ');
 ---
 <Layout lang={lang} title={entry.title[lang]} description={description} page={`catalog/${entry.id}`}>
   <section class="catalog" data-indicator data-lang={lang}>
@@ -22,7 +23,7 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
       <div>
         <a href={catalogPath} data-catalog-back>{t.title}</a>
         <h1>{entry.title[lang]}</h1>
-        <p>{entry.source.name[lang]} · {entry.unit[lang]}</p>
+        <p>{entry.source.name[lang]} · {displayUnit(entry, lang)}</p>
       </div>
       {regionalId && <a class="catalog-csv" data-region-link href={regionPath}><Icon name="region" size={18}/>{t.goRegion}</a>}
     </header>
@@ -30,7 +31,7 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
     <section class="year-comparison" aria-labelledby="comparison-heading" data-comparison hidden>
       <h2 id="comparison-heading">{t.compareYears}</h2>
       <div class="comparison-controls">
-        <label class="indicator-year">{t.year} <select data-history-year>
+        <label class="indicator-year">{entry.id === 'siat-quarterly-population' ? (lang === 'ru' ? 'Год квартала' : 'Chorak yili') : t.year} <select data-history-year>
           <option value="">{t.allYears}</option>
           {getYears([entry]).map(year => <option value={year}>{year}</option>)}
         </select></label>
@@ -53,14 +54,14 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
       <div class="catalog-figure">
         <div aria-live="polite" aria-atomic="true">
           <p class="catalog-latest" data-latest-label>{t.latest}</p>
-          <strong data-latest-value>{formatValue(latest.value, lang)}</strong><span data-unit>{entry.unit[lang]}</span>
-          <time data-latest-period datetime={latest.period}>{formatObservationPeriod(latest.period, lang, entry.frequency)}</time>
+          <strong data-latest-value>{amount(entry, latest.value, lang)}</strong><span data-unit>{displayUnit(entry, lang)}</span>
+          <time data-latest-period datetime={observationDate(entry, latest.period)}>{observationLabel(entry, latest.period, lang)}</time>
         </div>
         <div data-built-chart>
           <Trend indicator={entry} lang={lang} />
           <div class="chart-scale" aria-hidden="true">
-            <span>{formatObservationPeriod(entry.series[0].period, lang, entry.frequency)}</span>
-            <span>{formatObservationPeriod(latest.period, lang, entry.frequency)}</span>
+            <span>{observationLabel(entry, entry.series[0].period, lang)}</span>
+            <span>{observationLabel(entry, latest.period, lang)}</span>
           </div>
         </div>
         <div class="chart-reader" hidden>
@@ -68,18 +69,21 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
           <output for="observation"></output>
           <input type="range" id="observation" min="0" step="1" />
         </div>
-        {entry.notes?.[lang] && <p>{entry.notes[lang]}</p>}
+        {entry.id === 'siat-quarterly-population'
+          ? <p>{lang === 'ru' ? 'Оценка на первое число после конца квартала. Например, IV квартал 2025 года показывает население на 1 января 2026 года.' : 'Aholi soni chorak tugaganidan keyingi birinchi kun uchun hisoblangan. Masalan, 2025-yil IV choragi 2026-yil 1-yanvardagi aholi sonini koʻrsatadi.'}</p>
+          : entry.notes?.[lang] && <p>{entry.notes[lang]}</p>}
       </div>
       <div class="catalog-table-panel">
         <h2>{t.history}</h2>
         <div class="table-wrap catalog-history" tabindex="0" role="region" aria-label={t.history}>
           <table class="catalog-table">
-            <thead><tr><th scope="col">{shared.period}</th><th scope="col">{shared.value} · {entry.unit[lang]}</th></tr></thead>
+            <thead><tr><th scope="col">{shared.period}</th><th scope="col">{shared.value} · {displayUnit(entry, lang)}</th></tr></thead>
             <tbody>
-              {[...entry.series].reverse().map(point => <tr><th scope="row"><time datetime={point.period}>{formatObservationPeriod(point.period, lang, entry.frequency)}</time></th><td>{formatValue(point.value, lang)}</td></tr>)}
+              {[...entry.series].reverse().map(point => <tr><th scope="row"><time datetime={observationDate(entry, point.period)}>{observationLabel(entry, point.period, lang)}</time></th><td>{amount(entry, point.value, lang)}</td></tr>)}
             </tbody>
           </table>
         </div>
+        {sourceUnitNote(entry,lang) && <p class="region-attribution">{sourceUnitNote(entry,lang)}</p>}
         <p data-empty hidden>{t.missingYear}</p>
         <a class="source-links catalog-csv" data-csv href={`${base}data/catalog/${entry.id}.csv`} download><Icon name="download" size={18}/>{shared.download}</a>
       </div>
@@ -92,7 +96,8 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
 
 <script>
   import { applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
-  import { formatChange, formatObservationPeriod, formatPeriod, formatValue } from '../content.mjs';
+  import { formatChange, formatPeriod } from '../content.mjs';
+  import { amount, displayUnit, observationDate, observationLabel } from '../display.mjs';
   import { chartGeometry, updateTrend } from '../trend.mjs';
   import { compareYears } from '../year-comparison.mjs';
 
@@ -131,8 +136,8 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
     let shown = entry.series;
     function showPoint() {
       const point = shown[Number(slider.value)];
-      const label = formatObservationPeriod(point.period, lang, entry.frequency);
-      output.textContent = `${label} · ${formatValue(point.value, lang)} ${entry.unit[lang]}`;
+      const label = observationLabel(entry, point.period, lang);
+      output.textContent = `${label} · ${amount(entry, point.value, lang)} ${displayUnit(entry, lang)}`;
       slider.setAttribute('aria-valuetext', output.textContent);
       const dot = chart.querySelector('svg circle:last-child');
       if (dot) {
@@ -201,15 +206,15 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
       for (const key of ['baseline', 'current']) {
         const point = pair[key];
         const time = root.querySelector(`[data-${key}-period]`);
-        time.dateTime = point.period;
-        time.textContent = formatObservationPeriod(point.period, lang, entry.frequency);
-        root.querySelector(`[data-${key}-value]`).textContent = `${formatValue(point.value, lang)} ${entry.unit[lang]}`;
+        time.dateTime = observationDate(entry, point.period);
+        time.textContent = observationLabel(entry, point.period, lang);
+        root.querySelector(`[data-${key}-value]`).textContent = `${amount(entry, point.value, lang)} ${displayUnit(entry, lang)}`;
       }
 
       const delta = pair.current.value - pair.baseline.value;
       const percentUnit = entry.unit.ru.trim().startsWith('%');
-      const unit = percentUnit ? t.percentagePoints : entry.unit[lang];
-      root.querySelector('[data-difference]').textContent = `${formatChange(delta, lang)} ${unit}`;
+      const unit = percentUnit ? t.percentagePoints : displayUnit(entry, lang);
+      root.querySelector('[data-difference]').textContent = `${amount(entry, delta, lang, true)} ${unit}`;
       relativeCell.hidden = percentUnit || pair.baseline.value <= 0 || pair.current.value < 0;
       if (!relativeCell.hidden) {
         root.querySelector('[data-relative]').textContent = `${formatChange(delta / pair.baseline.value * 100, lang)} %`;
@@ -244,11 +249,11 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
         const label = document.createElement('th');
         label.scope = 'row';
         const time = document.createElement('time');
-        time.dateTime = period;
-        time.textContent = formatObservationPeriod(period, lang, entry.frequency);
+        time.dateTime = observationDate(entry, period);
+        time.textContent = observationLabel(entry, period, lang);
         label.append(time);
         const numeric = document.createElement('td');
-        numeric.textContent = formatValue(value, lang);
+        numeric.textContent = amount(entry, value, lang);
         row.append(label, numeric);
         return row;
       }));
@@ -256,9 +261,9 @@ const description = [entry.title[lang], entry.unit[lang], entry.source.name[lang
       if (!series.length) return;
       const latest = series.at(-1);
       latestLabel.textContent = year.value ? t.latestInYear : t.latest;
-      latestValue.textContent = formatValue(latest.value, lang);
-      latestPeriod.dateTime = latest.period;
-      latestPeriod.textContent = formatObservationPeriod(latest.period, lang, entry.frequency);
+      latestValue.textContent = amount(entry, latest.value, lang);
+      latestPeriod.dateTime = observationDate(entry, latest.period);
+      latestPeriod.textContent = observationLabel(entry, latest.period, lang);
       updateTrend(chart, { ...entry, series }, lang);
       resetReader(series);
       if (year.value || entry.series !== built.series) {

@@ -1,4 +1,5 @@
-import { copy, formatObservationPeriod, formatValue } from './content.mjs';
+import { copy } from './content.mjs';
+import { amount, displayUnit, observationLabel } from './display.mjs';
 
 export function chartGeometry(indicator, lang) {
   const series = indicator.series;
@@ -10,7 +11,7 @@ export function chartGeometry(indicator, lang) {
   const low = Math.min(...values);
   const high = Math.max(...values);
   const ticks = high === low ? [high] : [high, low];
-  const left = Math.max(...ticks.map(value => formatValue(value, lang).length)) * 7.1 + 10;
+  const left = Math.max(...ticks.map(value => amount(indicator, value, lang).length)) * 7.1 + 10;
   const right = w - 5;
   const top = 10;
   const bottom = h - 9;
@@ -37,7 +38,7 @@ export function chartGeometry(indicator, lang) {
     groups.at(-1).push(points[i]);
   }
   const [lastX, lastY] = points.at(-1);
-  const label = `${copy[lang].chartTitle}: ${indicator.title[lang]}. ${formatObservationPeriod(first.period, lang, indicator.frequency)} · ${formatValue(first.value, lang)} ${indicator.unit[lang]}; ${formatObservationPeriod(latest.period, lang, indicator.frequency)} · ${formatValue(latest.value, lang)} ${indicator.unit[lang]}.`;
+  const label = `${copy[lang].chartTitle}: ${indicator.title[lang]}. ${observationLabel(indicator, first.period, lang)} · ${amount(indicator, first.value, lang)} ${displayUnit(indicator, lang)}; ${observationLabel(indicator, latest.period, lang)} · ${amount(indicator, latest.value, lang)} ${displayUnit(indicator, lang)}.`;
   return { w, h, left, right, top, bottom, low, high, ticks, groups, lastX, lastY, label };
 }
 
@@ -55,7 +56,7 @@ export function updateTrend(container, entry, lang) {
 
   for (const [index, value] of ticks.entries()) {
     const y = high === low ? (top + bottom) / 2 : index === 0 ? top : bottom;
-    append('text', { x: 0, y, 'dominant-baseline': 'middle' }, formatValue(value, lang));
+    append('text', { x: 0, y, 'dominant-baseline': 'middle' }, amount(entry, value, lang));
     append('line', { x1: left, x2: right, y1: y, y2: y });
   }
   for (const group of groups) {
@@ -75,8 +76,8 @@ export function updateTrend(container, entry, lang) {
   svg.replaceChildren(...nodes);
   const [first, last] = container.querySelectorAll('.chart-scale span');
   if (first && last) {
-    first.textContent = formatObservationPeriod(entry.series[0].period, lang, entry.frequency);
-    last.textContent = formatObservationPeriod(entry.series.at(-1).period, lang, entry.frequency);
+    first.textContent = observationLabel(entry, entry.series[0].period, lang);
+    last.textContent = observationLabel(entry, entry.series.at(-1).period, lang);
     last.hidden = entry.series.length === 1;
   }
 }

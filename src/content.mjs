@@ -77,9 +77,9 @@ export const copy = {
   },
 };
 
-// Some browsers omit Uzbek ICU data and silently switch separators to English.
+// Keep grouped numbers identical after hydration even where Uzbek ICU uses US separators.
 export const numberLocale = {
-  uz: Intl.NumberFormat.supportedLocalesOf(['uz-Latn-UZ'])[0] || 'ru-RU',
+  uz: 'ru-RU',
   ru: 'ru-RU',
 };
 const formats = Object.fromEntries(Object.entries({ uz: 'uz-Latn-UZ', ru: 'ru-RU' }).map(([lang, locale]) => [lang, {

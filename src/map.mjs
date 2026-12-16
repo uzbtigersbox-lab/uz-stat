@@ -1,4 +1,4 @@
-import { formatValue } from './content.mjs';
+import { amount, displayUnit, observationLabel } from './display.mjs';
 
 export function regionMap(container) {
   const root = container.querySelector('[data-region-map]');
@@ -9,7 +9,7 @@ export function regionMap(container) {
   const link = root.querySelector('.map-link');
   const requested = new URLSearchParams(location.search).get('region');
   if ([...select.options].some(option => option.value === requested)) select.value = requested;
-  let values;
+  let values, currentMetric;
   function highlight(id) {
     select.value = id;
     if (link) {
@@ -20,7 +20,7 @@ export function regionMap(container) {
     for (const row of container.querySelectorAll('[data-record]')) {
       row.classList.toggle('selected',row.dataset.record === id);
     }
-    root.querySelector('[data-map-value]').textContent = formatValue(values[id], lang);
+    root.querySelector('[data-map-value]').textContent = amount(currentMetric, values[id], lang);
     for (const area of areas) area.setAttribute('aria-pressed', String(area.dataset.area === id));
   }
   for (const area of areas) {
@@ -38,12 +38,13 @@ export function regionMap(container) {
   }
   select.addEventListener('change', () => highlight(select.value));
   return (metric, point = metric.series.at(-1)) => {
+    currentMetric = metric;
     values = point.values;
     const min = Math.min(...Object.values(values));
     const max = Math.max(...Object.values(values));
-    key[0].textContent = formatValue(min, lang);
-    key[1].textContent = formatValue(max, lang);
-    root.querySelector('[data-map-unit]').textContent = metric.unit[lang] + ' · ' + point.period;
+    key[0].textContent = amount(metric, min, lang);
+    key[1].textContent = amount(metric, max, lang);
+    root.querySelector('[data-map-unit]').textContent = displayUnit(metric, lang) + ' · ' + observationLabel(metric, point.period, lang);
     for (const area of areas) {
       const v = values[area.dataset.area];
       area.style.setProperty('--level', Math.round(100 * (v - min) / (max - min || 1)) + '%');

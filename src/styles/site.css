@@ -313,3 +313,15 @@ table a { font-weight:600 }
 @media(prefers-reduced-motion:no-preference) {
   a,button,.kpi,[data-area] { transition:background-color .16s,color .16s,fill .16s,box-shadow .16s,border-color .16s }
 }
+
+/* Keep numeric groups together while allowing longer units and dates to wrap. */
+[data-value], [data-latest-value], [data-map-value], .card-value strong,
+.region-cell span:last-child, .catalog-history td { white-space:nowrap; font-variant-numeric:tabular-nums }
+.catalog-figure strong { font-size:clamp(1.75rem, 4vw, 2.8rem) }
+.map-key { flex-wrap:wrap; column-gap:.35rem }
+.map-key span:last-child { margin-left:auto }
+@media(max-width:26rem) {
+  .catalog-history :is(th,td) { padding:.65rem .35rem; font-size:.84rem }
+  .catalog-figure strong { font-size:clamp(1.32rem,6.55vw,1.75rem) }
+  .chart-scale { font-size:.77rem }
+}

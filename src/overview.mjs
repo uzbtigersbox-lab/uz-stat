@@ -1,11 +1,12 @@
-import { formatObservationPeriod, formatValue, formatChange, numberLocale } from './content.mjs';
-import { annualChange } from './year-comparison.mjs';
+import { formatValue, formatChange, numberLocale } from './content.mjs';
+import { amount, observationDate, observationLabel } from './display.mjs';
+import { annualChange, compareYears } from './year-comparison.mjs';
 
 export const features = [
-  { key: 'population', id: 'siat-quarterly-population', icon:'population', divisor:1000, ru:['Население','млн чел.'], uz:['Aholi soni','mln kishi'] },
-  { key: 'gdp', id: 'siat-quarterly-gdp-ytd', icon:'economy', divisor:1000, ru:['ВВП','трлн сумов'], uz:['Yalpi ichki mahsulot','trln soʻm'] },
-  { key: 'inflation', id: 'siat-inflation', icon:'prices', divisor:1, ru:['Инфляция','%'], uz:['Inflyatsiya','%'] },
-  { key: 'wage', id: 'siat-average-wage', icon:'wages', divisor:1000000, ru:['Средняя зарплата','млн сумов'], uz:['Oʻrtacha ish haqi','mln soʻm'] },
+  { key: 'population', id: 'siat-quarterly-population', icon:'population', ru:['Население','человек'], uz:['Aholi soni','kishi'] },
+  { key: 'gdp', id: 'siat-quarterly-gdp-ytd', icon:'economy', ru:['ВВП в текущих ценах','трлн сумов'], uz:['Yalpi ichki mahsulot','trln soʻm'] },
+  { key: 'inflation', id: 'siat-inflation', icon:'prices', ru:['Инфляция','%'], uz:['Inflyatsiya','%'] },
+  { key: 'wage', id: 'siat-average-wage', icon:'wages', ru:['Средняя зарплата','сумов'], uz:['Oʻrtacha ish haqi','soʻm'] },
 ];
 export const currencies = ['USD','EUR','RUB','CNY','GBP','TRY','AED'];
 
@@ -33,12 +34,22 @@ export function summary(entry, lang) {
   const feature = features.find(item => item.id === entry.id);
   const delta = annualChange(entry, lang);
   const year = point.period.slice(0,4);
-  const month = point.period.slice(5);
-  const period = entry.cumulative
-    ? lang === 'ru' ? ({'03':'Янв – мар','06':'Янв – июн','09':'Янв – сен','12':'Янв – дек'})[month] + ' ' + year
-      : year + ' ' + ({'03':'yan–mar','06':'yan–iyun','09':'yan–sen','12':'yan–dek'})[month]
-    : formatObservationPeriod(point.period, lang, entry.frequency);
-  return { value: formatValue(point.value / feature.divisor, lang), delta, period, path:sparkline(entry) };
+  const pair = compareYears(entry.series, year, String(Number(year)-1));
+  const period = observationLabel(entry, point.period, lang);
+  const format = (value, signed = false) => feature.key === 'gdp'
+    ? (signed ? formatChange : formatValue)(value / 1000, lang)
+    : amount(entry, value, lang, signed);
+  let context = '';
+  if (pair?.current === point) {
+    const previous = pair.baseline.value;
+    if (feature.key === 'inflation') {
+      context = (lang === 'ru' ? 'Было ' : 'Avval ') + formatValue(previous, lang) + ' %';
+    } else {
+      const unit = feature[lang][1];
+      context = format(point.value - previous, true) + ' ' + unit;
+    }
+  }
+  return { value: format(point.value), date: observationDate(entry, point.period), delta, period, context, path:sparkline(entry) };
 }
 
 export function rate(entry, lang) {
