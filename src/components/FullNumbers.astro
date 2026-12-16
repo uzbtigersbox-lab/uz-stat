@@ -1,0 +1,7 @@
+---
+const { lang } = Astro.props;
+const text = {ru:'Показать полные числа', uz:'Sonlarni toʻliq koʻrsatish', en:'Show full numbers'};
+---
+<label class="number-choice" hidden>
+  <input type="checkbox" data-full-numbers />{text[lang]}
+</label>

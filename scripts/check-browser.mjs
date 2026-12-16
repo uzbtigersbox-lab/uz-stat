@@ -54,6 +54,11 @@ try {
     await page.locator('.theme-toggle').click();
     assert.equal(await page.locator('.kpi').count(),4);
     assert.equal(await page.locator('[data-fx]').count(),5);
+    assert.equal(await page.locator('[data-breakdown]').count(),2);
+    for (const group of await page.locator('[data-breakdown]').all()) {
+      const shares = await group.locator('strong').allTextContents();
+      assert.equal(shares.reduce((sum,value) => sum + Math.round(parseFloat(value.replace(',','.')) * 100),0), 10000);
+    }
     await page.locator('[data-map-metric]').selectOption('average-wage');
     await page.locator('[data-area-select]').selectOption('navoi');
     const value = await page.locator('[data-map-value]').textContent();
@@ -107,8 +112,9 @@ try {
     await go('catalog/siat-trade-turnover/?year=2025&compare=2024');
     const trade = JSON.parse(await page.locator('[data-snapshot]').textContent());
     const dollars = year => Math.round(trade.series.find(point => point.period === year).value * 1e6);
+    assert.ok((await page.locator('[data-unit]').innerText()).includes(en ? 'billion' : locale ? 'млрд' : 'mlrd'));
+    await page.locator('[data-full-numbers]').check();
     assert.equal(await count('[data-latest-value]'), dollars('2025'));
-    assert.ok((await page.locator('[data-in-words]').innerText()).includes(en ? 'billion' : locale ? 'миллиард' : 'milliard'));
     assert.ok((await page.locator('[data-difference]').textContent()).replace(/[\s,]/g,'').includes(String(dollars('2025') - dollars('2024'))));
     await page.locator('.languages summary').click();
     await page.locator(en ? '.languages a[lang=ru]' : '.languages a[lang=en]').click();
@@ -116,6 +122,17 @@ try {
     assert.equal(await page.locator('[data-history-year]').inputValue(), '2025');
     assert.equal(await page.locator('[data-compare-year]').inputValue(), '2024');
     assert.equal(await count('[data-latest-value]'), dollars('2025'));
+    await page.locator('[data-full-numbers]').uncheck();
+    assert.ok(await count('[data-latest-value]') < 100000);
+    await go('catalog/?year=2025');
+    const tradeRow = '[data-entry=siat-trade-turnover] [data-value]';
+    await page.locator('[data-full-numbers]').check();
+    assert.equal(await count(tradeRow), dollars('2025'));
+    await go('regions/?indicator=trade-turnover&year=2025');
+    await page.locator('[data-full-numbers]').check();
+    assert.ok(await count('.region-cell span:last-child >> nth=0') > 1e8);
+    await go('catalog/calc-natural-increase/');
+    assert.equal(await page.locator('[data-related]').count(),2);
     await go('sports/');
     await page.locator('[data-filter=q]').fill('4x100');
     assert.equal(await page.locator('[data-athlete]:visible').count(), 4);

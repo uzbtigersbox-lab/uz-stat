@@ -1,4 +1,5 @@
 // Add English metadata at build time. Daily feeds replace only observations and retrieval dates.
+import { withCalculations } from './calculated.mjs';
 import catalogData from '../data/catalog.json' with { type: 'json' };
 import regionData from '../data/regions.json' with { type: 'json' };
 
@@ -133,7 +134,7 @@ function localize(entry, regional = false) {
   };
 }
 const territories = { karakalpakstan:'Republic of Karakalpakstan', 'tashkent-region':'Tashkent region', 'tashkent-city':'Tashkent city' };
-export const catalog = {...catalogData, entries:catalogData.entries.map(entry => localize(entry))};
+export const catalog = {...catalogData, entries:withCalculations(catalogData.entries.map(entry => localize(entry)))};
 export const regional = {
   ...regionData, indicators:regionData.indicators.map(entry => localize(entry, true)),
   regions:regionData.regions.map(({id,name}) => ({id, name:{...name, en:territories[id] ?? id[0].toUpperCase() + id.slice(1)}})),

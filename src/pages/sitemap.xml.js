@@ -1,4 +1,4 @@
-import catalog from '../../data/catalog.json';
+import { catalog } from '../snapshots.mjs';
 import { athletes } from '../sports-data.mjs';
 
 export function GET({ site }) {

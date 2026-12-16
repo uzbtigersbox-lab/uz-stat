@@ -2,8 +2,9 @@
 import { catalog as snapshot } from '../snapshots.mjs';
 import { catalogCopy, getYears, latestObservationsByYear, searchTerms } from '../catalog.mjs';
 import { copy } from '../content.mjs';
-import { amount, magnitude, displayUnit, observationDate, observationLabel } from '../display.mjs';
+import { amount, displayUnit, observationDate, observationLabel } from '../display.mjs';
 import Icon from './Icon.astro';
+import FullNumbers from './FullNumbers.astro';
 import Layout from './Layout.astro';
 
 const { lang } = Astro.props;
@@ -43,6 +44,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     </div>
     <div class="catalog-status">
       <p class="catalog-result" data-result aria-live="polite">{t.found(entries.length)}</p>
+      <FullNumbers lang={lang} />
       <button type="button" class="catalog-reset" data-reset hidden>{t.reset}</button>
     </div>
     <p class="status-note" data-unavailable role="status" hidden>{t.unavailable}</p>
@@ -56,7 +58,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
               <a href={`${catalogPath}${entry.id}/`}>{entry.title[lang]}</a>
               <small>{t.categories[entry.category]} · {entry.source.name[lang]}</small>
             </th>
-            <td><strong data-value>{amount(entry, point.value, lang)}</strong><small>{displayUnit(entry, lang)}</small><small data-in-words>{magnitude(entry, point.value, lang)}</small></td>
+            <td><strong data-value>{amount(entry, point.value, lang)}</strong><small>{displayUnit(entry, lang)}</small></td>
             <td><time data-period datetime={observationDate(entry, point.period)}>{observationLabel(entry, point.period, lang)}</time></td>
           </tr>;
         })}
@@ -70,7 +72,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
 
 <script>
   import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, normalizeSearch, selectionCsv, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
-  import { amount, magnitude, observationDate, observationLabel } from '../display.mjs';
+  import { amount, observationDate, observationLabel } from '../display.mjs';
 
   const root = document.querySelector('[data-catalog]');
   if (root instanceof HTMLElement) {
@@ -93,6 +95,13 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     }));
     let entries = JSON.parse(root.querySelector('[data-snapshot]').textContent);
     const params = new URLSearchParams(location.search);
+    const full = root.querySelector('[data-full-numbers]');
+    full.checked = params.get('full') === '1';
+    full.parentElement.hidden = false;
+    full.addEventListener('change', () => {
+      writeCatalogQuery({ full: full.checked ? '1' : '' });
+      render();
+    });
     let requestedYear = params.get('year') ?? '';
     search.value = params.get('q') ?? '';
     const topicParam = params.get('topic');
@@ -110,6 +119,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       const topic = category.value;
       const words = normalizeSearch(search.value).split(/\s+/);
       const context = new URLSearchParams();
+      if (full.checked) context.set('full', '1');
       if (search.value) context.set('q', search.value);
       if (topic) context.set('topic', topic);
       if (selectedYear) context.set('year', selectedYear);
@@ -125,11 +135,11 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
         if (row.element.hidden === visible) row.element.hidden = !visible;
         if (!visible) continue;
         selected.push({ entry, point });
-        if (row.point !== point) {
+        if (row.point !== point || row.full !== full.checked) {
           row.time.setAttribute('datetime', observationDate(entry, point.period));
           row.time.textContent = observationLabel(entry, point.period, lang);
-          row.value.textContent = amount(entry, point.value, lang);
-          row.element.querySelector('[data-in-words]').textContent = magnitude(entry, point.value, lang);
+          row.full = full.checked;
+          row.value.textContent = amount({ ...entry, fullNumbers:row.full }, point.value, lang);
           row.point = point;
         }
         if (row.suffix !== suffix) {

@@ -25,17 +25,39 @@ function fullValue(entry, value) {
   return factor ? Math.round(value * factor) : value;
 }
 
-export function amount(entry, value, lang, signed = false) {
-  return (signed ? formatChange : formatValue)(fullValue(entry, value), lang);
+// Keep counts like the population readable in full. Scale long values only for display.
+const prefixes = [
+  [1e15, {ru:'квадриллиона', uz:'kvadrillion', en:'quadrillion'}],
+  [1e12, {ru:'трлн', uz:'trln', en:'trillion'}],
+  [1e9, {ru:'млрд', uz:'mlrd', en:'billion'}],
+  [1e6, {ru:'млн', uz:'mln', en:'million'}],
+];
+const plurals = new Intl.PluralRules('ru');
+
+export function isLarge(entry, value) {
+  return Math.abs(fullValue(entry, value)) >= 1e8;
 }
 
-const groups = {
-  ru:['', 'тысяча тысячи тысяч', 'миллион миллиона миллионов', 'миллиард миллиарда миллиардов',
-    'триллион триллиона триллионов', 'квадриллион квадриллиона квадриллионов'],
-  en:['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion'],
-  uz:['', 'ming', 'million', 'milliard', 'trillion', 'kvadrillion'],
-};
-const plurals = new Intl.PluralRules('ru');
+export function numberParts(entry, value, lang, signed = false) {
+  const number = fullValue(entry, value);
+  const format = signed ? formatChange : formatValue;
+  if (entry.fullNumbers || !isLarge(entry, value)) return {number:format(number, lang), scale:''};
+  // Promote if rounding would otherwise produce e.g. 1,000 billion.
+  const [factor, labels] = prefixes.find(([limit]) => Math.abs(number) >= limit * 0.999995);
+  const scaled = number / factor;
+  let scale = labels[lang];
+  if (lang === 'ru' && factor === 1e15) {
+    const form = plurals.select(Math.round(Math.abs(scaled) * 100) / 100);
+    if (form === 'one') scale = 'квадриллион';
+    if (form === 'many') scale = 'квадриллионов';
+  }
+  return {number:format(scaled, lang), scale};
+}
+
+export function amount(entry, value, lang, signed = false) {
+  const {number, scale} = numberParts(entry, value, lang, signed);
+  return scale ? number + ' ' + scale : number;
+}
 
 export function percentagePoints(value, lang) {
   const number = Math.abs(Number(value.toFixed(2)));
@@ -46,34 +68,15 @@ export function percentagePoints(value, lang) {
   return form === 'one' ? 'процентный пункт' : form === 'few' ? 'процентных пункта' : 'процентных пунктов';
 }
 
-// Read long numbers in groups of three without rounding away smaller groups.
-export function magnitude(entry, value, lang) {
-  const number = fullValue(entry, value);
-  if (Math.abs(number) < 1e6 || !Number.isSafeInteger(number)) return '';
-  const parts = [];
-  let remaining = Math.abs(number);
-  for (let i = 0; remaining; i++, remaining = Math.floor(remaining / 1000)) {
-    const group = remaining % 1000;
-    if (!group) continue;
-    let label = groups[lang][i];
-    if (lang === 'ru' && i) {
-      const form = plurals.select(group);
-      label = label.split(' ')[form === 'one' ? 0 : form === 'few' ? 1 : 2];
-    }
-    parts.unshift(label ? group + ' ' + label : String(group));
-  }
-  return (number < 0 ? '−' : '') + parts.join(' ');
-}
-
 export function sourceUnitNote(entry, lang) {
   const scale = scales[entry.unit.ru];
   if (!scale) return '';
   const unit = entry.unit[lang];
   const factor = formatValue(scale[0], lang);
   return {
-    ru:`На сайте показаны полные числа. В источнике и CSV единица измерения — ${unit}. Чтобы получить число на сайте, умножьте значение из CSV на ${factor}.`,
-    uz:`Saytda sonlar toʻliq koʻrsatilgan. Manba va CSV faylida oʻlchov birligi — ${unit}. Toʻliq sonni olish uchun CSV qiymatini ${factor} ga koʻpaytiring.`,
-    en:`The site shows full numbers. The source and CSV use ${unit}. Multiply the CSV value by ${factor} to get the figure shown here.`,
+    ru:`В CSV сохранены единицы источника (${unit}). Одна такая единица равна ${factor} в полной записи.`,
+    uz:`CSV faylida manbadagi birliklar (${unit}) saqlanadi. Toʻliq sonni olish uchun qiymatni ${factor} ga koʻpaytiring.`,
+    en:`The CSV keeps the original units (${unit}). Multiply the CSV value by ${factor} for the full number.`,
   }[lang];
 }
 
@@ -83,7 +86,7 @@ const months = {
   uz: 'yanvar fevral mart aprel may iyun iyul avgust sentabr oktabr noyabr dekabr'.split(' '),
 };
 const monthNames = 'январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь'.split(' ');
-const population = new Set(['population', 'urban-population', 'rural-population', 'quarterly-population']);
+const population = new Set(['population', 'urban-population', 'rural-population', 'quarterly-population', 'calc-urban-share', 'calc-rural-share']);
 
 // SIAT records the population on the first day after each quarter under its closing month.
 export function observationDate(entry, period) {

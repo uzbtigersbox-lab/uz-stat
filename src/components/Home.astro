@@ -3,7 +3,7 @@ import { catalog as snapshot, regional } from '../snapshots.mjs';
 import { athletes } from '../sports-data.mjs';
 import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
-import { currencies, features, rate, summary } from '../overview.mjs';
+import { breakdowns, breakdownValues, currencies, features, rate, summary } from '../overview.mjs';
 import Layout from './Layout.astro';
 import RegionMap from './RegionMap.astro';
 import Icon from './Icon.astro';
@@ -29,7 +29,12 @@ const metrics = [
   ['life-expectancy','Life expectancy','Продолжительность жизни','Umr davomiyligi'],['unemployment','Unemployment','Безработица','Ishsizlik'],
   ['gdp-per-capita','GRP per person','ВРП на душу','Aholi jon boshiga YAHM'],
 ];
+const pairs = breakdowns.map(group => group.ids.map(id => {
+  const {retrieved_at, series, cumulative, frequency} = getEntry(id);
+  return {id, retrieved_at, cumulative, frequency, series:series.slice(-1)};
+}));
 const data = {
+  pairs,
   indicators, fx:fx.map(({id,retrieved_at,series}) => ({id,retrieved_at,series:series.slice(-2)})),
   regional:{regions:regional.regions, indicators:metrics.map(([id])=>regional.indicators.find(entry=>entry.id===id))},
 };
@@ -64,14 +69,13 @@ const data = {
       <div class="card-grid">
         {indicators.map((entry,i) => {
           const feature = features[i];
-          const { value, reading, date: observed, delta, period, context, path } = summary(entry, lang);
-          const [title, unit] = feature[lang];
+          const { value, unit, date: observed, delta, period, context, path } = summary(entry, lang);
+          const [title] = feature[lang];
           return (
             <a id={feature.key} class="kpi" href={home+'catalog/'+entry.id+'/'} title={entry.title[lang]}>
               <h3><span class="symbol"><Icon name={feature.icon} size={21}/></span>{title}</h3>
               <p class="period"><time datetime={observed}>{period}</time></p>
               <p class="card-value"><strong>{value}</strong> <span>{unit}</span></p>
-              <span class="card-reading">{reading}</span>
               <div class="kpi-meta">
                 <span class="delta" data-negative={delta.startsWith('-')} hidden={!delta} aria-label={delta+' '+t.yearChange}>{delta}</span>
                 <span data-context>{context}</span>
@@ -114,6 +118,22 @@ const data = {
         <p class="rate-info">{en ? 'Central Bank · rates and changes in UZS' : ru?'ЦБ · курс и изменение в сумах':'MB · kurs va oʻzgarish soʻmda'} · <span>{formatPeriod(rate(fx[0],lang).date,lang)}</span></p>
       </section>
     </div>
+    <div class="breakdowns">
+      {breakdowns.map((group,i) => {
+        const [title,first,second,more] = group[lang];
+        const chart = breakdownValues(pairs[i],lang);
+        return <section class="panel" data-breakdown>
+          <div class="panel-heading"><h2>{title}</h2><span data-span>{chart.period}</span></div>
+          <div class="share-bar" style={`--share:${chart.first}%`} aria-hidden="true"></div>
+          <div class="share-rows">
+            {[first,second].map((label,j) => <a href={home+'catalog/'+group.ids[j]+'/'}>
+              <span>{label}</span><strong>{chart.labels[j]}</strong>
+            </a>)}
+          </div>
+          <a class="share-more" href={home+'catalog/'+group.link+'/'}>{more} <span aria-hidden="true">→</span></a>
+        </section>;
+      })}
+    </div>
     <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\u003c')}></script>
   </div>
   <section class="home-topics" aria-labelledby="topics-title">
@@ -137,7 +157,7 @@ const data = {
   import { applyPublishedEntries, fetchPublishedCatalog, fetchStatisticsSnapshot } from '../catalog.mjs';
   import { applyRegionalSnapshot } from '../regions.mjs';
   import { regionMap } from '../map.mjs';
-  import { features, rate, summary } from '../overview.mjs';
+  import { breakdownValues, features, rate, summary } from '../overview.mjs';
   const section = document.querySelector('[data-highlights]');
   if (section instanceof HTMLElement) {
     const lang = section.dataset.highlights;
@@ -156,9 +176,9 @@ const data = {
       for (const [index, entry] of entries.entries()) {
         if (entry === built.indicators[index]) continue;
         const card = document.getElementById(features[index].key);
-        const { value, reading, date: observed, delta, period, context, path } = summary(entry,lang);
+        const { value, unit, date: observed, delta, period, context, path } = summary(entry,lang);
         card.querySelector('strong').textContent = value;
-        card.querySelector('.card-reading').textContent = reading;
+        card.querySelector('.card-value span').textContent = unit;
         const time = card.querySelector('time');
         time.dateTime = observed;
         time.textContent = period;
@@ -169,6 +189,13 @@ const data = {
         card.querySelector('.shade').setAttribute('d', path+' V68 H0 Z');
         card.querySelector('.curve').setAttribute('d', path);
       }
+      section.querySelectorAll('[data-breakdown]').forEach((panel,i) => {
+        const chart = breakdownValues(applyPublishedEntries(built.pairs[i],published),lang);
+        if (!chart) return;
+        panel.querySelector('[data-span]').textContent = chart.period;
+        panel.querySelector('.share-bar').style.setProperty('--share', chart.first + '%');
+        panel.querySelectorAll('strong').forEach((el,j) => el.textContent = chart.labels[j]);
+      });
       const quotes = applyPublishedEntries(built.fx, published);
       section.querySelectorAll('[data-fx]').forEach((row, i) => {
         const { value, delta, date, previous } = rate(quotes[i],lang);

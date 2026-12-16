@@ -143,20 +143,18 @@
   .quotes a { gap:.35rem }
 }
 
-.kpi { container-type:inline-size }
-.card-value span { white-space:nowrap }
-#gdp .card-value strong { font-size:min(8.6cqw,1.72rem) }
-.card-reading { display:block; margin:-.2rem 0 .7rem; font-size:.82rem; color:var(--secondary); line-height:1.4 }
-.card-reading:empty { display:none }
-.kpi-meta { margin-top:auto }
-.kpi .spark { margin-top:0 }
-@media(max-width:36rem) {
-  .card-grid { grid-template-columns:1fr }
-  .kpi { padding:1rem 1rem 0 }
-  .kpi h3 { flex-direction:row; align-items:center; min-height:0; font-size:1rem }
-  .kpi .period { min-height:0; margin-top:.5rem }
-  .kpi .card-value { padding:0; margin:.2rem 0 .6rem }
-  .kpi .card-value strong { display:inline-block; font-size:1.65rem; margin-bottom:0 }
-  .kpi .kpi-meta { flex-direction:row; align-items:center; gap:.35rem }
-  .kpi .spark { height:2.2rem }
-}
+.card-value span { display:inline-block }
+#gdp .card-value span { max-width:100% }
+
+.breakdowns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); margin-top:var(--gap) }
+.breakdowns .panel { --first:light-dark(#206bed,#70aaff); --second:light-dark(#05a48d,#3ccfb4); display:flex; flex-direction:column }
+.breakdowns .panel-heading { flex-wrap:wrap; gap:.3rem .8rem }
+.breakdowns [data-span] { font-size:.84rem; color:var(--muted) }
+.share-bar { margin:1.3rem 0 1rem; height:.84rem; border-radius:1rem; background:linear-gradient(to right,var(--first) var(--share),var(--surface) var(--share) calc(var(--share) + 3px),var(--second) calc(var(--share) + 3px)) }
+.share-rows { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin-bottom:1rem }
+.share-rows a { color:var(--secondary); font-size:.91rem; display:flex; flex-direction:column-reverse; justify-content:flex-end }
+.share-rows strong { color:var(--ink); font-size:1.36rem; font-variant-numeric:tabular-nums }
+.share-rows strong::before { content:''; display:inline-block; background:var(--first); width:.58rem; height:.58rem; border-radius:50%; margin-right:.55rem; vertical-align:.12em }
+.share-rows a+a strong::before { background:var(--second) }
+.share-more { font-size:.91rem; font-weight:560; margin-top:auto; padding-top:.85rem; border-top:1px solid var(--line) }
+@media(max-width:52rem) { .breakdowns { grid-template-columns:1fr } }

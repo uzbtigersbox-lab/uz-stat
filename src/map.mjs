@@ -1,4 +1,4 @@
-import { amount, magnitude, displayUnit, observationLabel } from './display.mjs';
+import { amount, displayUnit, observationLabel } from './display.mjs';
 
 export function regionMap(container) {
   const root = container.querySelector('[data-region-map]');
@@ -21,7 +21,6 @@ export function regionMap(container) {
       row.classList.toggle('selected',row.dataset.record === id);
     }
     root.querySelector('[data-map-value]').textContent = amount(currentMetric, values[id], lang);
-    root.querySelector('[data-map-reading]').textContent = magnitude(currentMetric, values[id], lang);
     for (const area of areas) area.setAttribute('aria-pressed', String(area.dataset.area === id));
   }
   function selectRegion(id) {

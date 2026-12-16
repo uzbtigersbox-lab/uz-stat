@@ -328,23 +328,28 @@ table a { font-weight:600 }
 .catalog-figure,.map-readout,.comparison-values div { container-type:inline-size }
 .catalog-figure strong { font-size:clamp(1.22rem,8.2cqw,2.8rem) }
 .catalog-figure [data-unit] { display:inline-block; margin:.2rem .4rem }
-.catalog-figure [data-in-words]:not(:empty) { color:var(--secondary); margin:.35rem 0 1.2rem; font-size:1rem; line-height:1.5 }
-[data-in-words]:empty,.catalog-history small:empty { display:none }
-.catalog-history td small,.chart-reader output small { display:block; font-size:.805rem; color:var(--muted); white-space:normal; font-weight:450; line-height:1.35 }
-.chart-reader output small { margin-top:.2rem }
-.catalog-list [data-in-words] { line-height:1.32 }
+
+.number-heading { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1rem; justify-content:space-between; margin-bottom:1rem }
+.number-heading h2 { margin:0 }
+.number-choice { display:inline-flex; align-items:center; gap:.56rem; cursor:pointer; font-size:.9rem; color:var(--secondary); font-weight:540; min-height:2.4rem }
+.number-choice input { appearance:none; width:2.2rem; height:1.25rem; border-radius:1rem; background:var(--muted); margin:0; padding:.18rem; cursor:pointer }
+.number-choice input::after { content:''; display:block; background:white; border-radius:50%; width:.89rem; height:.89rem }
+.number-choice input:checked { background:var(--blue) }
+.number-choice input:checked::after { transform:translateX(.95rem) }
+.region-panel>.number-choice { margin-top:.7rem }
 .map-readout strong { font-size:clamp(1.3rem,12cqw,1.82rem) }
 .comparison-values dd { font-size:clamp(.95rem,8cqw,1.12rem); font-variant-numeric:tabular-nums }
 @media(max-width:42rem) {
   .catalog-list tr { grid-template-columns:minmax(0,1fr) auto }
-  .catalog-list tr:has([data-in-words]:not(:empty)) td { grid-column:1/-1 }
-  .catalog-list tr:has([data-in-words]:not(:empty)) td:last-child { text-align:left; margin-top:.36rem }
+  .catalog-list tr:has([data-value]) td:last-child { min-width:0 }
+  .catalog:has([data-full-numbers]:checked) .catalog-list tr td { grid-column:1/-1 }
+  .catalog:has([data-full-numbers]:checked) .catalog-list tr td:last-child { text-align:left; margin-top:.36rem }
   .catalog-history td { font-size:.82rem }
-  .catalog-history td small { font-size:.74rem }
-}
-.map-readout [data-map-reading] { font-size:.82rem; margin:.22rem 0; color:var(--secondary) }
-.map-readout [data-map-reading]:empty { display:none }
-@media(max-width:42rem) {
-  .map-readout [data-map-reading] { flex-basis:100% }
   .catalog-figure .trend text { font-size:11.3px }
 }
+.related-data { margin-top:var(--gap) }
+.related-data h2 { font-size:1.22rem }
+.related-data ul { list-style:none; margin:.65rem 0 0; padding:0 }
+.related-data li { display:flex; flex-wrap:wrap; gap:.4rem 1rem; justify-content:space-between; padding:.55rem 0 }
+.related-data li+li { border-top:1px solid var(--line) }
+.related-data li a+a { color:var(--muted); font-size:.9rem }

@@ -2,9 +2,10 @@
 import { regional as snapshot } from '../snapshots.mjs';
 import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
-import { amount, magnitude, displayUnit, observationLabel, sourceUnitNote } from '../display.mjs';
+import { amount, displayUnit, observationLabel, sourceUnitNote } from '../display.mjs';
 import { compareRegions, regionCopy } from '../regions.mjs';
 import RegionMap from './RegionMap.astro';
+import FullNumbers from './FullNumbers.astro';
 import Layout from './Layout.astro';
 
 const { lang } = Astro.props;
@@ -51,6 +52,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
           </select>
         </label>
       </div>
+      <FullNumbers lang={lang} />
       <div class="region-summary">
         <div>
           <h2 id="region-metric" aria-live="polite"><span data-current="title">{metric.title[lang]}</span> · <span data-current="year">{observationLabel(metric, latest.period, lang)}</span></h2>
@@ -69,7 +71,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
         <thead><tr><th scope="col">{view.region}</th><th scope="col">{t.value} · <span data-current="unit">{displayUnit(metric, lang)}</span></th></tr></thead>
         <tbody>
           {rows.map(({ name, value, width }) => (
-            <tr><th scope="row">{name}</th><td><div class="region-cell"><span class="region-bar" style={`--bar-width:${width}%`} aria-hidden="true"></span><span>{amount(metric, value, lang)}</span></div>{metric.id === 'trade-turnover' && <small>{magnitude(metric, value, lang)}</small>}</td></tr>
+            <tr><th scope="row">{name}</th><td><div class="region-cell"><span class="region-bar" style={`--bar-width:${width}%`} aria-hidden="true"></span><span>{amount(metric, value, lang)}</span></div></td></tr>
           ))}
         </tbody>
       </table>
@@ -109,7 +111,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 <script>
   import { regionMap } from '../map.mjs';
   import { formatPeriod } from '../content.mjs';
-  import { amount, magnitude, displayUnit, observationLabel, percentagePoints, sourceUnitNote } from '../display.mjs';
+  import { amount, isLarge, displayUnit, observationLabel, percentagePoints, sourceUnitNote } from '../display.mjs';
   import { catalogCopy, fetchStatisticsSnapshot, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { applyRegionalSnapshot, compareRegions, regionalComparisonCsv, regionalCsvRows, regionCopy } from '../regions.mjs';
 
@@ -130,6 +132,12 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
     const fields = Object.fromEntries([...page.querySelectorAll('[data-current]')].map(element => [element.getAttribute('data-current'), element]));
     const active = () => indicators.find(metric => metric.id === indicator.value) ?? indicators[0];
     const query = new URLSearchParams(location.search);
+    const full = page.querySelector('[data-full-numbers]');
+    full.checked = query.get('full') === '1';
+    full.addEventListener('change', () => {
+      render();
+      updateAddress();
+    });
     let preferredYear = query.get('year');
     let preferredComparison = query.get('compare');
     let preferredOrder = query.get('order');
@@ -152,9 +160,10 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
     }
 
     function render() {
-      const metric = active();
+      const metric = { ...active(), fullNumbers:full.checked };
       const period = metric.series.find(row => row.period === year.value);
       const baseline = metric.series.find(row => row.period === compare.value);
+      full.parentElement.hidden = !metric.series.some(point => Object.values(point.values).some(value => isLarge(metric, value)));
       const rows = compareRegions(regions, period.values, language, order.value, baseline?.values);
       body.replaceChildren(...rows.map(({ id, name, value, width, baseline: previous, difference }) => {
         const row = document.createElement('tr');
@@ -173,11 +182,6 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
         number.textContent = amount(metric, value, language);
         content.append(bar, number);
         cell.append(content);
-        if (metric.id === 'trade-turnover') {
-          const words = document.createElement('small');
-          words.textContent = magnitude(metric, value, language);
-          cell.append(words);
-        }
         if (baseline) {
           const note = document.createElement('small');
           note.textContent = `${observationLabel(metric, baseline.period, language)} · ${amount(metric, previous, language)} ${displayUnit(metric, language)} · ${catalogCopy[language].difference} ${amount(metric, difference, language, true)} ${metric.unit.ru === '%' ? percentagePoints(difference, language) : displayUnit(metric, language)}`;
@@ -195,6 +199,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
       fields.unitsNote.hidden = !fields.unitsNote.textContent;
       fields.unit.textContent = displayUnit(metric, language);
       const destination = new URL(`${catalogDirectory}siat-${metric.id}/`, location.href);
+      if (full.checked) destination.searchParams.set('full','1');
       destination.searchParams.set('year', year.value);
       if (baseline) destination.searchParams.set('compare', baseline.period);
       fields.national.href = destination.href;
@@ -221,6 +226,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 
     function updateAddress() {
       writeCatalogQuery({
+        full: full.checked ? '1' : '',
         indicator: indicator.value === indicators[0].id ? '' : indicator.value,
         year: preferredYear === year.value ? year.value : '',
         compare: compare.value,
