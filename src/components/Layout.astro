@@ -7,12 +7,12 @@ import '../styles/site.css';
 const { lang, title, description, page = '' } = Astro.props;
 const t = copy[lang];
 const base = import.meta.env.BASE_URL;
-const home = { uz: base, ru: `${base}ru/` };
+const home = { uz: base, ru: `${base}ru/`, en: `${base}en/` };
 const suffix = page ? `${page}/` : '';
-const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
+const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${home.en}${suffix}` };
 ---
 <!doctype html>
-<html lang={lang === 'uz' ? 'uz-Latn' : 'ru'}>
+<html lang={lang === 'uz' ? 'uz-Latn' : lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,10 +27,11 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
       <>
         <meta property="og:url" content={new URL(route[lang], Astro.site)} />
         <meta property="og:site_name" content={projectName} />
-        <meta property="og:locale" content={lang === 'ru' ? 'ru_RU' : 'uz_UZ'} />
+        <meta property="og:locale" content={lang === 'en' ? 'en_GB' : lang === 'ru' ? 'ru_RU' : 'uz_UZ'} />
         <link rel="alternate" hreflang="x-default" href={new URL(route.uz, Astro.site)} />
         <link rel="canonical" href={new URL(route[lang], Astro.site)} />
         <link rel="alternate" hreflang="uz-Latn" href={new URL(route.uz, Astro.site)} />
+        <link rel="alternate" hreflang="en" href={new URL(route.en, Astro.site)} />
         <link rel="alternate" hreflang="ru" href={new URL(route.ru, Astro.site)} />
       </>
     )}
@@ -54,7 +55,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
         </a>
         <nav id="main-menu" class="section-links" aria-label={t.navigation}>
           <a href={home[lang]} aria-current={!page ? 'page' : undefined}>{t.home}</a>
-          <a href={home[lang] + 'catalog/'} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{lang === 'ru' ? 'Каталог' : 'Katalog'}</a>
+          <a href={home[lang] + 'catalog/'} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{lang === 'en' ? 'Catalogue' : lang === 'ru' ? 'Каталог' : 'Katalog'}</a>
           <a href={home[lang] + 'regions/'} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
           <a href={home[lang] + 'sports/'} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
           <a href={home[lang] + 'sources/'} aria-current={page === 'sources' ? 'page' : undefined}>{t.sources}</a>
@@ -65,6 +66,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
             <nav aria-label={t.language}>
               <a lang="uz-Latn" href={route.uz} hreflang="uz-Latn" aria-current={lang === 'uz' ? 'page' : undefined}>Oʻzbekcha</a>
               <a lang="ru" href={route.ru} hreflang="ru" aria-current={lang === 'ru' ? 'page' : undefined}>Русский</a>
+              <a lang="en" href={route.en} hreflang="en" aria-current={lang === 'en' ? 'page' : undefined}>English</a>
             </nav>
           </details>
           <button type="button" class="theme-toggle" aria-label={t.theme} aria-pressed="false" hidden>
@@ -83,6 +85,13 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}` };
     <script>
       const menu = document.querySelector<HTMLButtonElement>('.menu-toggle')!;
       const languages = document.querySelector<HTMLDetailsElement>('.languages')!;
+      languages.addEventListener('toggle', () => {
+        if (!languages.open) return;
+        for (const link of languages.querySelectorAll('a')) {
+          link.search = location.search;
+          link.hash = location.hash;
+        }
+      });
       const setMenu = (open: boolean) => {
         menu.setAttribute('aria-expanded', String(open));
         document.querySelector('.section-links')?.classList.toggle('is-open', open);

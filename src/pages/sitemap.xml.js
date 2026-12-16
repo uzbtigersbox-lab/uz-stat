@@ -5,7 +5,7 @@ export function GET({ site }) {
   const routes = ['', 'catalog/', 'regions/', 'sports/', 'sources/',
     ...catalog.entries.map(({ id }) => `catalog/${id}/`),
     ...athletes.map(({ id }) => `sports/${id}/`)];
-  const links = site ? ['', 'ru/'].flatMap(locale => routes.map(route => {
+  const links = site ? ['', 'ru/', 'en/'].flatMap(locale => routes.map(route => {
     const url = new URL(import.meta.env.BASE_URL + locale + route, site);
     return `<url><loc>${url.href.replaceAll('&', '&amp;')}</loc></url>`;
   })) : [];

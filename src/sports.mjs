@@ -1,6 +1,19 @@
 export const medalTypes = ['gold', 'silver', 'bronze'];
 
 export const sportCopy = {
+  en: {
+    nav:'Sports', title:'Medallists of Uzbekistan',
+    description:'Summer and Winter Olympic and Paralympic Games from 1994 to 2026. Select an athlete to see their results.',
+    search:'Athlete or event', game:'Games type', edition:'Games', sport:'Sport', medal:'Medal', all:'All', athlete:'Athlete',
+    athletes:count => `${count} athlete${count === 1 ? '' : 's'}`, champions:count => `${count} champion${count === 1 ? '' : 's'}`,
+    total:'Total medals', sort:'Sort by', orders:{gold:'Gold medals', total:'Total medals', name:'Name'},
+    teammates:'Teammates', archive:'Athlete profile', opponentProfile:'Opponent profile', allResults:'All medallists at these Games',
+    event:'Event and result', source:'Source', openSource:'Results', download:'Download all results as CSV',
+    noResults:'No results match these filters.', reset:'Clear filters', editions:'Medals by Games',
+    coverage:'Results include official medal reallocations for Uzbekistan. A team medal counts once for the country and once on each team member’s profile. The Tokyo 2020 Games took place in 2021.',
+    checked:'Sources checked', achievements:'Medals and results', games:{olympic:'Olympics', paralympic:'Paralympics'},
+    seasons:{summer:'Summer', winter:'Winter'}, medals:{gold:'Gold', silver:'Silver', bronze:'Bronze'},
+  },
   ru: {
     nav: 'Спорт',
     title: 'Медалисты Узбекистана',
@@ -90,6 +103,7 @@ const sports = {
 };
 
 export function sportName(name, lang) {
+  if (lang === 'en') return name[0].toUpperCase() + name.slice(1);
   return sports[sportKey(name)]?.[lang] ?? name;
 }
 
@@ -103,6 +117,7 @@ export function editionKey({ game, year, season }) {
 
 export function editionName(edition, lang) {
   const t = sportCopy[lang];
+  if (lang === 'en') return `${edition.city.en} ${edition.year} · ${t.seasons[edition.season]} ${t.games[edition.game]}`;
   return `${edition.city[lang]} ${edition.year} · ${t.games[edition.game]}, ${t.seasons[edition.season]}`;
 }
 

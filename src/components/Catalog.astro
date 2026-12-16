@@ -1,8 +1,8 @@
 ---
-import snapshot from '../../data/catalog.json';
+import { catalog as snapshot } from '../snapshots.mjs';
 import { catalogCopy, getYears, latestObservationsByYear, searchTerms } from '../catalog.mjs';
 import { copy } from '../content.mjs';
-import { amount, displayUnit, observationDate, observationLabel } from '../display.mjs';
+import { amount, magnitude, displayUnit, observationDate, observationLabel } from '../display.mjs';
 import Icon from './Icon.astro';
 import Layout from './Layout.astro';
 
@@ -10,10 +10,10 @@ const { lang } = Astro.props;
 const t = catalogCopy[lang];
 const shared = copy[lang];
 const base = import.meta.env.BASE_URL;
-const catalogPath = `${base}${lang === 'ru' ? 'ru/' : ''}catalog/`;
+const catalogPath = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
 const entries = [...snapshot.entries].sort((a, b) =>
   Object.keys(t.categories).indexOf(a.category) - Object.keys(t.categories).indexOf(b.category) ||
-  a.title[lang].localeCompare(b.title[lang], lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ'));
+  a.title[lang].localeCompare(b.title[lang], lang));
 const initial = entries.map(({ id, title, unit, category, source, frequency, cumulative, series, retrieved_at }) => ({
   id, category, frequency, cumulative, retrieved_at,
   title: { [lang]: title[lang] }, unit, source: { url: source.url },
@@ -56,13 +56,13 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
               <a href={`${catalogPath}${entry.id}/`}>{entry.title[lang]}</a>
               <small>{t.categories[entry.category]} · {entry.source.name[lang]}</small>
             </th>
-            <td><strong data-value>{amount(entry, point.value, lang)}</strong><small>{displayUnit(entry, lang)}</small></td>
+            <td><strong data-value>{amount(entry, point.value, lang)}</strong><small>{displayUnit(entry, lang)}</small><small data-in-words>{magnitude(entry, point.value, lang)}</small></td>
             <td><time data-period datetime={observationDate(entry, point.period)}>{observationLabel(entry, point.period, lang)}</time></td>
           </tr>;
         })}
       </tbody>
     </table>
-    <p class="region-attribution">{lang === 'ru' ? 'В CSV значения сохранены в единицах источника. Проверьте столбец unit.' : 'CSV faylida asl oʻlchov birliklari saqlangan. Ular unit ustunida berilgan.'}</p>
+    <p class="region-attribution">{lang === 'en' ? 'CSV files keep the original units. Check the unit column.' : lang === 'ru' ? 'В CSV значения сохранены в единицах источника. Проверьте столбец unit.' : 'CSV faylida asl oʻlchov birliklari saqlangan. Ular unit ustunida berilgan.'}</p>
     <p class="status-note" data-fallback hidden>{t.fallback}</p>
     <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(initial).replaceAll('<', '\\u003c')}></script>
   </section>
@@ -70,7 +70,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
 
 <script>
   import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, normalizeSearch, selectionCsv, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
-  import { amount, observationDate, observationLabel } from '../display.mjs';
+  import { amount, magnitude, observationDate, observationLabel } from '../display.mjs';
 
   const root = document.querySelector('[data-catalog]');
   if (root instanceof HTMLElement) {
@@ -129,6 +129,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
           row.time.setAttribute('datetime', observationDate(entry, point.period));
           row.time.textContent = observationLabel(entry, point.period, lang);
           row.value.textContent = amount(entry, point.value, lang);
+          row.element.querySelector('[data-in-words]').textContent = magnitude(entry, point.value, lang);
           row.point = point;
         }
         if (row.suffix !== suffix) {

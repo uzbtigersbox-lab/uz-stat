@@ -1,4 +1,17 @@
 export const catalogCopy = {
+  en: {
+    title:'Statistics catalogue',
+    description:'Official statistics for Uzbekistan. Each indicator shows its latest published figure unless you select a year.',
+    categories:{ population:'Population', economy:'Economy', prices:'Prices and exchange rates', labor:'Labour market', wages:'Wages by industry', trade:'Trade', social:'Social indicators' },
+    search:'Search the catalogue', download:'Download selection as CSV', unavailable:'No data for that year. Choose another year.',
+    fallback:'Could not load updates. Showing the last saved data.', periodLabel:'Observation period', dataCoverage:'Available data',
+    explore:'Selected point', goRegion:'Compare regions', reset:'Clear filters', category:'Topic', allCategories:'All topics',
+    indicator:'Indicator', year:'Year', latest:'Latest figures', latestFigure:'Latest value', allYears:'All years', found:count => `${count} indicator${count === 1 ? '' : 's'}`,
+    noResults:'No data match these filters.', latestInYear:'Latest figure in the selected year', missingYear:'No figures available for this year.',
+    history:'Historical data', compareYears:'Compare years', compareWith:'Compare with', noComparison:'No comparison',
+    comparisonPeriod:'Most recent period available in both years', noCommonPeriod:'The two years have no matching periods.',
+    difference:'Change', relativeChange:'Percentage change', percentagePoints:'percentage points', downloadComparison:'Download comparison as CSV',
+  },
   ru: {
     title: 'Каталог статистики',
     description: 'Показатели Узбекистана по данным официальных источников. По умолчанию показано последнее опубликованное наблюдение для каждого ряда.',
@@ -16,11 +29,11 @@ export const catalogCopy = {
     allCategories: 'Все темы',
     indicator: 'Показатель',
     year: 'Год',
-    latest: 'Последние наблюдения',
+    latest: 'Последние наблюдения', latestFigure: 'Последнее значение',
     allYears: 'Все годы',
     found: count => `Показателей: ${count}`,
     noResults: 'Для выбранных условий данных нет.',
-    latestInYear: 'Последнее наблюдение за выбранный год',
+    latestInYear: 'Последнее значение за выбранный год',
     missingYear: 'За выбранный год наблюдений нет.',
     history: 'История показателя',
     compareYears: 'Сравнить годы',
@@ -29,12 +42,12 @@ export const catalogCopy = {
     comparisonPeriod: 'Последний совпадающий период в выбранных годах',
     noCommonPeriod: 'В этих годах нет наблюдений за совпадающий период.',
     difference: 'Разница',
-    relativeChange: 'В процентах к базе',
+    relativeChange: 'Изменение в процентах',
     percentagePoints: 'п. п.',
     downloadComparison: 'Скачать сравнение в CSV',
   },
   uz: {
-    title: 'Statistika katalogi',
+    title: 'Statistika katalogi', latestFigure: 'Soʻnggi qiymat',
     description: 'Rasmiy manbalardagi Oʻzbekiston koʻrsatkichlari. Dastlab har bir qatorning eng soʻnggi eʼlon qilingan qiymati koʻrsatiladi.',
     categories: { population: 'Aholi', economy: 'Iqtisodiyot', prices: 'Narxlar va kurslar', labor: 'Mehnat bozori', wages: 'Tarmoqlar boʻyicha ish haqi', trade: 'Savdo', social: 'Ijtimoiy soha' },
     search: 'Katalogdan qidirish',
@@ -182,11 +195,13 @@ export function normalizeSearch(text) {
 }
 
 export function searchTerms({ id, category, title, unit, source }) {
-  return normalizeSearch([id, title.ru, title.uz, unit.ru, unit.uz, source.name.ru, source.name.uz,
+  return normalizeSearch([id, title.ru, title.uz, title.en, unit.ru, unit.uz, unit.en, source.name.ru, source.name.uz, source.name.en,
+    catalogCopy.en.categories[category],
     catalogCopy.uz.categories[category], catalogCopy.ru.categories[category], aliases[id],
-    source.id === 'cbu' ? 'курс валют валюта обмен valyuta kursi' : '',
-    id.endsWith('-population') ? 'жители жителей численность населения человек aholi soni kishi' : '',
-    id.endsWith('-inflation') ? 'инфляция ИПЦ inflyatsiya CPI' : '',
+    source.id === 'cbu' ? 'курс валют валюта обмен valyuta kursi currency exchange rate currencies' : '',
+    (id.includes('-wage')) ? 'salary salaries wages pay' : '',
+    id.endsWith('-population') ? 'жители жителей численность населения человек aholi soni kishi residents inhabitants' : '',
+    id.endsWith('-inflation') ? 'инфляция ИПЦ inflyatsiya CPI inflation' : '',
   ].join(' '));
 }
 

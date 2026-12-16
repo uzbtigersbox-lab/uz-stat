@@ -1,7 +1,7 @@
 ---
 import paths from '../region-paths.json';
 import { copy } from '../content.mjs';
-import { amount, displayUnit, observationLabel } from '../display.mjs';
+import { amount, magnitude, displayUnit, observationLabel } from '../display.mjs';
 import { regionCopy } from '../regions.mjs';
 const { lang, regions, metric, home } = Astro.props;
 const view = regionCopy[lang];
@@ -29,6 +29,7 @@ const initial = ids.find(id => latest.values[id] === max);
     </select>
     <div aria-live="polite">
       <strong data-map-value>{amount(metric, max, lang)}</strong>
+      <span data-map-reading>{magnitude(metric, max, lang)}</span>
       <span data-map-unit>{displayUnit(metric, lang)} · {observationLabel(metric, latest.period, lang)}</span>
     </div>
     <div class="map-key" aria-hidden="true"><span>{amount(metric, min,lang)}</span><span>{amount(metric, max,lang)}</span></div>

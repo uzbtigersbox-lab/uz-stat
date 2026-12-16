@@ -1,8 +1,8 @@
 ---
-import snapshot from '../../data/regions.json';
+import { regional as snapshot } from '../snapshots.mjs';
 import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
-import { amount, displayUnit, observationLabel, sourceUnitNote } from '../display.mjs';
+import { amount, magnitude, displayUnit, observationLabel, sourceUnitNote } from '../display.mjs';
 import { compareRegions, regionCopy } from '../regions.mjs';
 import RegionMap from './RegionMap.astro';
 import Layout from './Layout.astro';
@@ -17,7 +17,7 @@ const latest = metric.series.at(-1);
 const rows = compareRegions(regions, latest.values, lang);
 const base = import.meta.env.BASE_URL;
 const csvDirectory = `${base}data/regions/`;
-const catalogDirectory = `${base}${lang === 'ru' ? 'ru/' : ''}catalog/`;
+const catalogDirectory = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
 const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 ---
 <Layout lang={lang} title={view.title} description={view.description} page="regions">
@@ -69,7 +69,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
         <thead><tr><th scope="col">{view.region}</th><th scope="col">{t.value} · <span data-current="unit">{displayUnit(metric, lang)}</span></th></tr></thead>
         <tbody>
           {rows.map(({ name, value, width }) => (
-            <tr><th scope="row">{name}</th><td><div class="region-cell"><span class="region-bar" style={`--bar-width:${width}%`} aria-hidden="true"></span><span>{amount(metric, value, lang)}</span></div></td></tr>
+            <tr><th scope="row">{name}</th><td><div class="region-cell"><span class="region-bar" style={`--bar-width:${width}%`} aria-hidden="true"></span><span>{amount(metric, value, lang)}</span></div>{metric.id === 'trade-turnover' && <small>{magnitude(metric, value, lang)}</small>}</td></tr>
           ))}
         </tbody>
       </table>
@@ -109,9 +109,9 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 <script>
   import { regionMap } from '../map.mjs';
   import { formatPeriod } from '../content.mjs';
-  import { amount, displayUnit, observationLabel, sourceUnitNote } from '../display.mjs';
+  import { amount, magnitude, displayUnit, observationLabel, percentagePoints, sourceUnitNote } from '../display.mjs';
   import { catalogCopy, fetchStatisticsSnapshot, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
-  import { applyRegionalSnapshot, compareRegions, differenceUnit, regionalComparisonCsv, regionalCsvRows, regionCopy } from '../regions.mjs';
+  import { applyRegionalSnapshot, compareRegions, regionalComparisonCsv, regionalCsvRows, regionCopy } from '../regions.mjs';
 
   const page = document.querySelector('.regions');
   const data = page?.querySelector('#region-data');
@@ -173,9 +173,14 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
         number.textContent = amount(metric, value, language);
         content.append(bar, number);
         cell.append(content);
+        if (metric.id === 'trade-turnover') {
+          const words = document.createElement('small');
+          words.textContent = magnitude(metric, value, language);
+          cell.append(words);
+        }
         if (baseline) {
           const note = document.createElement('small');
-          note.textContent = `${observationLabel(metric, baseline.period, language)} · ${amount(metric, previous, language)} ${displayUnit(metric, language)} · ${catalogCopy[language].difference} ${amount(metric, difference, language, true)} ${metric.unit.ru === '%' ? differenceUnit(metric, language) : displayUnit(metric, language)}`;
+          note.textContent = `${observationLabel(metric, baseline.period, language)} · ${amount(metric, previous, language)} ${displayUnit(metric, language)} · ${catalogCopy[language].difference} ${amount(metric, difference, language, true)} ${metric.unit.ru === '%' ? percentagePoints(difference, language) : displayUnit(metric, language)}`;
           cell.append(note);
         }
         row.append(heading, cell);

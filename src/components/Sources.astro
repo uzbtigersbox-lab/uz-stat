@@ -2,23 +2,27 @@
 import Layout from './Layout.astro';
 import { copy, formatPeriod } from '../content.mjs';
 import { checkedAt } from '../sports-data.mjs';
-import snapshot from '../../data/catalog.json';
-import regional from '../../data/regions.json';
+import { catalog as snapshot, regional } from '../snapshots.mjs';
 
 const { lang } = Astro.props;
 const t = copy[lang];
 const ru = lang === 'ru';
+const en = lang === 'en';
 const base = import.meta.env.BASE_URL;
-const path = base + (ru ? 'ru/' : '');
+const path = base + (lang === 'uz' ? '' : lang + '/');
 const sources = [
-  ['siat', 'https://siat.stat.uz/', ru ? 'Национальный комитет по статистике' : 'Milliy statistika qoʻmitasi',
-    ru ? 'Население, зарплаты, цены, экономика, торговля и социальная сфера. У регионов показаны только годы, для которых есть значения по всем 14 территориям.' : 'Aholi, ish haqi, narxlar, iqtisodiyot, savdo va ijtimoiy soha. Hududlar uchun faqat barcha 14 hudud boʻyicha qiymatlar mavjud boʻlgan yillar berilgan.'],
-  ['cbu', 'https://cbu.uz/uz/arkhiv-kursov-valyut/', ru ? 'Центральный банк Узбекистана' : 'Oʻzbekiston Markaziy banki',
-    ru ? 'Курсы в сумах за единицу валюты. С 2017 года включены курсы, действовавшие на 15-е число каждого месяца, и котировки, сохранённые при ежедневных обновлениях. В таблицах указана дата вступления курса в силу.' : 'Valyuta birligi uchun soʻmdagi kurs. 2017-yildan boshlab har oyning 15-kunida amalda boʻlgan kurslar va kunlik yangilashlarda saqlangan qiymatlar keltirilgan. Sana kurs kuchga kirgan kunni bildiradi.'],
-  ['wdi', 'https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators', ru ? 'Всемирный банк' : 'Jahon banki',
-    ru ? 'Международные показатели развития (WDI). Годовые оценки могут пересматриваться. Прогнозы исключены, пропуски не заполнены.' : 'Jahon rivojlanish koʻrsatkichlari (WDI). Yillik baholar qayta koʻrib chiqilishi mumkin. Prognozlar chiqarib tashlangan, yetishmagan qiymatlar toʻldirilmagan.'],
+  ['siat', 'https://siat.stat.uz/', en ? 'National Statistics Committee' : ru ? 'Национальный комитет по статистике' : 'Milliy statistika qoʻmitasi',
+    en ? 'Population, wages, prices, the economy, trade and social indicators. Regional tables include only years with data for all 14 areas.' : ru ? 'Население, зарплаты, цены, экономика, торговля и социальная сфера. У регионов показаны только годы, для которых есть значения по всем 14 территориям.' : 'Aholi, ish haqi, narxlar, iqtisodiyot, savdo va ijtimoiy soha. Hududlar uchun faqat barcha 14 hudud boʻyicha qiymatlar mavjud boʻlgan yillar berilgan.'],
+  ['cbu', 'https://cbu.uz/uz/arkhiv-kursov-valyut/', en ? 'Central Bank of Uzbekistan' : ru ? 'Центральный банк Узбекистана' : 'Oʻzbekiston Markaziy banki',
+    en ? 'Rates in Uzbek soums per unit of foreign currency. Since 2017 the archive includes rates in effect on the 15th of each month, plus quotes collected during daily updates. Dates show when rates took effect.' : ru ? 'Курсы в сумах за единицу валюты. С 2017 года включены курсы, действовавшие на 15-е число каждого месяца, и котировки, сохранённые при ежедневных обновлениях. В таблицах указана дата вступления курса в силу.' : 'Valyuta birligi uchun soʻmdagi kurs. 2017-yildan boshlab har oyning 15-kunida amalda boʻlgan kurslar va kunlik yangilashlarda saqlangan qiymatlar keltirilgan. Sana kurs kuchga kirgan kunni bildiradi.'],
+  ['wdi', 'https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators', en ? 'World Bank' : ru ? 'Всемирный банк' : 'Jahon banki',
+    en ? 'World Development Indicators (WDI). Annual estimates may be revised. We exclude forecasts and leave missing values blank.' : ru ? 'Международные показатели развития (WDI). Годовые оценки могут пересматриваться. Прогнозы исключены, пропуски не заполнены.' : 'Jahon rivojlanish koʻrsatkichlari (WDI). Yillik baholar qayta koʻrib chiqilishi mumkin. Prognozlar chiqarib tashlangan, yetishmagan qiymatlar toʻldirilmagan.'],
 ];
-const info = ru ? [
+const info = en ? [
+  ['Updates', 'We check for new figures daily at 06:29 Tashkent time. Each publisher sets its own release schedule. If an update fails validation, the last verified data stay available. The retrieval date shows when we fetched a figure. The observation period shows when it applies.'],
+  ['Comparing years', 'The catalogue shows the latest figure for the selected year. Comparisons use the most recent matching period in both years. Year-to-date totals always cover the same months. Gaps in a chart mean data are missing.'],
+  ['Units', 'Change is the selected value minus the comparison value. A rise from 5% to 7% is 2 percentage points. For price and GDP growth indices we subtract 100. CSV files retain the original units and precision. The site displays up to two decimal places.'],
+] : ru ? [
   ['Сроки обновления', 'Загрузка из статистических источников запланирована ежедневно на 06:29 по Ташкенту. Время публикации зависит от источника. Если обновление не прошло проверку, на сайте остаётся последнее проверенное значение. Дата выгрузки показывает, когда получены данные. Период наблюдения показывает, к какому времени относится значение.'],
   ['Сравнение лет', 'В каталоге показано последнее наблюдение выбранного года. Для сравнения берём последний совпадающий период в двух годах. Суммы с начала года сравниваем за одинаковое число месяцев. Промежутки без данных на графике оставляем пустыми.'],
   ['Единицы измерения', 'Разница равна значению выбранного года за вычетом значения базового года. Изменение с 5% до 7% составляет 2 процентных пункта. Для ценовых индексов и темпов роста ВВП из исходного индекса вычитаем 100. В CSV сохраняется точность ряда, на экране числа округлены до двух знаков.'],
@@ -42,20 +46,20 @@ const info = ru ? [
       <article>
         <h3><a href={`${path}sports/`}>{t.archive}</a></h3>
         <p><a href="https://www.olympedia.org/countries/UZB">Olympedia</a> · <a href="https://www.paralympic.org/results">IPC</a></p>
-        <p>{ru ? 'Учитываем награды за Узбекистан на взрослых Олимпийских и Паралимпийских играх с 1994 года. Командная медаль учитывается один раз для страны и у каждого участника в профиле. В CSV такие строки объединяет поле team.' : '1994-yildan beri Oʻzbekiston nomidan kattalar Olimpiya va Paralimpiya oʻyinlarida olingan medallar hisoblanadi. Jamoaviy medal mamlakat uchun bir marta va har bir ishtirokchi profilida hisoblanadi. CSV faylida bu qatorlar team maydoni bilan bogʻlangan.'}</p>
-        <small>{ru ? 'Архив проверен вручную' : 'Arxiv qoʻlda tekshirildi'} · {formatPeriod(checkedAt, lang)}</small>
+        <p>{en ? 'We count medals won for Uzbekistan at the senior Olympic and Paralympic Games since 1994. A team medal counts once nationally and once on each athlete’s profile. The team field links these records in the CSV.' : ru ? 'Учитываем награды за Узбекистан на взрослых Олимпийских и Паралимпийских играх с 1994 года. Командная медаль учитывается один раз для страны и у каждого участника в профиле. В CSV такие строки объединяет поле team.' : '1994-yildan beri Oʻzbekiston nomidan kattalar Olimpiya va Paralimpiya oʻyinlarida olingan medallar hisoblanadi. Jamoaviy medal mamlakat uchun bir marta va har bir ishtirokchi profilida hisoblanadi. CSV faylida bu qatorlar team maydoni bilan bogʻlangan.'}</p>
+        <small>{en ? 'Archive reviewed manually' : ru ? 'Архив проверен вручную' : 'Arxiv qoʻlda tekshirildi'} · {formatPeriod(checkedAt, lang)}</small>
       </article>
     </section>
     <section>
-      <h2>{ru ? 'Как читать данные' : 'Maʼlumotlarni tushunish'}</h2>
+      <h2>{en ? 'Reading the data' : ru ? 'Как читать данные' : 'Maʼlumotlarni tushunish'}</h2>
       {info.map(([title, text]) => <article><h3>{title}</h3><p>{text}</p></article>)}
       <article>
-        <h3>{ru ? 'Карта регионов' : 'Hududlar xaritasi'}</h3>
-        <p>{ru ? 'Границы упрощены по данным' : 'Chegaralar manbasi'} <a href="https://www.naturalearthdata.com/">Natural Earth</a> (1:10m). {ru ? 'Оттенок показывает положение между минимумом и максимумом за выбранный год. Ташкент обозначен кругом.' : 'Rang tanlangan yildagi eng past va eng yuqori qiymatlar oraligʻini bildiradi. Toshkent shahri doira bilan belgilangan.'}</p>
+        <h3>{en ? 'Regional map' : ru ? 'Карта регионов' : 'Hududlar xaritasi'}</h3>
+        <p>{en ? 'Boundaries simplified from' : ru ? 'Границы упрощены по данным' : 'Chegaralar manbasi'} <a href="https://www.naturalearthdata.com/">Natural Earth</a> (1:10m). {en ? 'Shading shows where each value falls between the lowest and highest values that year. A circle marks Tashkent city.' : ru ? 'Оттенок показывает положение между минимумом и максимумом за выбранный год. Ташкент обозначен кругом.' : 'Rang tanlangan yildagi eng past va eng yuqori qiymatlar oraligʻini bildiradi. Toshkent shahri doira bilan belgilangan.'}</p>
       </article>
       <article>
         <h3>{t.openData}</h3>
-        <p>{ru ? 'Указывайте первоисточник, период и выполненные расчёты. Для SIAT и большинства рядов Всемирного банка применяется лицензия' : 'Asl manba, davr va hisob-kitoblarni koʻrsating. SIAT va Jahon bankining aksariyat qatorlari uchun litsenziya'} <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. {ru ? 'Проверяйте условия использования каждой таблицы у её издателя.' : 'Har bir jadvaldan foydalanish shartlarini manbadan tekshiring.'}</p>
+        <p>{en ? 'Credit the original source and reporting period and explain any calculations. SIAT and most World Bank series use' : ru ? 'Указывайте первоисточник, период и выполненные расчёты. Для SIAT и большинства рядов Всемирного банка применяется лицензия' : 'Asl manba, davr va hisob-kitoblarni koʻrsating. SIAT va Jahon bankining aksariyat qatorlari uchun litsenziya'} <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. {en ? 'Check the publisher’s terms for each dataset.' : ru ? 'Проверяйте условия использования каждой таблицы у её издателя.' : 'Har bir jadvaldan foydalanish shartlarini manbadan tekshiring.'}</p>
         <a class="catalog-csv" href={`${path}catalog/`}>{t.catalog}</a>
       </article>
     </section>

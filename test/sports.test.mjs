@@ -36,9 +36,9 @@ test('distinct namesakes and medal reallocations are preserved', () => {
   assert.equal(results.find(row => row.id === 'oly-121234' && row.year === 2012).medal, 'bronze');
 });
 
-test('all events have both translations and preserve classes and weight limits', () => {
+test('all events have three translations and preserve classes and weight limits', () => {
   for (const row of results) {
-    for (const lang of ['ru', 'uz']) {
+    for (const lang of ['ru', 'uz', 'en']) {
       assert.ok(eventName(row.event, lang));
       assert.ok(resultDetail(row, lang));
     }

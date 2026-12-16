@@ -1,6 +1,21 @@
 export const projectName = 'OʻzStatistika';
 
 export const copy = {
+  en: {
+    title:'Uzbekistan in numbers',
+    description:'Compare population, economic and social statistics across years and regions of Uzbekistan.',
+    searchHint:'Try inflation or USD exchange rate', searchButton:'Search', topics:'Statistics by topic',
+    overview:'Sections', archive:'Athletes and medals', yearChange:'compared with the same period last year',
+    details:'History and comparisons', sourcesPage:'Sources and methods', home:'Home', indicators:'Indicators',
+    catalog:'Statistics catalogue', navigation:'Main navigation', regions:'Regions', compareRegions:'Compare regions',
+    sources:'Sources', openData:'Open data', browse:'Browse indicators', highlights:'Key indicators',
+    highlightsNote:'Latest figures and changes over time.', viewData:'Data table', indicatorDetails:'About this indicator',
+    period:'Period', value:'Value', retrieved:'Retrieved', source:'Source', download:'Download CSV',
+    sourceIntro:'We check the National Statistics Committee, Central Bank and World Bank daily. We update sports results separately using Olympedia and IPC archives.',
+    disclaimer:'An independent project. Each indicator includes its source and observation period.',
+    skip:'Skip to content', language:'Language', theme:'Switch colour theme', chartTitle:'Change over time',
+    themeNames:{ population:'Population', gdp:'Economy', inflation:'Prices' },
+  },
   uz: {
     title: 'Oʻzbekiston raqamlarda',
     description: 'Aholi, iqtisodiyot va ijtimoiy soha koʻrsatkichlarini yillar va hududlar boʻyicha taqqoslang.',
@@ -79,14 +94,15 @@ export const copy = {
 
 // Keep grouped numbers identical after hydration even where Uzbek ICU uses US separators.
 export const numberLocale = {
+  en: 'en-GB',
   uz: 'ru-RU',
   ru: 'ru-RU',
 };
-const formats = Object.fromEntries(Object.entries({ uz: 'uz-Latn-UZ', ru: 'ru-RU' }).map(([lang, locale]) => [lang, {
+const formats = Object.fromEntries(Object.entries({ en:'en-GB', uz: 'uz-Latn-UZ', ru: 'ru-RU' }).map(([lang, locale]) => [lang, {
   value: new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2 }),
   change: new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
   month: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }),
-  day: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }),
+  day: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: lang === 'en' ? 'short' : '2-digit', day: lang === 'en' ? 'numeric' : '2-digit' }),
 }]));
 
 export function formatValue(value, lang) {
@@ -113,6 +129,7 @@ export function formatPeriod(period, lang) {
 export function formatObservationPeriod(period, lang, frequency) {
   if (frequency !== 'quarterly') return formatPeriod(period, lang);
   const year = period.slice(0, 4);
+  if (lang === 'en') return `Q${Math.ceil(Number(period.slice(5, 7)) / 3)} ${year}`;
   const quarter = ['I', 'II', 'III', 'IV'][Math.ceil(Number(period.slice(5, 7)) / 3) - 1];
   return lang === 'ru' ? `${quarter} квартал ${year}` : `${year}-yil ${quarter} chorak`;
 }

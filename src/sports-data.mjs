@@ -89,7 +89,14 @@ export function teammates(row) {
   return (teams.get(row.team) ?? []).filter(member => member.id !== row.id);
 }
 
-export const editions = [...editionMap.values()].sort((a, b) => b.year - a.year);
+const hostCities = {
+  1994:'Lillehammer', 1996:'Atlanta', 1998:'Nagano', 2000:'Sydney', 2002:'Salt Lake City', 2004:'Athens',
+  2006:'Turin', 2008:'Beijing', 2010:'Vancouver', 2012:'London', 2014:'Sochi', 2016:'Rio de Janeiro',
+  2018:'PyeongChang', 2020:'Tokyo', 2022:'Beijing', 2024:'Paris', 2026:'Milan and Cortina d’Ampezzo',
+};
+export const editions = [...editionMap.values()].map(row => ({
+  ...row, city:{ ...row.city, en:hostCities[row.year] },
+})).sort((a, b) => b.year - a.year);
 export const athletes = [...athleteMap.values()].map(athlete => ({
   ...athlete, results: athlete.results.sort((a, b) => b.year - a.year || medalTypes.indexOf(a.medal) - medalTypes.indexOf(b.medal)),
 }));

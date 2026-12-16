@@ -1,6 +1,5 @@
 ---
-import snapshot from '../../data/catalog.json';
-import regional from '../../data/regions.json';
+import { catalog as snapshot, regional } from '../snapshots.mjs';
 import { athletes } from '../sports-data.mjs';
 import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
@@ -12,9 +11,10 @@ import '../styles/home.css';
 
 const { lang } = Astro.props;
 const ru = lang === 'ru';
+const en = lang === 'en';
 const t = copy[lang];
 const base = import.meta.env.BASE_URL;
-const home = base + (ru ? 'ru/' : '');
+const home = base + (lang === 'uz' ? '' : lang + '/');
 const getEntry = id => snapshot.entries.find(item => item.id === id);
 const indicators = features.map(item => getEntry(item.id));
 const retrieved = indicators.map(item => item.retrieved_at).sort()[0];
@@ -23,11 +23,11 @@ const topics = Object.entries(catalogCopy[lang].categories).map(([id, label]) =>
 })).filter(topic => topic.count);
 const flags = { USD:'us', EUR:'eu', RUB:'ru', CNY:'cn', GBP:'gb', TRY:'tr', AED:'ae' };
 const fx = currencies.map(code => getEntry('cbu-' + code.toLowerCase()));
-const quick = ru ? ['Население','ВВП','Инфляция','Зарплата'] : ['Aholi','YaIM','Inflyatsiya','Ish haqi'];
+const quick = en ? ['Population','GDP','Inflation','Wages'] : ru ? ['Население','ВВП','Инфляция','Зарплата'] : ['Aholi','YaIM','Inflyatsiya','Ish haqi'];
 const metrics = [
-  ['population','Население','Aholi soni'],['average-wage','Зарплата','Ish haqi'],
-  ['life-expectancy','Продолжительность жизни','Umr davomiyligi'],['unemployment','Безработица','Ishsizlik'],
-  ['gdp-per-capita','ВРП на душу','Aholi jon boshiga YAHM'],
+  ['population','Population','Население','Aholi soni'],['average-wage','Wages','Зарплата','Ish haqi'],
+  ['life-expectancy','Life expectancy','Продолжительность жизни','Umr davomiyligi'],['unemployment','Unemployment','Безработица','Ishsizlik'],
+  ['gdp-per-capita','GRP per person','ВРП на душу','Aholi jon boshiga YAHM'],
 ];
 const data = {
   indicators, fx:fx.map(({id,retrieved_at,series}) => ({id,retrieved_at,series:series.slice(-2)})),
@@ -39,15 +39,15 @@ const data = {
     <div class="container hero-inner">
       <img class="city" alt="" src={base+'samarkand.svg'} width="820" height="350" fetchpriority="high"/>
       <div class="hero-copy">
-        <p><img src={base+'flags/uz.svg'} width="24" height="16" alt=""/>{ru ? 'Портал открытой статистики' : 'Ochiq statistika portali'}</p>
+        <p><img src={base+'flags/uz.svg'} width="24" height="16" alt=""/>{en ? 'Open statistics portal' : ru ? 'Портал открытой статистики' : 'Ochiq statistika portali'}</p>
         <h1>{t.title}</h1>
         <form class="home-search" action={home+'catalog/'} role="search">
           <Icon name="search" size={23} />
-          <input id="home-search" aria-label={catalogCopy[lang].search} type="search" name="q" placeholder={ru ? 'Найти показатель или тему' : 'Koʻrsatkich yoki mavzu'} />
+          <input id="home-search" aria-label={catalogCopy[lang].search} type="search" name="q" placeholder={en ? 'Find an indicator or topic' : ru ? 'Найти показатель или тему' : 'Koʻrsatkich yoki mavzu'} />
           <button type="submit">{t.searchButton}</button>
         </form>
         <nav class="quick-links" aria-label={t.indicators}>
-          <span>{ru ? 'Часто ищут' : 'Koʻp izlanadi'}</span>
+          <span>{en ? 'Popular searches' : ru ? 'Часто ищут' : 'Koʻp izlanadi'}</span>
           {indicators.map((entry,i) => <a href={home+'catalog/'+entry.id+'/'}>{quick[i]}</a>)}
         </nav>
       </div>
@@ -56,21 +56,22 @@ const data = {
   <div data-highlights={lang}>
     <section class="indicators" id="indicators" aria-labelledby="indicators-title">
       <div class="section-heading">
-        <h2 id="indicators-title">{ru ? 'Ключевые показатели' : t.highlights}</h2>
+        <h2 id="indicators-title">{en ? 'Key indicators' : ru ? 'Ключевые показатели' : t.highlights}</h2>
         <div class="report-date">
-          <Icon name="calendar" size={17}/>{ru ? 'Проверено' : 'Tekshirildi'} <time datetime={retrieved}>{formatPeriod(retrieved, lang)}</time>
+          <Icon name="calendar" size={17}/>{en ? 'Checked' : ru ? 'Проверено' : 'Tekshirildi'} <time datetime={retrieved}>{formatPeriod(retrieved, lang)}</time>
         </div>
       </div>
       <div class="card-grid">
         {indicators.map((entry,i) => {
           const feature = features[i];
-          const { value, date: observed, delta, period, context, path } = summary(entry, lang);
+          const { value, reading, date: observed, delta, period, context, path } = summary(entry, lang);
           const [title, unit] = feature[lang];
           return (
             <a id={feature.key} class="kpi" href={home+'catalog/'+entry.id+'/'} title={entry.title[lang]}>
               <h3><span class="symbol"><Icon name={feature.icon} size={21}/></span>{title}</h3>
               <p class="period"><time datetime={observed}>{period}</time></p>
-              <p class="card-value"><strong>{value}</strong> {unit}</p>
+              <p class="card-value"><strong>{value}</strong> <span>{unit}</span></p>
+              <span class="card-reading">{reading}</span>
               <div class="kpi-meta">
                 <span class="delta" data-negative={delta.startsWith('-')} hidden={!delta} aria-label={delta+' '+t.yearChange}>{delta}</span>
                 <span data-context>{context}</span>
@@ -84,20 +85,20 @@ const data = {
           );
         })}
       </div>
-      <p class="delta-note">{ru ? 'Изменения за год. Инфляция сравнивается в процентных пунктах (п. п.).' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan. Inflyatsiya farqi foiz bandlarida berilgan.'}</p>
+      <p class="delta-note">{en ? 'Changes are year on year. Inflation changes are shown in percentage points.' : ru ? 'Изменения за год. Инфляция сравнивается в процентных пунктах (п. п.).' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan. Inflyatsiya farqi foiz bandlarida berilgan.'}</p>
     </section>
     <div class="dash">
       <section class="map-panel panel">
         <div class="panel-heading">
-          <h2>{ru ? 'Регионы Узбекистана' : 'Oʻzbekiston hududlari'}</h2>
-          <select data-map-metric aria-label={catalogCopy[lang].indicator}>{metrics.map(([id,r,u])=><option value={id}>{ru?r:u}</option>)}</select>
+          <h2>{en ? 'Regions of Uzbekistan' : ru ? 'Регионы Узбекистана' : 'Oʻzbekiston hududlari'}</h2>
+          <select data-map-metric aria-label={catalogCopy[lang].indicator}>{metrics.map(([id,e,r,u])=><option value={id}>{en?e:ru?r:u}</option>)}</select>
         </div>
         <RegionMap lang={lang} regions={regional.regions} metric={regional.indicators[0]} home={home} />
       </section>
       <section class="rates panel">
         <div class="panel-heading">
-          <h2>{ru ? 'Курсы валют' : 'Valyuta kurslari'}</h2>
-          <a href={home+'catalog/?q='+(ru?'валюта':'valyuta')}>{ru ? 'Все валюты' : 'Barcha valyutalar'}</a>
+          <h2>{en ? 'Exchange rates' : ru ? 'Курсы валют' : 'Valyuta kurslari'}</h2>
+          <a href={home+'catalog/?q='+(en ? 'currency' : ru?'валюта':'valyuta')}>{en ? 'All currencies' : ru ? 'Все валюты' : 'Barcha valyutalar'}</a>
         </div>
         <div class="quotes">
           {fx.slice(0,5).map((entry,i)=>{
@@ -110,7 +111,7 @@ const data = {
             </a>;
           })}
         </div>
-        <p class="rate-info">{ru?'ЦБ · курс и изменение в сумах':'MB · kurs va oʻzgarish soʻmda'} · <span>{formatPeriod(rate(fx[0],lang).date,lang)}</span></p>
+        <p class="rate-info">{en ? 'Central Bank · rates and changes in UZS' : ru?'ЦБ · курс и изменение в сумах':'MB · kurs va oʻzgarish soʻmda'} · <span>{formatPeriod(rate(fx[0],lang).date,lang)}</span></p>
       </section>
     </div>
     <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\u003c')}></script>
@@ -155,8 +156,9 @@ const data = {
       for (const [index, entry] of entries.entries()) {
         if (entry === built.indicators[index]) continue;
         const card = document.getElementById(features[index].key);
-        const { value, date: observed, delta, period, context, path } = summary(entry,lang);
+        const { value, reading, date: observed, delta, period, context, path } = summary(entry,lang);
         card.querySelector('strong').textContent = value;
+        card.querySelector('.card-reading').textContent = reading;
         const time = card.querySelector('time');
         time.dateTime = observed;
         time.textContent = period;
@@ -180,6 +182,8 @@ const data = {
     const updateMap = regionMap(section);
     const select = section.querySelector('[data-map-metric]');
     let metrics = built.regional.indicators;
+    const choice = new URLSearchParams(location.search).get('indicator');
+    if (metrics.some(metric => metric.id === choice)) select.value = choice;
     function show() {
       const metric = metrics.find(item => item.id === select.value);
       updateMap(metric);
@@ -188,7 +192,12 @@ const data = {
       url.searchParams.set('indicator',metric.id);
       link.href = url;
     }
-    select.addEventListener('change', show);
+    select.addEventListener('change', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('indicator', select.value);
+      history.replaceState(null, '', url);
+      show();
+    });
     show();
     fetchStatisticsSnapshot('regions.json').then(published => {
       metrics = applyRegionalSnapshot(built.regional, published);

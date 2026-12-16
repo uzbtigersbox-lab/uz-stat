@@ -1,8 +1,8 @@
-import snapshot from '../../../data/catalog.json';
+import { catalog as snapshot } from '../../snapshots.mjs';
 import { selectionCsv } from '../../catalog.mjs';
 
 export function getStaticPaths() {
-  return ['uz', 'ru'].map(lang => ({ params: { lang } }));
+  return ['uz', 'ru', 'en'].map(lang => ({ params: { lang } }));
 }
 
 export function GET({ params }) {

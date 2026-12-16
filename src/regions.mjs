@@ -1,6 +1,13 @@
 import { catalogCopy, hasAllPeriods, isPeriod } from './catalog.mjs';
 
 export const regionCopy = {
+  en: {
+    title:'Compare regions',
+    description:'Compare the Republic of Karakalpakstan, 12 regions and Tashkent city. Select two years to see what changed in each area.',
+    indicator:'Indicator', year:'Year', order:'Sort by', byValue:'Value', byName:'Name', byChange:'Change', region:'Region',
+    csv:'CSV for all years', coverage:count => `14 areas · ${count} indicators`, national:'National figures',
+    comparison:(year, baseline) => `Change = value in ${year} − value in ${baseline}`,
+  },
   uz: {
     title: 'Hududlarni taqqoslash',
     description: 'Qoraqalpogʻiston Respublikasi, 12 viloyat va Toshkent shahri boʻyicha koʻrsatkichlarni solishtiring. Ikki yilni tanlab, har bir hududdagi oʻzgarishni koʻring.',
@@ -39,7 +46,7 @@ export const regionCopy = {
 const rounded = value => Number(value.toFixed(8));
 
 export function compareRegions(regions, values, lang, order = 'value', baseline) {
-  const locale = lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ';
+  const locale = lang;
   const collator = new Intl.Collator(locale);
   const scale = Math.max(...regions.map(({ id }) => values[id])) || 1;
   const field = order === 'change' && baseline ? 'difference' : 'value';
@@ -52,11 +59,11 @@ export function compareRegions(regions, values, lang, order = 'value', baseline)
 const quote = value => `"${value.replaceAll('"', '""')}"`;
 
 export function regionalCsvRows(regions, indicator) {
-  const rows = ['period,region_id,region_uz,region_ru,value,unit_uz,unit_ru'];
+  const rows = ['period,region_id,region_uz,region_ru,value,unit_uz,unit_ru,region_en,unit_en'];
   for (const { period, values } of indicator.series) {
     for (const { id, name } of regions) {
       rows.push([period, id, quote(name.uz), quote(name.ru), rounded(values[id]),
-        quote(indicator.unit.uz), quote(indicator.unit.ru)].join(','));
+        quote(indicator.unit.uz), quote(indicator.unit.ru), quote(name.en), quote(indicator.unit.en)].join(','));
     }
   }
   return rows;

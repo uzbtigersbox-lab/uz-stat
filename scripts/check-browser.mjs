@@ -27,9 +27,10 @@ try {
     }
     await route.fulfill({ body, contentType: types[extname(file)] || 'text/csv' });
   });
-  for (const locale of ['', 'ru/']) {
+  for (const locale of ['', 'ru/', 'en/']) {
+    const en = locale === 'en/';
     const go = path => page.goto(origin + base + locale + path);
-    for (const path of ['', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'regions/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
+    for (const path of ['', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -46,7 +47,7 @@ try {
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('.section-links').isHidden());
     await page.locator('.languages summary').click();
-    assert.equal(await page.locator('.languages a:visible').count(),2);
+    assert.equal(await page.locator('.languages a:visible').count(),3);
     await page.keyboard.press('Escape');
     await page.locator('.theme-toggle').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
@@ -68,28 +69,28 @@ try {
     await go('');
     const {indicators} = JSON.parse(await page.locator('[data-home-snapshot]').textContent());
     const population = indicators.find(entry => entry.id === 'siat-quarterly-population');
-    const count = async selector => Number((await page.locator(selector).textContent()).replace(/\s/g,''));
+    const count = async selector => Number((await page.locator(selector).textContent()).replace(/[\s,]/g,''));
     assert.equal(await count('#population strong'), Math.round(population.series.at(-1).value * 1000));
-    assert.match(await page.locator('[data-map-unit]').textContent(), locale ? /человек · 1 января/ : /kishi · \d+-yil 1-yanvar/);
+    assert.match(await page.locator('[data-map-unit]').textContent(), en ? /people · 1 January/ : locale ? /человек · 1 января/ : /kishi · \d+-yil 1-yanvar/);
     await page.locator('#population').click();
     await page.locator('[data-history-year]').selectOption('2025');
     await page.locator('[data-compare-year]').selectOption('2024');
     const december = year => population.series.find(point => point.period === year + '-12').value;
     assert.equal(await count('[data-latest-value]'), Math.round(december(2025) * 1000));
     assert.equal(await page.locator('[data-current-period]').getAttribute('datetime'), '2026-01-01');
-    const difference = (await page.locator('[data-difference]').textContent()).replace(/\s/g,'');
-    assert.equal(difference, '+' + Math.round((december(2025) - december(2024)) * 1000) + (locale ? 'человек' : 'kishi'));
+    const difference = (await page.locator('[data-difference]').textContent()).replace(/[\s,]/g,'');
+    assert.equal(difference, '+' + Math.round((december(2025) - december(2024)) * 1000) + (en ? 'people' : locale ? 'человек' : 'kishi'));
     await go('');
-    await page.locator('#home-search').fill('курс USD');
+    await page.locator('#home-search').fill(en ? 'USD exchange' : 'курс USD');
     await page.locator('#home-search').press('Enter');
     await page.locator('[data-filter=search]').waitFor();
     assert.ok(await page.locator('[data-entry=cbu-usd]').isVisible());
-    await page.locator('[data-filter=search]').fill('инфляция');
+    await page.locator('[data-filter=search]').fill(en ? 'inflation' : 'инфляция');
     await page.locator('[data-filter=year]').selectOption('2025');
     await page.locator('[data-entry=siat-inflation] a').click();
     await page.locator('[data-compare-year]').selectOption('2024');
     assert.ok(await page.locator('[data-difference]').isVisible());
-    assert.equal(new URL(await page.locator('[data-catalog-back]').getAttribute('href')).searchParams.get('q'), 'инфляция');
+    assert.equal(new URL(await page.locator('[data-catalog-back]').getAttribute('href')).searchParams.get('q'), en ? 'inflation' : 'инфляция');
     await page.locator('#observation').press('Home');
     assert.ok((await page.locator('.chart-reader output').textContent()).includes('2025'));
     await page.locator('.trend').click({ position: {x: 260, y: 74} });
@@ -97,6 +98,24 @@ try {
     await go('regions/?indicator=average-wage&year=2025&compare=2024');
     await page.locator('[data-current=comparison]').waitFor();
     assert.equal(await page.locator('tbody tr small').count(),14);
+    await page.locator('[data-area-select]').selectOption('navoi');
+    await page.locator('.languages summary').click();
+    await page.locator(en ? '.languages a[lang=ru]' : '.languages a[lang=en]').click();
+    await page.locator('[data-current=comparison]').waitFor();
+    assert.equal(await page.locator('[data-area-select]').inputValue(),'navoi');
+    assert.equal(await page.locator('[data-filter=indicator]').inputValue(),'average-wage');
+    await go('catalog/siat-trade-turnover/?year=2025&compare=2024');
+    const trade = JSON.parse(await page.locator('[data-snapshot]').textContent());
+    const dollars = year => Math.round(trade.series.find(point => point.period === year).value * 1e6);
+    assert.equal(await count('[data-latest-value]'), dollars('2025'));
+    assert.ok((await page.locator('[data-in-words]').innerText()).includes(en ? 'billion' : locale ? 'миллиард' : 'milliard'));
+    assert.ok((await page.locator('[data-difference]').textContent()).replace(/[\s,]/g,'').includes(String(dollars('2025') - dollars('2024'))));
+    await page.locator('.languages summary').click();
+    await page.locator(en ? '.languages a[lang=ru]' : '.languages a[lang=en]').click();
+    await page.locator('[data-comparison-values]').waitFor();
+    assert.equal(await page.locator('[data-history-year]').inputValue(), '2025');
+    assert.equal(await page.locator('[data-compare-year]').inputValue(), '2024');
+    assert.equal(await count('[data-latest-value]'), dollars('2025'));
     await go('sports/');
     await page.locator('[data-filter=q]').fill('4x100');
     assert.equal(await page.locator('[data-athlete]:visible').count(), 4);
