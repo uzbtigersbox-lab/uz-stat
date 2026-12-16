@@ -1,5 +1,5 @@
 ---
-import { formatValue } from '../content.mjs';
+import { amount } from '../display.mjs';
 import { chartGeometry } from '../trend.mjs';
 
 const { indicator, lang } = Astro.props;
@@ -10,7 +10,7 @@ const { w, h, left, right, top, bottom, low, high, ticks, groups, lastX, lastY, 
   {ticks.map((value, i) => {
     const y = high === low ? (top + bottom) / 2 : i === 0 ? top : bottom;
     return <>
-      <text x="0" y={y} dominant-baseline="middle">{formatValue(value, lang)}</text>
+      <text x="0" y={y} dominant-baseline="middle">{amount(indicator, value, lang)}</text>
       <line x1={left} x2={right} y1={y} y2={y} />
     </>;
   })}

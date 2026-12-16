@@ -29,7 +29,7 @@ try {
   });
   for (const locale of ['', 'ru/']) {
     const go = path => page.goto(origin + base + locale + path);
-    for (const path of ['', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'regions/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
+    for (const path of ['', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'regions/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -65,6 +65,20 @@ try {
     await page.locator('[data-area=fergana]').press('Enter');
     assert.equal(await page.locator('[data-area-select]').inputValue(),'fergana');
     await page.setViewportSize({width:1280,height:820});
+    await go('');
+    const {indicators} = JSON.parse(await page.locator('[data-home-snapshot]').textContent());
+    const population = indicators.find(entry => entry.id === 'siat-quarterly-population');
+    const count = async selector => Number((await page.locator(selector).textContent()).replace(/\s/g,''));
+    assert.equal(await count('#population strong'), Math.round(population.series.at(-1).value * 1000));
+    assert.match(await page.locator('[data-map-unit]').textContent(), locale ? /человек · 1 января/ : /kishi · \d+-yil 1-yanvar/);
+    await page.locator('#population').click();
+    await page.locator('[data-history-year]').selectOption('2025');
+    await page.locator('[data-compare-year]').selectOption('2024');
+    const december = year => population.series.find(point => point.period === year + '-12').value;
+    assert.equal(await count('[data-latest-value]'), Math.round(december(2025) * 1000));
+    assert.equal(await page.locator('[data-current-period]').getAttribute('datetime'), '2026-01-01');
+    const difference = (await page.locator('[data-difference]').textContent()).replace(/\s/g,'');
+    assert.equal(difference, '+' + Math.round((december(2025) - december(2024)) * 1000) + (locale ? 'человек' : 'kishi'));
     await go('');
     await page.locator('#home-search').fill('курс USD');
     await page.locator('#home-search').press('Enter');

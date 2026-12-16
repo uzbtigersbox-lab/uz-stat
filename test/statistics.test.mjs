@@ -4,6 +4,7 @@ import catalog from '../data/catalog.json' with { type: 'json' };
 import regional from '../data/regions.json' with { type: 'json' };
 import { applyPublishedEntries, catalogCopy, isPeriod, normalizeSearch, searchTerms, selectionCsv } from '../src/catalog.mjs';
 import { applyRegionalSnapshot, compareRegions, regionalComparisonCsv } from '../src/regions.mjs';
+import { amount, displayUnit, observationDate, observationLabel } from '../src/display.mjs';
 import { annualChange } from '../src/year-comparison.mjs';
 import { definitions } from '../scripts/catalog-siat-definitions.mjs';
 import { currencies, features, rate, sparkline, summary } from '../src/overview.mjs';
@@ -24,7 +25,7 @@ test('every SIAT definition has an export and both translations', () => {
 });
 
 test('search includes aliases, currencies, categories and both languages', () => {
-  for (const [id, query] of [['siat-inflation','инфляция'], ['cbu-usd','курс USD'],
+  for (const [id, query] of [['siat-quarterly-population', 'жителей'], ['siat-inflation','инфляция'], ['cbu-usd','курс USD'],
     ['siat-transport-inflation','инфляция транспорт'], ['siat-wage-health', 'зарплаты здравоохранение']]) {
     const entry = get(id);
     assert.ok(normalizeSearch(query).split(' ').every(word => searchTerms(entry).includes(word)), query);
@@ -62,11 +63,12 @@ test('regional comparisons preserve all territories and reject missing years', (
 });
 
 test('homepage charts use comparable periods and valid units', () => {
-  for (const { id, divisor } of features) {
+  for (const { id, key } of features) {
     const entry = get(id);
+    const scale = { population:1000, gdp:0.001, wage:1, inflation:1 }[key];
     const {value, path} = summary(entry, 'ru');
     assert.ok(path.startsWith('M0 ') && !/NaN|Infinity/.test(path));
-    assert.ok(Math.abs(Number(value.replace(/\s/g,'').replace(',','.')) - entry.series.at(-1).value / divisor) < .0051);
+    assert.ok(Math.abs(Number(value.replace(/\s/g,'').replace(',','.')) - entry.series.at(-1).value * scale) < .0051);
   }
   const rows = [{period:'2025-09',value:2},{period:'2025-12',value:10},{period:'2026-09',value:3}];
   assert.equal(sparkline({cumulative:true,series:rows}),sparkline({series:[rows[0],rows[2]]}));
@@ -75,4 +77,27 @@ test('homepage charts use comparable periods and valid units', () => {
     assert.equal(rate(entry,'uz').date,entry.series.at(-1).period);
   }
   assert.deepEqual(Object.keys(paths).sort(),regional.regions.map(r => r.id).sort());
+});
+
+test('population uses dated full counts throughout the UI and raw units in CSV', () => {
+  const entry = { ...get('siat-quarterly-population'), series:[
+    {period:'2025-09', value:38843.1}, {period:'2026-09', value:39535.2},
+  ] };
+  const point = entry.series.at(-1);
+  const spaces = value => value.replace(/\s/g, ' ');
+  for (const lang of ['ru','uz']) {
+    const card = summary(entry,lang);
+    assert.equal(spaces(card.value), '39 535 200');
+    assert.equal(card.value, amount(entry, point.value, lang));
+    assert.equal(spaces(card.context), '+692 100 ' + displayUnit(entry,lang));
+    assert.equal(card.date, '2026-10-01');
+    assert.equal(card.period, lang === 'ru' ? '1 октября 2026' : '2026-yil 1-oktabr');
+  }
+  assert.match(selectionCsv([{entry,point}], 'ru')[1], /,2026-09,39535\.2,"тыс\. чел\."/);
+  assert.equal(observationDate(entry, '2025-12'), '2026-01-01');
+  assert.equal(observationLabel({id:'population'}, '2026', 'ru'), '1 января 2026');
+  assert.equal(observationLabel(get('siat-quarterly-gdp-ytd'), '2026-09', 'ru'), 'январь – сентябрь 2026');
+  assert.equal(spaces(amount(get('siat-average-wage'), 12345, 'ru')), '12 345');
+  assert.equal(spaces(amount(get('siat-gdp-per-capita'), 12345.6, 'ru')), '12 345 600');
+  assert.equal(amount(entry, 0, 'ru'), '0');
 });

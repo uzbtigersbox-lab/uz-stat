@@ -64,15 +64,16 @@ const data = {
       <div class="card-grid">
         {indicators.map((entry,i) => {
           const feature = features[i];
-          const { value, delta, period, path } = summary(entry, lang);
+          const { value, date: observed, delta, period, context, path } = summary(entry, lang);
           const [title, unit] = feature[lang];
           return (
             <a id={feature.key} class="kpi" href={home+'catalog/'+entry.id+'/'} title={entry.title[lang]}>
               <h3><span class="symbol"><Icon name={feature.icon} size={21}/></span>{title}</h3>
+              <p class="period"><time datetime={observed}>{period}</time></p>
               <p class="card-value"><strong>{value}</strong> {unit}</p>
               <div class="kpi-meta">
                 <span class="delta" data-negative={delta.startsWith('-')} hidden={!delta} aria-label={delta+' '+t.yearChange}>{delta}</span>
-                <span class="period"><time datetime={entry.series.at(-1).period}>{period}</time></span>
+                <span data-context>{context}</span>
               </div>
               <svg class="spark" viewBox="0 0 300 68" preserveAspectRatio="none" aria-hidden="true">
                 <defs><linearGradient id={'shade'+i} x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".23"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
@@ -83,7 +84,7 @@ const data = {
           );
         })}
       </div>
-      <p class="delta-note">{ru ? 'Изменение к тому же периоду прошлого года' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan'}</p>
+      <p class="delta-note">{ru ? 'Изменения за год. Инфляция сравнивается в процентных пунктах (п. п.).' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan. Inflyatsiya farqi foiz bandlarida berilgan.'}</p>
     </section>
     <div class="dash">
       <section class="map-panel panel">
@@ -109,7 +110,7 @@ const data = {
             </a>;
           })}
         </div>
-        <p class="rate-info">{ru?'ЦБ • в сумах':'MB • soʻmda'} · <span>{formatPeriod(rate(fx[0],lang).date,lang)}</span></p>
+        <p class="rate-info">{ru?'ЦБ · курс и изменение в сумах':'MB · kurs va oʻzgarish soʻmda'} · <span>{formatPeriod(rate(fx[0],lang).date,lang)}</span></p>
       </section>
     </div>
     <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\u003c')}></script>
@@ -154,11 +155,12 @@ const data = {
       for (const [index, entry] of entries.entries()) {
         if (entry === built.indicators[index]) continue;
         const card = document.getElementById(features[index].key);
-        const { value, delta, period, path } = summary(entry,lang);
+        const { value, date: observed, delta, period, context, path } = summary(entry,lang);
         card.querySelector('strong').textContent = value;
         const time = card.querySelector('time');
-        time.dateTime = entry.series.at(-1).period;
+        time.dateTime = observed;
         time.textContent = period;
+        card.querySelector('[data-context]').textContent = context;
         const diff = card.querySelector('.delta');
         updateDelta(diff, delta);
         diff.setAttribute('aria-label',delta + ' ' + copy[lang].yearChange);
