@@ -1,4 +1,4 @@
-import snapshot from '../../../../data/catalog.json';
+import { catalog as snapshot } from '../../../snapshots.mjs';
 
 export function getStaticPaths() {
   return snapshot.entries.map(entry => ({ params: { id: entry.id }, props: { entry } }));

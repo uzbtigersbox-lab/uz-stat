@@ -23,11 +23,17 @@ export function regionMap(container) {
     root.querySelector('[data-map-value]').textContent = amount(currentMetric, values[id], lang);
     for (const area of areas) area.setAttribute('aria-pressed', String(area.dataset.area === id));
   }
+  function selectRegion(id) {
+    highlight(id);
+    const url = new URL(location.href);
+    url.searchParams.set('region', id);
+    history.replaceState(null, '', url);
+  }
   for (const area of areas) {
-    const activate = () => highlight(area.dataset.area);
+    const activate = () => selectRegion(area.dataset.area);
     area.addEventListener('click', activate);
     area.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'mouse') activate();
+      if (e.pointerType === 'mouse') highlight(area.dataset.area);
     });
     area.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -36,7 +42,7 @@ export function regionMap(container) {
       }
     });
   }
-  select.addEventListener('change', () => highlight(select.value));
+  select.addEventListener('change', () => selectRegion(select.value));
   return (metric, point = metric.series.at(-1)) => {
     currentMetric = metric;
     values = point.values;

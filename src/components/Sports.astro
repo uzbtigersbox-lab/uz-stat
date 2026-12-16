@@ -9,9 +9,9 @@ import Layout from './Layout.astro';
 const { lang } = Astro.props;
 const t = sportCopy[lang];
 const base = import.meta.env.BASE_URL;
-const path = `${base}${lang === 'ru' ? 'ru/' : ''}sports/`;
+const path = `${base}${lang === 'uz' ? '' : lang + '/'}sports/`;
 const totals = medalCounts(results, true);
-const locale = lang === 'ru' ? 'ru-RU' : 'uz-Latn-UZ';
+const locale = lang;
 const name = athlete => lang === 'ru' ? athlete.name_ru ?? athlete.name : athlete.name;
 const alphabetical = athletes.map(athlete => ({ ...athlete, counts: medalCounts(athlete.results) }))
   .sort((a, b) => name(a).localeCompare(name(b), locale));

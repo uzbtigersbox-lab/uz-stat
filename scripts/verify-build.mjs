@@ -14,6 +14,10 @@ let checkedLinks = 0;
 for (const file of files) {
   if (!file.endsWith('.html')) continue;
   const markup = read(file).replace(/<!--[^]*?-->/g, '').replace(/(<script\b[^>]*>)[^]*?<\/script>/gi, '$1');
+  if (file.startsWith('en/')) {
+    const text = markup.replace(/<nav aria-label="Language">[^]*?<\/nav>/g, '').replace(/<[^>]+>/g, ' ');
+    assert.doesNotMatch(text, /[А-Яа-яЁё]|\b(?:undefined|NaN)\b/, `Untranslated or missing English text in ${file}`);
+  }
   const page = { ids: new Set(), links: [], alternates: new Map() };
   for (const [, tag, attributes] of markup.matchAll(/<([a-z][\w:-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi)) {
     const attrs = Object.fromEntries([...attributes.matchAll(/\s([\w:-]+)=(?:"([^"]*)"|'([^']*)')/g)]
@@ -53,10 +57,10 @@ const expectedUrls = new Set();
 for (const [file, page] of pages) {
   for (const ref of page.links) checkLink(file, ref);
   if (file === '404.html') continue;
-  const local = file.replace(/^ru\//, '');
-  assert.equal(page.lang, file === local ? 'uz-Latn' : 'ru', `Wrong language: ${file}`);
+  const local = file.replace(/^(?:ru|en)\//, '');
+  assert.equal(page.lang, file === local ? 'uz-Latn' : file.split('/')[0], `Wrong language: ${file}`);
   if (site) assert.equal(page.canonical, address(file), `Wrong canonical: ${file}`);
-  for (const [lang, target] of [['uz-Latn', local], ['ru', 'ru/' + local]]) {
+  for (const [lang, target] of [['uz-Latn', local], ['ru', 'ru/' + local], ['en', 'en/' + local]]) {
     assert(pages.has(target), `Missing ${lang} counterpart: ${file}`);
     if (site) assert.equal(page.alternates.get(lang), address(target), `Wrong hreflang ${lang}: ${file}`);
   }

@@ -20,6 +20,7 @@ const disciplines = {
 };
 
 export function eventName(event, lang) {
+  if (lang === 'en') return event;
   const ru = lang === 'ru';
   const group = /Women/.test(event) ? (ru ? 'женщины' : 'ayollar')
     : /Mixed/.test(event) ? (ru ? 'смешанная категория' : 'aralash')
@@ -45,6 +46,12 @@ export function eventName(event, lang) {
 
 export function resultDetail(row, lang) {
   const ru = lang === 'ru';
+  if (lang === 'en') {
+    if (row.mark) return row.unit === 'time' ? row.mark : `${row.mark} ${row.unit}`;
+    if (!row.opponent) return '';
+    const stage = row.medal !== 'bronze' ? 'Final' : row.sport === 'Boxing' ? 'Semi-final' : 'Bronze medal match';
+    return `${stage} · ${row.opponent} (${row.opponent_code})`;
+  }
   if (row.mark) {
     const points = Number.isInteger(Number(row.mark)) ? 'баллов' : 'балла';
     const unit = { kg: ru ? 'кг' : 'kg', points: ru ? points : 'ball', m: ru ? 'м' : 'm', time: '' }[row.unit];

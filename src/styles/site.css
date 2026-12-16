@@ -204,7 +204,7 @@ table a { font-weight:600 }
 .catalog-figure strong { display:inline-block; font-size:clamp(2rem,3.6vw,2.8rem); line-height:1.25; letter-spacing:-.05em; overflow-wrap:anywhere }
 .catalog-latest,.catalog-figure time,.catalog-figure p:last-child { font-size:.92rem; color:var(--muted) }
 .catalog-figure p:last-child { margin-top:1rem }
-.catalog-figure time { display:block }
+.catalog-figure time { display:inline }
 .trend .trace { stroke:var(--accent); opacity:.65 }
 [data-unit] { margin-left:.42rem; color:var(--muted); font-weight:530 }
 .region-table tr.selected { background:var(--accent-bg) }
@@ -317,11 +317,39 @@ table a { font-weight:600 }
 /* Keep numeric groups together while allowing longer units and dates to wrap. */
 [data-value], [data-latest-value], [data-map-value], .card-value strong,
 .region-cell span:last-child, .catalog-history td { white-space:nowrap; font-variant-numeric:tabular-nums }
-.catalog-figure strong { font-size:clamp(1.75rem, 4vw, 2.8rem) }
 .map-key { flex-wrap:wrap; column-gap:.35rem }
 .map-key span:last-child { margin-left:auto }
 @media(max-width:26rem) {
   .catalog-history :is(th,td) { padding:.65rem .35rem; font-size:.84rem }
-  .catalog-figure strong { font-size:clamp(1.32rem,6.55vw,1.75rem) }
   .chart-scale { font-size:.77rem }
 }
+
+/* Full trade and GDP figures can span 16 digits. Size them to the panel. */
+.catalog-figure,.map-readout,.comparison-values div { container-type:inline-size }
+.catalog-figure strong { font-size:clamp(1.22rem,8.2cqw,2.8rem) }
+.catalog-figure [data-unit] { display:inline-block; margin:.2rem .4rem }
+
+.number-heading { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1rem; justify-content:space-between; margin-bottom:1rem }
+.number-heading h2 { margin:0 }
+.number-choice { display:inline-flex; align-items:center; gap:.56rem; cursor:pointer; font-size:.9rem; color:var(--secondary); font-weight:540; min-height:2.4rem }
+.number-choice input { appearance:none; width:2.2rem; height:1.25rem; border-radius:1rem; background:var(--muted); margin:0; padding:.18rem; cursor:pointer }
+.number-choice input::after { content:''; display:block; background:white; border-radius:50%; width:.89rem; height:.89rem }
+.number-choice input:checked { background:var(--blue) }
+.number-choice input:checked::after { transform:translateX(.95rem) }
+.region-panel>.number-choice { margin-top:.7rem }
+.map-readout strong { font-size:clamp(1.3rem,12cqw,1.82rem) }
+.comparison-values dd { font-size:clamp(.95rem,8cqw,1.12rem); font-variant-numeric:tabular-nums }
+@media(max-width:42rem) {
+  .catalog-list tr { grid-template-columns:minmax(0,1fr) auto }
+  .catalog-list tr:has([data-value]) td:last-child { min-width:0 }
+  .catalog:has([data-full-numbers]:checked) .catalog-list tr td { grid-column:1/-1 }
+  .catalog:has([data-full-numbers]:checked) .catalog-list tr td:last-child { text-align:left; margin-top:.36rem }
+  .catalog-history td { font-size:.82rem }
+  .catalog-figure .trend text { font-size:11.3px }
+}
+.related-data { margin-top:var(--gap) }
+.related-data h2 { font-size:1.22rem }
+.related-data ul { list-style:none; margin:.65rem 0 0; padding:0 }
+.related-data li { display:flex; flex-wrap:wrap; gap:.4rem 1rem; justify-content:space-between; padding:.55rem 0 }
+.related-data li+li { border-top:1px solid var(--line) }
+.related-data li a+a { color:var(--muted); font-size:.9rem }

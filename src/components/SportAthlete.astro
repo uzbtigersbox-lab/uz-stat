@@ -9,7 +9,7 @@ import Layout from './Layout.astro';
 const { athlete, lang } = Astro.props;
 const t = sportCopy[lang];
 const base = import.meta.env.BASE_URL;
-const path = `${base}${lang === 'ru' ? 'ru/' : ''}sports/`;
+const path = `${base}${lang === 'uz' ? '' : lang + '/'}sports/`;
 const name = lang === 'ru' ? athlete.name_ru ?? athlete.name : athlete.name;
 const profile = athleteSource(athlete.id);
 const counts = medalCounts(athlete.results);

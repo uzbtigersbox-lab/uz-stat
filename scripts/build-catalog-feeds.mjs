@@ -1,11 +1,12 @@
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isPeriod, latestObservationsByYear } from '../src/catalog.mjs';
-import { currencies, features } from '../src/overview.mjs';
+import { withCalculations } from '../src/calculated.mjs';
+import { breakdowns, currencies, features } from '../src/overview.mjs';
 
 const source = new URL('../data/catalog.json', import.meta.url);
 const indicatorId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const highlightIds = [...features.map(item => item.id), ...currencies.map(code => 'cbu-' + code.toLowerCase())];
+const highlightIds = [...breakdowns.flatMap(group => group.ids), ...features.map(item => item.id), ...currencies.map(code => 'cbu-' + code.toLowerCase())];
 
 function compactEntries(snapshot) {
   if (!Array.isArray(snapshot?.entries) || !snapshot.entries.length) throw new Error('Missing catalog entries');
@@ -34,7 +35,8 @@ function compactEntries(snapshot) {
 const output = process.argv[2];
 if (!output) throw new Error('Usage: node scripts/build-catalog-feeds.mjs <output-directory>');
 
-const entries = compactEntries(JSON.parse(await readFile(source, 'utf8')));
+const snapshot = JSON.parse(await readFile(source, 'utf8'));
+const entries = compactEntries({entries:withCalculations(snapshot.entries)});
 const highlights = highlightIds.map(id => {
   const entry = entries.get(id);
   if (!entry) throw new Error(`Missing homepage indicator: ${id}`);

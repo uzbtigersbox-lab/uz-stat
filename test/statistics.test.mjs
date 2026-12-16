@@ -1,20 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import catalog from '../data/catalog.json' with { type: 'json' };
-import regional from '../data/regions.json' with { type: 'json' };
+import { catalog, regional } from '../src/snapshots.mjs';
 import { applyPublishedEntries, catalogCopy, isPeriod, normalizeSearch, searchTerms, selectionCsv } from '../src/catalog.mjs';
 import { applyRegionalSnapshot, compareRegions, regionalComparisonCsv } from '../src/regions.mjs';
-import { amount, displayUnit, observationDate, observationLabel } from '../src/display.mjs';
+import { amount, numberParts, displayUnit, observationDate, observationLabel } from '../src/display.mjs';
 import { annualChange } from '../src/year-comparison.mjs';
 import { definitions } from '../scripts/catalog-siat-definitions.mjs';
 import { currencies, features, rate, sparkline, summary } from '../src/overview.mjs';
 import paths from '../src/region-paths.json' with {type:'json'};
 
 const get = id => catalog.entries.find(item => item.id === id);
-test('every SIAT definition has an export and both translations', () => {
+test('every SIAT definition has an export and three translations', () => {
   for (const def of definitions) assert.ok(get('siat-' + def.id), def.id);
   for (const entry of catalog.entries) {
-    for (const lang of ['uz','ru']) {
+    for (const lang of ['uz','ru','en']) {
       assert.ok(entry.title[lang] && entry.unit[lang] && catalogCopy[lang].categories[entry.category], entry.id);
     }
     assert.ok(isPeriod(entry.retrieved_at, 10));
@@ -24,8 +23,8 @@ test('every SIAT definition has an export and both translations', () => {
   }
 });
 
-test('search includes aliases, currencies, categories and both languages', () => {
-  for (const [id, query] of [['siat-quarterly-population', 'жителей'], ['siat-inflation','инфляция'], ['cbu-usd','курс USD'],
+test('search includes aliases, currencies, categories and all three languages', () => {
+  for (const [id, query] of [['siat-quarterly-population', 'жителей'], ['siat-trade-turnover', 'total trade'], ['cbu-usd','USD exchange'], ['siat-inflation','инфляция'], ['cbu-usd','курс USD'],
     ['siat-transport-inflation','инфляция транспорт'], ['siat-wage-health', 'зарплаты здравоохранение']]) {
     const entry = get(id);
     assert.ok(normalizeSearch(query).split(' ').every(word => searchTerms(entry).includes(word)), query);
@@ -65,9 +64,14 @@ test('regional comparisons preserve all territories and reject missing years', (
 test('homepage charts use comparable periods and valid units', () => {
   for (const { id, key } of features) {
     const entry = get(id);
-    const scale = { population:1000, gdp:0.001, wage:1, inflation:1 }[key];
+    const scale = { population:1000, gdp:1e9, wage:1, inflation:1 }[key];
     const {value, path} = summary(entry, 'ru');
     assert.ok(path.startsWith('M0 ') && !/NaN|Infinity/.test(path));
+    if (key === 'gdp') {
+      assert.equal(value, numberParts(entry, entry.series.at(-1).value, 'ru').number);
+      assert.match(summary(entry, 'ru').unit, /сумов/);
+      continue;
+    }
     assert.ok(Math.abs(Number(value.replace(/\s/g,'').replace(',','.')) - entry.series.at(-1).value * scale) < .0051);
   }
   const rows = [{period:'2025-09',value:2},{period:'2025-12',value:10},{period:'2026-09',value:3}];
@@ -100,4 +104,46 @@ test('population uses dated full counts throughout the UI and raw units in CSV',
   assert.equal(spaces(amount(get('siat-average-wage'), 12345, 'ru')), '12 345');
   assert.equal(spaces(amount(get('siat-gdp-per-capita'), 12345.6, 'ru')), '12 345 600');
   assert.equal(amount(entry, 0, 'ru'), '0');
+});
+
+test('large values are expanded consistently, including negative balances and comparisons', () => {
+  const trade = get('siat-trade-turnover');
+  const spaces = value => value.replace(/\s/g,' ');
+  assert.equal(spaces(amount(trade, 82763.5, 'ru')), '82,76 млрд');
+  assert.equal(spaces(amount(trade, 82763.5, 'en')), '82.76 billion');
+  assert.equal(spaces(amount(trade, 82763.5, 'uz')), '82,76 mlrd');
+  assert.equal(spaces(amount({...trade,fullNumbers:true}, 82763.5, 'ru')), '82 763 500 000');
+  assert.equal(amount({...trade,fullNumbers:true}, 82763.5 - 67238.4, 'en', true), '+15,525,100,000');
+  assert.equal(spaces(amount(get('siat-trade-balance'), -14267.7, 'en')), '-14.27 billion');
+  assert.equal(spaces(amount(get('siat-quarterly-gdp-ytd'), 1755485.8, 'en')), '1.76 quadrillion');
+  assert.equal(spaces(amount(get('siat-quarterly-gdp-ytd'), 1755485.8, 'ru')), '1,76 квадриллиона');
+  assert.equal(amount({...get('siat-quarterly-gdp-ytd'),fullNumbers:true}, 1755485.8, 'en'), '1,755,485,800,000,000');
+  assert.equal(amount(get('siat-physicians'), 13.5, 'en'), '13.5');
+  assert.equal(observationLabel(get('siat-quarterly-population'), '2025-12', 'en'), '1 January 2026');
+  assert.equal(observationLabel(get('siat-quarterly-gdp-ytd'), '2026-09', 'en'), 'January–September 2026');
+  for (const area of regional.regions) assert.ok(area.name.en);
+  for (const metric of regional.indicators) assert.ok(metric.description.en && metric.unit.en && metric.title.en);
+  for (const entry of catalog.entries) assert.ok(entry.source.name.en && (!entry.notes || entry.notes.en));
+});
+
+test('derived indicators match only common periods and complementary shares sum to 100', () => {
+  const calculated = catalog.entries.filter(entry => entry.inputs);
+  assert.equal(calculated.length, 8);
+  for (const entry of calculated) {
+    const [first, second] = entry.inputs.map(input => get(input.id));
+    assert.equal(first.unit.ru, second.unit.ru);
+    for (const point of entry.series) {
+      const a = first.series.find(row => row.period === point.period).value;
+      const b = second.series.find(row => row.period === point.period).value;
+      const expected = entry.unit.ru === '%' ? 100 * a / (a + b) : a - b;
+      assert.ok(Math.abs(expected - point.value) < 1e-7, entry.id + ' ' + point.period);
+    }
+  }
+  for (const [a,b] of [['urban-share','rural-share'],['exports-share','imports-share'],
+    ['monthly-exports-share-ytd','monthly-imports-share-ytd']]) {
+    const pair = [a,b].map(id => get('calc-' + id));
+    for (const {period,value} of pair[0].series) {
+      assert.ok(Math.abs(value + pair[1].series.find(row => row.period === period).value - 100) < 1e-7);
+    }
+  }
 });

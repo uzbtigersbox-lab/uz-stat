@@ -1,9 +1,10 @@
 ---
-import regional from '../../data/regions.json';
+import { catalog, regional } from '../snapshots.mjs';
 import { catalogCopy, getYears } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
-import { amount, displayUnit, observationDate, observationLabel, sourceUnitNote } from '../display.mjs';
+import { amount, numberParts, displayUnit, observationDate, observationLabel, sourceUnitNote } from '../display.mjs';
 import Icon from './Icon.astro';
+import FullNumbers from './FullNumbers.astro';
 import Layout from './Layout.astro';
 import Trend from './Trend.astro';
 
@@ -11,10 +12,17 @@ const { entry, lang } = Astro.props;
 const t = catalogCopy[lang];
 const shared = copy[lang];
 const base = import.meta.env.BASE_URL;
-const catalogPath = `${base}${lang === 'ru' ? 'ru/' : ''}catalog/`;
+const catalogPath = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
 const latest = entry.series.at(-1);
+const headline = numberParts(entry, latest.value, lang);
+const related = catalog.entries.filter(item =>
+  item.inputs?.some(input => input.id === entry.id) ||
+  (entry.id === 'siat-trade-turnover' && ['calc-exports-share','calc-imports-share','siat-trade-balance'].includes(item.id)) ||
+  (entry.id === 'siat-monthly-trade-turnover-ytd' && item.id.startsWith('calc-monthly-')) ||
+  (entry.id.endsWith('-population') && entry.category === 'population' &&
+    ['calc-urban-share','calc-rural-share','calc-natural-increase'].includes(item.id)));
 const regionalId = regional.indicators.find(item => 'siat-' + item.id === entry.id)?.id;
-const regionPath = `${base}${lang === 'ru' ? 'ru/' : ''}regions/?indicator=${regionalId}`;
+const regionPath = `${base}${lang === 'uz' ? '' : lang + '/'}regions/?indicator=${regionalId}`;
 const description = [entry.title[lang], displayUnit(entry, lang), entry.source.name[lang], t.compareYears, shared.download].join(' · ');
 ---
 <Layout lang={lang} title={entry.title[lang]} description={description} page={`catalog/${entry.id}`}>
@@ -29,9 +37,12 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
     </header>
     <p class="status-note" data-unavailable hidden role="status">{t.unavailable}</p>
     <section class="year-comparison" aria-labelledby="comparison-heading" data-comparison hidden>
-      <h2 id="comparison-heading">{t.compareYears}</h2>
+      <div class="number-heading">
+        <h2 id="comparison-heading">{t.compareYears}</h2>
+        <FullNumbers lang={lang} />
+      </div>
       <div class="comparison-controls">
-        <label class="indicator-year">{entry.id === 'siat-quarterly-population' ? (lang === 'ru' ? 'Год квартала' : 'Chorak yili') : t.year} <select data-history-year>
+        <label class="indicator-year">{entry.id === 'siat-quarterly-population' ? (lang === 'en' ? 'Year of quarter' : lang === 'ru' ? 'Год квартала' : 'Chorak yili') : t.year} <select data-history-year>
           <option value="">{t.allYears}</option>
           {getYears([entry]).map(year => <option value={year}>{year}</option>)}
         </select></label>
@@ -53,9 +64,8 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
     <div class="catalog-indicator-body">
       <div class="catalog-figure">
         <div aria-live="polite" aria-atomic="true">
-          <p class="catalog-latest" data-latest-label>{t.latest}</p>
-          <strong data-latest-value>{amount(entry, latest.value, lang)}</strong><span data-unit>{displayUnit(entry, lang)}</span>
-          <time data-latest-period datetime={observationDate(entry, latest.period)}>{observationLabel(entry, latest.period, lang)}</time>
+          <p class="catalog-latest"><span data-latest-label>{t.latestFigure}</span> · <time data-latest-period datetime={observationDate(entry, latest.period)}>{observationLabel(entry, latest.period, lang)}</time></p>
+          <strong data-latest-value>{headline.number}</strong><span data-unit>{[headline.scale, displayUnit(entry, lang)].filter(Boolean).join(' ')}</span>
         </div>
         <div data-built-chart>
           <Trend indicator={entry} lang={lang} />
@@ -69,7 +79,7 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
           <output for="observation"></output>
           <input type="range" id="observation" min="0" step="1" />
         </div>
-        {entry.id === 'siat-quarterly-population'
+        {entry.id === 'siat-quarterly-population' && lang !== 'en'
           ? <p>{lang === 'ru' ? 'Оценка на первое число после конца квартала. Например, IV квартал 2025 года показывает население на 1 января 2026 года.' : 'Aholi soni chorak tugaganidan keyingi birinchi kun uchun hisoblangan. Masalan, 2025-yil IV choragi 2026-yil 1-yanvardagi aholi sonini koʻrsatadi.'}</p>
           : entry.notes?.[lang] && <p>{entry.notes[lang]}</p>}
       </div>
@@ -88,6 +98,15 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
         <a class="source-links catalog-csv" data-csv href={`${base}data/catalog/${entry.id}.csv`} download><Icon name="download" size={18}/>{shared.download}</a>
       </div>
     </div>
+    {(entry.inputs || related.length > 0) && <section class="panel related-data">
+      <h2>{entry.inputs ? {ru:'Данные для расчёта',uz:'Hisoblash uchun maʼlumotlar',en:'Data used in this calculation'}[lang]
+        : {ru:'Связанные показатели',uz:'Bogʻliq koʻrsatkichlar',en:'Related indicators'}[lang]}</h2>
+      <ul>{(entry.inputs ?? related).map(item =>
+        <li>
+          <a data-related href={catalogPath + item.id + '/'}>{item.title[lang]}</a>
+          {entry.inputs && <a href={item.url}>{shared.source} · SIAT ↗</a>}
+        </li>)}</ul>
+    </section>}
     <p class="region-attribution">{shared.source} · <a href={entry.source.url}>{entry.source.name[lang]}</a> · {shared.retrieved} · <time data-retrieved datetime={entry.retrieved_at}>{formatPeriod(entry.retrieved_at, lang)}</time></p>
     <p class="status-note" data-fallback hidden>{t.fallback}</p>
     <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(entry).replaceAll('<', '\\u003c')}></script>
@@ -97,7 +116,7 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
 <script>
   import { applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { formatChange, formatPeriod } from '../content.mjs';
-  import { amount, displayUnit, observationDate, observationLabel } from '../display.mjs';
+  import { amount, isLarge, numberParts, displayUnit, observationDate, observationLabel, percentagePoints } from '../display.mjs';
   import { chartGeometry, updateTrend } from '../trend.mjs';
   import { compareYears } from '../year-comparison.mjs';
 
@@ -118,7 +137,22 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
     const params = new URLSearchParams(location.search);
     let requestedYear = params.get('year') ?? '';
     let requestedComparison = params.get('compare') ?? '';
-    let entry = built;
+    const full = root.querySelector('[data-full-numbers]');
+    full.checked = params.get('full') === '1';
+    let entry = { ...built, fullNumbers:full.checked };
+    const checkScale = () => {
+      full.parentElement.hidden = !entry.series.some(point => isLarge(entry, point.value));
+    };
+    checkScale();
+    full.addEventListener('change', () => {
+      entry.fullNumbers = full.checked;
+      const selected = slider.value;
+      render();
+      slider.value = selected;
+      showPoint();
+      renderComparison();
+      syncQuery();
+    });
     const staticCsv = csv.getAttribute('href');
     const chart = root.querySelector('[data-built-chart]');
     const latestLabel = root.querySelector('[data-latest-label]');
@@ -213,8 +247,15 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
 
       const delta = pair.current.value - pair.baseline.value;
       const percentUnit = entry.unit.ru.trim().startsWith('%');
-      const unit = percentUnit ? t.percentagePoints : displayUnit(entry, lang);
+      const unit = percentUnit ? percentagePoints(delta, lang) : displayUnit(entry, lang);
       root.querySelector('[data-difference]').textContent = `${amount(entry, delta, lang, true)} ${unit}`;
+      if (delta !== 0) {
+        const direction = delta > 0
+          ? {ru:'Больше на', uz:'Oʻsish', en:'Increase of'}
+          : {ru:'Меньше на', uz:'Kamayish', en:'Decrease of'};
+        const change = amount(entry, Math.abs(delta), lang);
+        comparisonNote.textContent = `${direction[lang]} ${change} ${unit} · ${observationLabel(entry, pair.baseline.period, lang)} → ${observationLabel(entry, pair.current.period, lang)}`;
+      }
       relativeCell.hidden = percentUnit || pair.baseline.value <= 0 || pair.current.value < 0;
       if (!relativeCell.hidden) {
         root.querySelector('[data-relative]').textContent = `${formatChange(delta / pair.baseline.value * 100, lang)} %`;
@@ -226,16 +267,26 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
     }
 
     function syncQuery() {
-      writeCatalogQuery({ year: requestedYear, compare: requestedComparison });
+      writeCatalogQuery({ year: requestedYear, compare: requestedComparison, full: full.checked ? '1' : '' });
       const destination = new URL(catalogUrl);
+      if (full.checked) destination.searchParams.set('full','1');
       if (year.value) destination.searchParams.set('year', year.value);
       for (const key of ['q', 'topic']) {
         const value = params.get(key);
         if (value) destination.searchParams.set(key, value);
       }
       back.href = destination.href;
+      for (const link of root.querySelectorAll('[data-related]')) {
+        const url = new URL(link.href);
+        url.search = '';
+        if (year.value) url.searchParams.set('year', year.value);
+        if (comparison.value) url.searchParams.set('compare', comparison.value);
+        if (full.checked) url.searchParams.set('full','1');
+        link.href = url.href;
+      }
       if (regional) {
         const link = new URL(regionUrl);
+        if (full.checked) link.searchParams.set('full','1');
         if (year.value) link.searchParams.set('year', year.value);
         if (comparison.value) link.searchParams.set('compare', comparison.value);
         regional.href = link.href;
@@ -260,8 +311,10 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
       empty.hidden = Boolean(series.length);
       if (!series.length) return;
       const latest = series.at(-1);
-      latestLabel.textContent = year.value ? t.latestInYear : t.latest;
-      latestValue.textContent = amount(entry, latest.value, lang);
+      latestLabel.textContent = year.value ? t.latestInYear : t.latestFigure;
+      const headline = numberParts(entry, latest.value, lang);
+      latestValue.textContent = headline.number;
+      root.querySelector('[data-unit]').textContent = [headline.scale, displayUnit(entry, lang)].filter(Boolean).join(' ');
       latestPeriod.dateTime = observationDate(entry, latest.period);
       latestPeriod.textContent = observationLabel(entry, latest.period, lang);
       updateTrend(chart, { ...entry, series }, lang);
@@ -301,7 +354,8 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
       syncQuery();
     });
     fetchPublishedSeries(built.id).then(published => {
-      [entry] = applyPublishedEntries([built], published);
+      [entry] = applyPublishedEntries([{ ...built, fullNumbers:full.checked }], published);
+      checkScale();
       root.querySelector('[data-fallback]').hidden = published.length > 0;
       retrieved.dateTime = entry.retrieved_at;
       retrieved.textContent = formatPeriod(entry.retrieved_at, lang);

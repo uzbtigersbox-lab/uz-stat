@@ -1,5 +1,5 @@
 import { regionalCsvRows } from '../../../regions.mjs';
-import snapshot from '../../../../data/regions.json';
+import { regional as snapshot } from '../../../snapshots.mjs';
 
 export function getStaticPaths() {
   return snapshot.indicators.map((indicator) => ({
