@@ -56,6 +56,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
         <nav id="main-menu" class="section-links" aria-label={t.navigation}>
           <a href={home[lang]} aria-current={!page ? 'page' : undefined}>{t.home}</a>
           <a href={home[lang] + 'catalog/'} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{lang === 'en' ? 'Catalogue' : lang === 'ru' ? 'Каталог' : 'Katalog'}</a>
+          <a href={home[lang] + 'people/'} aria-current={page === 'people' ? 'page' : undefined}>{lang === 'ru' ? '100 человек' : lang === 'en' ? '100 people' : '100 kishi'}</a>
           <a href={home[lang] + 'regions/'} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
           <a href={home[lang] + 'sports/'} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
           <a href={home[lang] + 'sources/'} aria-current={page === 'sources' ? 'page' : undefined}>{t.sources}</a>

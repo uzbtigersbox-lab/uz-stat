@@ -30,7 +30,7 @@ try {
   for (const locale of ['', 'ru/', 'en/']) {
     const en = locale === 'en/';
     const go = path => page.goto(origin + base + locale + path);
-    for (const path of ['', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
+    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -56,7 +56,7 @@ try {
     await go('');
     await page.setViewportSize({width:390,height:825});
     await page.locator('.menu-toggle').click();
-    assert.equal(await page.locator('.section-links a:visible').count(),5);
+    assert.equal(await page.locator('.section-links a:visible').count(),6);
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('.section-links').isHidden());
     await page.locator('.languages summary').click();
@@ -72,6 +72,34 @@ try {
       const shares = await group.locator('strong').allTextContents();
       assert.equal(shares.reduce((sum,value) => sum + Math.round(parseFloat(value.replace(',','.')) * 100),0), 10000);
     }
+    assert.equal(await page.locator('.portrait-link i').count(),100);
+    await page.locator('.portrait-link').click();
+    assert.equal(await page.locator('.portrait-pair i').count(),200);
+    await page.locator('[data-topic=internet]').click();
+    const years = page.locator('.portrait-pair select');
+    await years.last().selectOption('2020');
+    await years.first().selectOption('2010');
+    assert.equal(await page.locator('.portrait-diff h2 span').textContent(),'2010 → 2020');
+    await page.reload();
+    await page.locator('[data-topic=internet][aria-pressed=true]').waitFor();
+    assert.equal(await years.last().inputValue(),'2020');
+    for (const button of await page.locator('.portrait-topics button').all()) {
+      await button.click();
+      for (const legend of await page.locator('.portrait-legend').all()) {
+        const values = await legend.locator('strong').allTextContents();
+        assert.equal(values.reduce((sum,v) => sum + Number(v),0),100);
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),0);
+      assert.match(await page.locator('[data-export]').getAttribute('href'),/^blob:/);
+    }
+    await page.locator('[data-topic=residence]').click();
+    await page.locator('[data-region]').selectOption('tashkent-city');
+    assert.deepEqual(await page.locator('[data-side="1"] strong').allTextContents(),['100','0']);
+    assert.equal(new URL(page.url()).searchParams.get('region'), 'tashkent-city');
+    await page.locator('[data-topic=poverty]').click();
+    assert.equal(await page.locator('[data-region]').inputValue(),'tashkent-city');
+    assert.match(await page.locator('.related-data a').first().getAttribute('href'),/regions.*poverty-rate.*tashkent-city/);
+    await go('');
     await page.locator('[data-map-metric]').selectOption('average-wage');
     await page.locator('[data-area-select]').selectOption('navoi');
     const value = await page.locator('[data-map-value]').textContent();

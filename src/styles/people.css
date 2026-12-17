@@ -1,0 +1,34 @@
+.portrait,.portrait-link {
+  --first:light-dark(#135cd0,#7cb6ff);
+  --second:light-dark(#008775,#37d1bb);
+  --third:light-dark(#b95504,#ffb45b)
+}
+[data-group="0"] { --group:var(--first) }
+[data-group="1"] { --group:var(--second) }
+[data-group="2"] { --group:var(--third) }
+.people { display:grid; width:100%; grid-template-columns:repeat(20,1fr); gap:.35rem .16rem }
+.people i {
+  background:var(--group); aspect-ratio:2/3;
+  mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 18 30' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='9' cy='4' r='3.6'/%3E%3Cpath d='M6 9h6a4 4 0 0 1 4 4v6a1.4 1.4 0 0 1-2.8 0v-5h-.7v14a1.5 1.5 0 0 1-3 0v-8h-1v8a1.5 1.5 0 0 1-3 0V14h-.7v5A1.4 1.4 0 0 1 2 19v-6a4 4 0 0 1 4-4'/%3E%3C/svg%3E") center/contain no-repeat
+}
+.people-key { display:flex; align-items:center; gap:.5rem; color:var(--secondary) }
+.people-key::before { content:''; flex:none; width:.68rem; height:.68rem; border-radius:50%; background:var(--group) }
+.portrait-link { display:grid; grid-template-columns:1fr 1.22fr 1fr; gap:clamp(1rem,3vw,3rem); align-items:center; margin-top:var(--gap); color:var(--ink); background:linear-gradient(115deg,var(--accent-bg),var(--surface) 47%) }
+.portrait-link:hover { text-decoration:none; border-color:var(--accent) }
+.portrait-link h2 { font-size:clamp(1.35rem,2.1vw,1.8rem); text-wrap:balance }
+.portrait-link small { display:block; color:var(--muted); margin-bottom:.4rem; font-size:.86rem }
+.portrait-link .more { display:block; margin-top:.72rem; color:var(--accent); font-size:.92rem; font-weight:600 }
+.portrait-link:hover .more { text-decoration:underline }
+.portrait-link .people-key { font-size:.92rem; padding-block:.38rem }
+.portrait-link .people-key+.people-key { border-top:1px solid var(--line) }
+.portrait-link strong { color:var(--ink); margin-left:auto; font-size:1.25rem; font-variant-numeric:tabular-nums }
+@media(max-width:60rem) {
+  .portrait-link { grid-template-columns:1.25fr 1fr }
+  .portrait-link>div:first-child { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; gap:.35rem 1rem }
+  .portrait-link small { width:100%; margin:0 }
+  .portrait-link .more { margin:0 }
+}
+@media(max-width:40rem) {
+  .portrait-link { grid-template-columns:1fr }
+  .portrait-link .people { max-width:25rem; margin:auto }
+}

@@ -82,7 +82,7 @@ button,select,input { font:inherit; color:inherit }
 .footer .container { gap:1rem 2rem; flex-wrap:wrap; justify-content:space-between; color:var(--muted); font-size:.875rem }
 .footer .brand { font-size:1.14rem }
 .footer p { max-width:55ch }
-@media(max-width:60rem) {
+@media(max-width:67rem) {
   .masthead-inner { min-height:4.25rem; flex-wrap:wrap; gap:.2rem }
   .brand { font-size:1.25rem; gap:.42rem }
   .brand img { width:2.25rem; height:2.25rem }

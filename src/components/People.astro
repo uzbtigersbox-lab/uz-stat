@@ -1,0 +1,7 @@
+---
+import '../styles/people.css';
+const { counts } = Astro.props;
+---
+<div class="people" aria-hidden="true">
+  {counts.flatMap((count, i) => Array.from({length:count}, () => <i data-group={i}></i>))}
+</div>
