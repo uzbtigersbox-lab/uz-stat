@@ -2,7 +2,7 @@ export const catalogCopy = {
   en: {
     title:'Statistics catalogue',
     description:'Official statistics for Uzbekistan. Each indicator shows its latest published figure unless you select a year.',
-    categories:{ population:'Population', economy:'Economy', prices:'Prices and exchange rates', labor:'Labour market', wages:'Wages by industry', trade:'Trade', social:'Social indicators' },
+    categories:{ population:'Population', economy:'Economy', prices:'Prices and exchange rates', labor:'Labour market', wages:'Wages by industry', trade:'Trade', social:'Social indicators', health:'Health', education:'Education', digital:'Digital access', environment:'Environment and energy' },
     search:'Search the catalogue', download:'Download selection as CSV', unavailable:'No data for that year. Choose another year.',
     fallback:'Could not load updates. Showing the last saved data.', periodLabel:'Observation period', dataCoverage:'Available data',
     explore:'Selected point', goRegion:'Compare regions', reset:'Clear filters', category:'Topic', allCategories:'All topics',
@@ -15,7 +15,7 @@ export const catalogCopy = {
   ru: {
     title: 'Каталог статистики',
     description: 'Показатели Узбекистана по данным официальных источников. По умолчанию показано последнее опубликованное наблюдение для каждого ряда.',
-    categories: { population: 'Население', economy: 'Экономика', prices: 'Цены и курсы', labor: 'Рынок труда', wages: 'Зарплаты по отраслям', trade: 'Торговля', social: 'Социальная сфера' },
+    categories: { population: 'Население', economy: 'Экономика', prices: 'Цены и курсы', labor: 'Рынок труда', wages: 'Зарплаты по отраслям', trade: 'Торговля', social: 'Социальная сфера', health:'Здоровье', education:'Образование', digital:'Связь и интернет', environment:'Природа и энергия' },
     search: 'Поиск по каталогу',
     download: 'Скачать выборку в CSV',
     unavailable: 'Запрошенный год недоступен. Проверьте выбранный период.',
@@ -49,7 +49,7 @@ export const catalogCopy = {
   uz: {
     title: 'Statistika katalogi', latestFigure: 'Soʻnggi qiymat',
     description: 'Rasmiy manbalardagi Oʻzbekiston koʻrsatkichlari. Dastlab har bir qatorning eng soʻnggi eʼlon qilingan qiymati koʻrsatiladi.',
-    categories: { population: 'Aholi', economy: 'Iqtisodiyot', prices: 'Narxlar va kurslar', labor: 'Mehnat bozori', wages: 'Tarmoqlar boʻyicha ish haqi', trade: 'Savdo', social: 'Ijtimoiy soha' },
+    categories: { population: 'Aholi', economy: 'Iqtisodiyot', prices: 'Narxlar va kurslar', labor: 'Mehnat bozori', wages: 'Tarmoqlar boʻyicha ish haqi', trade: 'Savdo', social: 'Ijtimoiy soha', health:'Salomatlik', education:'Taʼlim', digital:'Aloqa va internet', environment:'Tabiat va energiya' },
     search: 'Katalogdan qidirish',
     download: 'Tanlangan maʼlumotlarni CSV formatida yuklab olish',
     unavailable: 'Soʻralgan yil uchun maʼlumot yoʻq. Tanlangan davrni tekshiring.',

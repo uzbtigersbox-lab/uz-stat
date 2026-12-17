@@ -2,7 +2,7 @@ import { catalog } from '../snapshots.mjs';
 import { athletes } from '../sports-data.mjs';
 
 export function GET({ site }) {
-  const routes = ['', 'catalog/', 'regions/', 'sports/', 'sources/',
+  const routes = ['', 'catalog/', 'people/', 'regions/', 'sports/', 'sources/',
     ...catalog.entries.map(({ id }) => `catalog/${id}/`),
     ...athletes.map(({ id }) => `sports/${id}/`)];
   const links = site ? ['', 'ru/', 'en/'].flatMap(locale => routes.map(route => {

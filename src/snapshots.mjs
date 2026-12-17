@@ -118,10 +118,30 @@ const descriptions = {
   'higher-education-graduates':notes['higher-education-graduates'] + ' SIAT reports zero for Navoi in 1990 and 1991.',
   physicians:'Doctors per 10,000 residents.', 'hospital-beds':'Hospital beds per 10,000 residents.',
 };
+const extraNotes = {
+  subscriptions: {
+    ru:'Считаются подключения. У одного человека их может быть несколько, поэтому на 100 жителей иногда приходится больше 100 подключений.',
+    uz:'Ulanishlar hisoblanadi. Bir kishida bir nechta ulanish boʻlishi mumkin, shuning uchun 100 kishiga 100 dan ortiq ulanish toʻgʻri kelishi mumkin.',
+    en:'The measure counts subscriptions. People can have several, so the total may exceed 100 per 100 residents.',
+  },
+  enrolment: {
+    ru:'Число учащихся всех возрастов делим на численность населения официального возраста обучения на этой ступени. Результат может превышать 100%.',
+    uz:'Barcha yoshdagi oʻquvchilar soni ushbu bosqichda oʻqish uchun belgilangan rasmiy yoshdagi aholi soniga boʻlinadi. Natija 100 foizdan oshishi mumkin.',
+    en:'All students at this level, regardless of age, are counted relative to the population of official school age for the level. The ratio can exceed 100%.',
+  },
+  water: {
+    ru:'Улучшенный источник воды находится на территории домохозяйства. Вода доступна при необходимости и не содержит фекальных и приоритетных химических загрязнений.',
+    uz:'Yaxshilangan suv manbai uy xoʻjaligi hududida joylashgan. Suv kerak paytda mavjud va najas hamda asosiy kimyoviy ifloslantiruvchilardan xoli.',
+    en:'An improved water source is on the premises, available when needed and free from faecal and priority chemical contamination.',
+  },
+};
 function localize(entry, regional = false) {
   const id = entry.id.replace(/^siat-/, '');
-  const title = regional && id === 'gdp-per-capita' ? 'Gross regional product per person' : names[id];
-  const unit = id.startsWith('cbu-') ? 'UZS per ' + id.slice(4).toUpperCase() : units[entry.unit.ru];
+  const title = regional && id === 'gdp-per-capita' ? 'Gross regional product per person' : entry.title.en ?? names[id];
+  const unit = id.startsWith('cbu-') ? 'UZS per ' + id.slice(4).toUpperCase() : entry.unit.en ?? units[entry.unit.ru];
+  const explanation = id.endsWith('-enrolment') ? extraNotes.enrolment :
+    id === 'wdi-safe-water' ? extraNotes.water :
+    entry.unit.ru === 'подключений на 100 жителей' ? extraNotes.subscriptions : null;
   const source = sources[regional ? 'siat' : entry.source.id];
   if (!title || !unit || !source || (entry.notes && !note(id)) || (regional && !descriptions[id])) {
     throw new Error('Missing English metadata for ' + entry.id);
@@ -130,6 +150,7 @@ function localize(entry, regional = false) {
     ...entry, title:{...entry.title, en:title}, unit:{...entry.unit, en:unit},
     source:{...entry.source, name:{...entry.source.name, en:source}},
     ...(entry.notes && {notes:{...entry.notes, en:note(id)}}),
+    ...(explanation && {notes:explanation}),
     ...(regional && {description:{...entry.description, en:descriptions[id]}}),
   };
 }

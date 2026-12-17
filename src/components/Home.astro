@@ -4,6 +4,8 @@ import { athletes } from '../sports-data.mjs';
 import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
 import { breakdowns, breakdownValues, currencies, features, rate, summary } from '../overview.mjs';
+import People from './People.astro';
+import { topics as portraits, portraitCopy, portraitSeries } from '../portrait.mjs';
 import Layout from './Layout.astro';
 import RegionMap from './RegionMap.astro';
 import Icon from './Icon.astro';
@@ -33,7 +35,14 @@ const pairs = breakdowns.map(group => group.ids.map(id => {
   const {retrieved_at, series, cumulative, frequency} = getEntry(id);
   return {id, retrieved_at, cumulative, frequency, series:series.slice(-1)};
 }));
+const age = portraits[0];
+const ages = age.ids.map(id => {
+  const {retrieved_at, series} = getEntry(id);
+  return {id, retrieved_at, series:series.slice(-1)};
+});
+const current = portraitSeries(age,ages).at(-1);
 const data = {
+  ages,
   pairs,
   indicators, fx:fx.map(({id,retrieved_at,series}) => ({id,retrieved_at,series:series.slice(-2)})),
   regional:{regions:regional.regions, indicators:metrics.map(([id])=>regional.indicators.find(entry=>entry.id===id))},
@@ -97,6 +106,17 @@ const data = {
       </div>
       <p class="delta-note">{en ? 'Changes are year on year. Inflation changes are shown in percentage points.' : ru ? 'Изменения за год. Инфляция сравнивается в процентных пунктах (п. п.).' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan. Inflyatsiya farqi foiz bandlarida berilgan.'}</p>
     </section>
+    <a href={home+'people/'} class="portrait-link panel">
+      <div>
+        <small>{age.title[lang]} · <time>{current.year}</time></small>
+        <h2>{portraitCopy.title[lang]}</h2>
+        <span class="more">{portraitCopy.action[lang]} →</span>
+      </div>
+      <People counts={current.counts}/>
+      <div>
+        {age.labels.map((label,i) => <div class="people-key" data-group={i}>{label[lang]}<strong>{current.counts[i]}</strong></div>)}
+      </div>
+    </a>
     <div class="dash">
       <section class="map-panel panel">
         <div class="panel-heading">
@@ -159,6 +179,7 @@ const data = {
   </section>
 </Layout>
 <script>
+  import { topics as portraits, portraitSeries } from '../portrait.mjs';
   import { copy, formatPeriod } from '../content.mjs';
   import { applyPublishedEntries, fetchPublishedCatalog, fetchStatisticsSnapshot } from '../catalog.mjs';
   import { applyRegionalSnapshot } from '../regions.mjs';
@@ -175,6 +196,17 @@ const data = {
       el.dataset.negative = String(value.startsWith('-'));
     }
     fetchPublishedCatalog('highlights').then(published => {
+      const age = portraitSeries(portraits[0], applyPublishedEntries(built.ages,published)).at(-1);
+      if (age) {
+        const panel = section.querySelector('.portrait-link');
+        panel.querySelector('time').textContent = age.year;
+        const figures = panel.querySelectorAll('i');
+        let index = 0;
+        panel.querySelectorAll('strong').forEach((label,i) => {
+          label.textContent = age.counts[i];
+          for (let j=0; j<age.counts[i]; j++) figures[index++].dataset.group = i;
+        });
+      }
       const entries = applyPublishedEntries(built.indicators, published);
       const lastCheck = entries.map(entry => entry.retrieved_at).sort()[0];
       date.dateTime = lastCheck;

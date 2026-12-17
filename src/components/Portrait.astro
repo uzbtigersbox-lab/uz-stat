@@ -1,0 +1,190 @@
+---
+import Layout from './Layout.astro';
+import People from './People.astro';
+import { catalog, regional } from '../snapshots.mjs';
+import { copy, formatValue, formatChange } from '../content.mjs';
+import { catalogCopy } from '../catalog.mjs';
+import { topics, portraitCopy, portraitSeries, choosePeriods } from '../portrait.mjs';
+import '../styles/portrait.css';
+
+const { lang } = Astro.props;
+const home = import.meta.env.BASE_URL + (lang === 'uz' ? '' : lang + '/');
+const entries = catalog.entries.filter(entry => topics.some(topic => topic.ids.includes(entry.id)))
+  .map(({id,series,retrieved_at,title,source}) => ({id,series,retrieved_at,name:title[lang],source:source.name[lang]}));
+const regionalInputs = {
+  regions:regional.regions.map(({id}) => ({id})),
+  indicators:regional.indicators.filter(entry => ['urban-population','rural-population','poverty-rate'].includes(entry.id))
+    .map(({id,series,retrieved_at,unit,title,source}) => ({id,series,retrieved_at,unit,name:title[lang],source:source.name[lang]})),
+};
+const t = portraitCopy;
+const topic = topics[0];
+const {first,last} = choosePeriods(portraitSeries(topic,entries));
+---
+<Layout lang={lang} page="people" title={t.title[lang]} description={t.intro[lang]}>
+  <section class="portrait" data-portrait={lang} data-home={home}>
+    <header class="report-heading"><div><h1>{t.title[lang]}</h1><p>{t.intro[lang]}</p></div></header>
+    <nav class="portrait-topics" aria-label={catalogCopy[lang].category} hidden>
+      {topics.map(item => <button type="button" data-topic={item.id} aria-pressed={topic === item}>{item.title[lang]}</button>)}
+    </nav>
+    <label class="portrait-area" hidden>{copy[lang].regions}
+      <select data-region>
+        <option value="">{lang === 'ru' ? 'Весь Узбекистан' : lang === 'en' ? 'All of Uzbekistan' : 'Butun Oʻzbekiston'}</option>
+        {regional.regions.map(({id,name}) => <option value={id}>{name[lang]}</option>)}
+      </select>
+    </label>
+    <h2 data-question>{topic.question[lang]}</h2>
+    <div class="portrait-pair">
+      {[first,last].map((point,side) => <section class="panel" data-side={side}>
+        <label>{(side ? t.last : t.first)[lang]}<select><option>{point.year}</option></select></label>
+        <People counts={point.counts}/>
+        <div class="portrait-legend">
+          {topic.labels.map((name,i) => <div class="people-key" data-group={i}>
+            <span>{name[lang]}</span><strong>{point.counts[i]}</strong><small>{formatValue(point.shares[i],lang)} %</small>
+          </div>)}
+        </div>
+      </section>)}
+    </div>
+    <section class="portrait-diff panel" aria-live="polite" aria-atomic="true">
+      <div class="panel-heading"><h2>{t.change[lang]} <span>{first.year} → {last.year}</span></h2>
+        <a data-export download hidden>{copy[lang].download} ↓</a>
+      </div>
+      <div data-changes>
+        {topic.labels.map((name,i) => <div class="people-key" data-group={i}><span>{name[lang]}</span>
+          <strong>{formatChange(last.shares[i]-first.shares[i],lang)} {catalogCopy[lang].percentagePoints}</strong></div>)}
+      </div>
+      <p>{t.note[lang]}</p>
+    </section>
+    <section class="panel related-data">
+      <h2>{t.sources[lang]}</h2>
+      <ul>{topic.ids.map(id => <li><a href={home+'catalog/'+id+'/'}>{entries.find(item=>item.id===id).name}</a></li>)}</ul>
+    </section>
+    <p class="status-note" data-fallback hidden>{catalogCopy[lang].fallback}</p>
+    <script is:inline type="application/json" data-inputs set:html={JSON.stringify({entries,regionalInputs}).replaceAll('<','\\u003c')}></script>
+  </section>
+</Layout>
+<script>
+  import { applyRegionalSnapshot } from '../regions.mjs';
+  import { topics, portraitSeries, choosePeriods, areaSeries } from '../portrait.mjs';
+  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, fetchStatisticsSnapshot, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
+  import { formatChange, formatValue } from '../content.mjs';
+  const root = document.querySelector('[data-portrait]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.portrait;
+    const params = new URLSearchParams(location.search);
+    let topic = topics.find(item => item.id === params.get('topic')) ?? topics[0];
+    let { entries, regionalInputs } = JSON.parse(root.querySelector('[data-inputs]').textContent);
+    const area = root.querySelector('[data-region]');
+    if (regionalInputs.regions.some(item => item.id === params.get('region'))) area.value = params.get('region');
+    let requestedRegions = false;
+    let regionFailed = false;
+    let indexFailed = false;
+    function refreshSelection() {
+      const url = new URL(location.href);
+      render(url.searchParams.get('from'),url.searchParams.get('to'));
+    }
+    const sides = [...root.querySelectorAll('[data-side]')];
+    const [from,to] = root.querySelectorAll('.portrait-pair select');
+    const csv = root.querySelector('[data-export]');
+    const nav = root.querySelector('.portrait-topics');
+    const options = rows => rows.map(({year}) => new Option(year,year));
+    function line(i, value, percent) {
+      const row = document.createElement('div');
+      row.className = 'people-key';
+      row.dataset.group = i;
+      const label = document.createElement('span');
+      label.textContent = topic.labels[i][lang];
+      const count = document.createElement('strong');
+      count.textContent = value;
+      row.append(label,count);
+      if (percent !== undefined) {
+        const part = document.createElement('small');
+        part.textContent = formatValue(percent,lang) + ' %';
+        row.append(part);
+      }
+      return row;
+    }
+    function render(start, end) {
+      const ids = topic.id === 'residence' ? ['urban-population','rural-population'] : topic.id === 'poverty' ? ['poverty-rate'] : [];
+      area.parentElement.hidden = !ids.length;
+      const region = ids.length ? area.value : '';
+      root.querySelector('[data-fallback]').hidden = !(region ? regionFailed : indexFailed);
+      if (region && !requestedRegions) {
+        requestedRegions = true;
+        fetchStatisticsSnapshot('regions.json').then(published => {
+          regionFailed = !Array.isArray(published?.indicators);
+          regionalInputs.indicators = applyRegionalSnapshot(regionalInputs, published);
+          if (!area.parentElement.hidden && area.value) refreshSelection();
+        });
+      }
+      const series = region ? areaSeries(topic, regionalInputs.indicators, region) : portraitSeries(topic,entries);
+      const { first, last } = choosePeriods(series, start, end);
+      from.replaceChildren(...options(series.filter(p => p.year < last.year)));
+      to.replaceChildren(...options(series.slice(1)));
+      from.value = first.year;
+      to.value = last.year;
+      root.querySelector('[data-question]').textContent = topic.question[lang];
+      for (const button of nav.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(button.dataset.topic === topic.id));
+      }
+      for (const [index,point] of [first,last].entries()) {
+        const icons = sides[index].querySelectorAll('i');
+        let next = 0;
+        point.counts.forEach((count,i) => {
+          for (let j=0; j<count; j++) icons[next++].dataset.group = i;
+        });
+        sides[index].querySelector('.portrait-legend').replaceChildren(...point.counts.map((n,i) => line(i,n,point.shares[i])));
+      }
+      root.querySelector('.portrait-diff h2 span').textContent = first.year + ' → ' + last.year;
+      root.querySelector('[data-changes]').replaceChildren(...last.shares.map((value,i) =>
+        line(i,formatChange(value - first.shares[i],lang) + ' ' + catalogCopy[lang].percentagePoints)));
+      const sources = region ? regionalInputs.indicators : entries;
+      root.querySelector('ul').replaceChildren(...(region ? ids : topic.ids).map(id => {
+        const entry = sources.find(item => item.id === id);
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        const path = region ? 'regions/?indicator=' + id + '&region=' + region + '&' : 'catalog/' + id + '/?';
+        a.href = root.dataset.home + path + 'year=' + last.year + '&compare=' + first.year;
+        a.textContent = entry.name;
+        const source = document.createElement('small');
+        source.textContent = entry.source;
+        li.append(a,source);
+        return li;
+      }));
+      setCsvDownload(csv,'uzbekistan-' + topic.id + (region ? '-' + region : '') + '.csv', [
+        'year,group,percent,people_per_100,indicator,area',
+        ...series.flatMap(point => point.shares.map((share,i) =>
+          [point.year, '"' + topic.labels[i][lang].replaceAll('"','""') + '"', share, point.counts[i],
+           topic.ids[i] ?? 'complement-of-' + topic.ids[0],region || 'UZB'].join(','))),
+      ]);
+      csv.hidden = false;
+    }
+    function update(start, end) {
+      render(start, end);
+      writeCatalogQuery({topic:topic.id,from:from.value,to:to.value,region:area.parentElement.hidden ? null : area.value});
+    }
+    nav.addEventListener('click', event => {
+      const item = topics.find(t => t.id === event.target.dataset.topic);
+      if (!item || topic === item) return;
+      topic = item;
+      update();
+    });
+    area.addEventListener('change', () => update(from.value,to.value));
+    for (const select of [from,to]) select.addEventListener('change', () => update(from.value,to.value));
+    nav.hidden = false;
+    render(params.get('from'),params.get('to'));
+    fetchPublishedCatalog('index').then(published => {
+      indexFailed = !published.length;
+      if (!area.value || area.parentElement.hidden) root.querySelector('[data-fallback]').hidden = !indexFailed;
+      const next = applyPublishedEntries(entries, published);
+      if (next.some((entry,i) => entry !== entries[i])) {
+        // Do not combine partial updates that would remove a comparable year.
+        for (const item of topics) {
+          const validYears = new Set(portraitSeries(item,next).map(row => row.year));
+          if (portraitSeries(item,entries).some(row => !validYears.has(row.year))) return;
+        }
+        entries = next;
+        refreshSelection();
+      }
+    });
+  }
+</script>

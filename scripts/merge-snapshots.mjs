@@ -17,6 +17,12 @@ const compatible = historical.entries.filter(item => {
     current.retrieved_at < item.retrieved_at;
 });
 const entries = applyPublishedEntries(release.entries, compatible);
+for (const [index, entry] of entries.entries()) {
+  if (entry !== release.entries[index] && entry.source.extract) {
+    const { extract, ...source } = entry.source;
+    entry.source = source;
+  }
+}
 const raw = join('raw', 'catalog');
 const copied = new Set();
 for (const [index, entry] of entries.entries()) {

@@ -1,0 +1,28 @@
+.portrait-area { max-width:22rem; margin-bottom:1rem }
+.portrait-topics { display:flex; flex-wrap:wrap; gap:.52rem; margin-bottom:1.6rem }
+.portrait-topics button { font-size:.9rem; padding:.5rem .9rem; min-height:2.62rem; font-weight:560; background:var(--surface); color:var(--secondary); border-radius:.65rem; border:1px solid var(--edge) }
+.portrait-topics button:hover { border-color:var(--accent) }
+.portrait-topics button[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:white }
+.portrait-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--gap); margin:1.2rem 0 }
+.portrait [data-question] { text-wrap:balance }
+.portrait-pair label { display:flex; align-items:center; justify-content:space-between; gap:.7rem; font-size:1.04rem }
+.portrait-pair select { width:8rem; font-size:1.22rem; font-weight:650; padding-block:.35rem }
+.portrait-pair .people { margin:1.5rem auto; max-width:32rem }
+.portrait-legend .people-key { padding:.6rem 0; border-top:1px solid var(--line); font-size:.94rem; line-height:1.35 }
+.portrait-legend strong,.portrait-legend small { font-variant-numeric:tabular-nums; color:var(--ink) }
+.portrait-legend strong { margin-left:auto; font-size:1.25rem }
+.portrait-legend small { font-size:.9rem; color:var(--muted); text-align:end; width:5rem; flex-shrink:0 }
+.portrait-legend .people-key:last-child { padding-bottom:0 }
+.portrait-diff h2 span { white-space:nowrap; color:var(--accent) }
+.portrait-diff [data-changes] { display:grid; gap:.8rem; grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr)); margin:1rem 0 }
+.portrait-diff .people-key { display:grid; grid-template-columns:auto 1fr; align-content:start; gap:.25rem .55rem; padding:.9rem; background:var(--muted-surface); border-radius:.72rem; font-size:.9rem }
+.portrait-diff strong { grid-column:2; font-size:1.14rem; color:var(--ink) }
+.portrait-diff p,.portrait .related-data small { color:var(--muted); font-size:.89rem }
+.portrait .related-data li { align-items:center }
+@media(max-width:50rem) {
+  .portrait-pair { grid-template-columns:1fr }
+  .portrait-topics { gap:.4rem; margin-bottom:1.2rem }
+  .portrait-topics button { font-size:.84rem; padding:.44rem .62rem }
+  .portrait-legend .people-key { font-size:.86rem }
+  .portrait-legend small { width:4.4rem; font-size:.82rem }
+}
