@@ -7,6 +7,7 @@ import { amount, numberParts, displayUnit, observationDate, observationLabel } f
 import { annualChange } from '../src/year-comparison.mjs';
 import { definitions } from '../scripts/catalog-siat-definitions.mjs';
 import { currencies, features, rate, sparkline, summary } from '../src/overview.mjs';
+import { comparableTrend, chartGeometry } from '../src/trend.mjs';
 import paths from '../src/region-paths.json' with {type:'json'};
 
 const get = id => catalog.entries.find(item => item.id === id);
@@ -59,6 +60,21 @@ test('regional comparisons preserve all territories and reject missing years', (
     const updated = applyRegionalSnapshot(regional, truncated);
     assert.equal(updated.find(item => item.id === metric.id), metric);
   }
+});
+
+test('year-to-date trends compare the same months and leave missing years blank', () => {
+  const entry = { ...get('siat-quarterly-gdp-ytd'), series:[
+    {period:'2022-09', value:30}, {period:'2022-12', value:40},
+    {period:'2023-09', value:35}, {period:'2025-09', value:46},
+  ] };
+  const trend = comparableTrend(entry);
+  assert.deepEqual(trend.series.map(point => point.period), ['2022-09','2023-09','2025-09']);
+  assert.deepEqual(chartGeometry(trend, 'ru').groups.map(group => group.length), [2,1]);
+  assert.deepEqual(chartGeometry(entry, 'ru').groups.map(group => group.length), [2,1,1]);
+  const singleYear = { ...entry, series:entry.series.slice(0,2) };
+  assert.equal(comparableTrend(singleYear), singleYear);
+  const regular = { ...entry, cumulative:false };
+  assert.equal(comparableTrend(regular), regular);
 });
 
 test('homepage charts use comparable periods and valid units', () => {

@@ -12,26 +12,33 @@ const max = Math.max(...Object.values(latest.values));
 const initial = ids.find(id => latest.values[id] === max);
 ---
 <div class="map-content" data-region-map data-locale={lang}>
-  <svg viewBox="-2 0 697 456" role="group" aria-label={copy[lang].regions}>
-    {ids.map(id => {
-      const name = regions.find(item => item.id === id).name[lang];
-      const value = latest.values[id];
-      return <g data-area={id} role="button" tabindex="0" aria-pressed={id === initial}
-        aria-label={name} style={`--level:${Math.round(100 * (value-min)/(max-min||1))}%`}>
-        <path d={paths[id]} fill-rule="evenodd" />
-        {id === 'tashkent-city' && <circle cx="534" cy="230" r="9"/>}
-      </g>;
-    })}
-  </svg>
+  <div class="map-plot">
+    <svg viewBox="-2 0 697 456" role="group" aria-label={copy[lang].regions}>
+      {ids.map(id => {
+        const name = regions.find(item => item.id === id).name[lang];
+        const value = latest.values[id];
+        return <g data-area={id} role="button" tabindex="0" aria-pressed={id === initial}
+          data-name={name} aria-label={name + ', ' + amount(metric,value,lang) + ' ' + displayUnit(metric,lang)} style={`--level:${Math.round(100 * (value-min)/(max-min||1))}%`}>
+          <path d={paths[id]} fill-rule="evenodd" />
+          {id === 'tashkent-city' && <circle cx="534" cy="230" r="9"/>}
+        </g>;
+      })}
+    </svg>
+    <div class="map-tip" aria-hidden="true" hidden><b></b><span></span></div>
+  </div>
   <div class="map-readout">
     <select data-area-select aria-label={view.region}>
       {regions.map(({id,name}) => <option value={id} selected={id === initial}>{name[lang]}</option>)}
     </select>
     <div aria-live="polite">
+      <span data-map-rank>{view.rank(1,ids.length)}</span>
       <strong data-map-value>{amount(metric, max, lang)}</strong>
       <span data-map-unit>{displayUnit(metric, lang)} · {observationLabel(metric, latest.period, lang)}</span>
     </div>
-    <div class="map-key" aria-hidden="true"><span>{amount(metric, min,lang)}</span><span>{amount(metric, max,lang)}</span></div>
+    <div class="map-key" aria-hidden="true">
+      <span>{lang === 'ru' ? 'Мин.' : 'Min'} <b>{amount(metric, min,lang)}</b></span>
+      <span>{lang === 'ru' ? 'Макс.' : 'Max'} <b>{amount(metric, max,lang)}</b></span>
+    </div>
     {home && <a class="map-link" href={home+'regions/'}>{copy[lang].compareRegions}</a>}
   </div>
 </div>

@@ -7,6 +7,7 @@ import Icon from './Icon.astro';
 import FullNumbers from './FullNumbers.astro';
 import Layout from './Layout.astro';
 import Trend from './Trend.astro';
+import { comparableTrend } from '../trend.mjs';
 
 const { entry, lang } = Astro.props;
 const t = catalogCopy[lang];
@@ -14,6 +15,7 @@ const shared = copy[lang];
 const base = import.meta.env.BASE_URL;
 const catalogPath = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
 const latest = entry.series.at(-1);
+const trend = comparableTrend(entry);
 const headline = numberParts(entry, latest.value, lang);
 const related = catalog.entries.filter(item =>
   item.inputs?.some(input => input.id === entry.id) ||
@@ -67,10 +69,14 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
           <p class="catalog-latest"><span data-latest-label>{t.latestFigure}</span> · <time data-latest-period datetime={observationDate(entry, latest.period)}>{observationLabel(entry, latest.period, lang)}</time></p>
           <strong data-latest-value>{headline.number}</strong><span data-unit>{[headline.scale, displayUnit(entry, lang)].filter(Boolean).join(' ')}</span>
         </div>
+        {entry.cumulative && <div class="chart-mode" role="group" aria-label={shared.chartTitle} hidden>
+          <button type="button" data-mode="matching" aria-pressed="true">{lang === 'ru' ? 'Тот же период по годам' : lang === 'en' ? 'Same period each year' : 'Har yili bir xil davr'}</button>
+          <button type="button" data-mode="all" aria-pressed="false">{lang === 'ru' ? 'Все периоды' : lang === 'en' ? 'All periods' : 'Barcha davrlar'}</button>
+        </div>}
         <div data-built-chart>
-          <Trend indicator={entry} lang={lang} />
+          <Trend indicator={trend} lang={lang} />
           <div class="chart-scale" aria-hidden="true">
-            <span>{observationLabel(entry, entry.series[0].period, lang)}</span>
+            <span>{observationLabel(entry, trend.series[0].period, lang)}</span>
             <span>{observationLabel(entry, latest.period, lang)}</span>
           </div>
         </div>
@@ -117,7 +123,7 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
   import { applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { formatChange, formatPeriod } from '../content.mjs';
   import { amount, isLarge, numberParts, displayUnit, observationDate, observationLabel, percentagePoints } from '../display.mjs';
-  import { chartGeometry, updateTrend } from '../trend.mjs';
+  import { chartGeometry, comparableTrend, updateTrend } from '../trend.mjs';
   import { compareYears } from '../year-comparison.mjs';
 
   const root = document.querySelector('[data-indicator]');
@@ -167,9 +173,24 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
     const reader = root.querySelector('.chart-reader');
     const slider = reader.querySelector('input');
     const output = reader.querySelector('output');
-    let shown = entry.series;
+    const mode = root.querySelector('.chart-mode');
+    const historyPanel = root.querySelector('.catalog-history');
+    let matching = true;
+    let shown, coordinates, rowIndices;
+    let selectedRow;
     function showPoint() {
       const point = shown[Number(slider.value)];
+      const row = body.rows[rowIndices[Number(slider.value)]];
+      if (row !== selectedRow) {
+        selectedRow?.removeAttribute('aria-current');
+        row.setAttribute('aria-current', 'true');
+        selectedRow = row;
+        const top = historyPanel.querySelector('thead th').getBoundingClientRect().bottom;
+        const bottom = historyPanel.getBoundingClientRect().bottom;
+        const bounds = row.getBoundingClientRect();
+        if (bounds.top < top) historyPanel.scrollTop += bounds.top - top;
+        else if (bounds.bottom > bottom) historyPanel.scrollTop += bounds.bottom - bottom;
+      }
       const label = observationLabel(entry, point.period, lang);
       output.textContent = `${label} · ${amount(entry, point.value, lang)} ${displayUnit(entry, lang)}`;
       slider.setAttribute('aria-valuetext', output.textContent);
@@ -184,12 +205,25 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
         line.setAttribute('y1',cy);
       }
     }
-    let coordinates = [];
-    function resetReader(series) {
-      shown = series;
-      reader.hidden = series.length < 2;
-      coordinates = chartGeometry({ ...entry, series }, lang).groups.flat();
-      slider.max = String(series.length - 1);
+    function resetReader(series, redraw = true) {
+      const all = { ...entry, series };
+      const yearly = comparableTrend(all);
+      if (mode) {
+        mode.hidden = !yearly.matchingPeriods;
+        for (const button of mode.querySelectorAll('button')) {
+          button.setAttribute('aria-pressed', String((button.dataset.mode === 'matching') === matching));
+        }
+      }
+      const trend = matching ? yearly : all;
+      const geometry = chartGeometry(trend, lang);
+      if (redraw) updateTrend(chart, trend, lang, geometry);
+      shown = trend.series;
+      // The table always contains all observations in reverse chronological order.
+      const indices = new Map(series.map((point, index) => [point.period, series.length - index - 1]));
+      rowIndices = shown.map(point => indices.get(point.period));
+      reader.hidden = shown.length < 2;
+      coordinates = geometry.groups.flat();
+      slider.max = String(shown.length - 1);
       slider.value = slider.max;
       showPoint();
     }
@@ -209,7 +243,13 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
     }
     plot.addEventListener('pointermove',readChart);
     plot.addEventListener('pointerdown',readChart);
-    resetReader(shown);
+    mode?.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || button.getAttribute('aria-pressed') === 'true') return;
+      matching = button.dataset.mode === 'matching';
+      resetReader(rowsForYear(entry.series, year.value));
+    });
+    resetReader(entry.series, false);
     const effectiveYear = () => year.value || entry.series.at(-1).period.slice(0, 4);
 
     function setYearOptions(preferred) {
@@ -317,7 +357,6 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
       root.querySelector('[data-unit]').textContent = [headline.scale, displayUnit(entry, lang)].filter(Boolean).join(' ');
       latestPeriod.dateTime = observationDate(entry, latest.period);
       latestPeriod.textContent = observationLabel(entry, latest.period, lang);
-      updateTrend(chart, { ...entry, series }, lang);
       resetReader(series);
       if (year.value || entry.series !== built.series) {
         const rows = ['period,value', ...series.map(point => `${point.period},${point.value}`)];

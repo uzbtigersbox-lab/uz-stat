@@ -37,6 +37,19 @@ try {
       for (const width of [320, 390, 768, 1024, 1280, 1600]) {
         await page.setViewportSize({ width, height: 820 });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        if (!path) {
+          const aligned = await page.evaluate(() => {
+            const cards = [...document.querySelectorAll('.kpi')];
+            const columns = innerWidth > 1040 ? 4 : 2;
+            return cards.every((card, i) => {
+              const first = cards[i - i % columns];
+              return ['.card-value', '.kpi-meta'].every(selector =>
+                Math.abs(card.querySelector(selector).getBoundingClientRect().top -
+                         first.querySelector(selector).getBoundingClientRect().top) < 2);
+            });
+          });
+          assert.ok(aligned, `${locale} cards at ${width}px`);
+        }
         assert.ok(overflow <= 1, `${locale}${path} at ${width}px overflows by ${overflow}px`);
       }
     }
@@ -62,6 +75,14 @@ try {
     await page.locator('[data-map-metric]').selectOption('average-wage');
     await page.locator('[data-area-select]').selectOption('navoi');
     const value = await page.locator('[data-map-value]').textContent();
+    const rank = await page.locator('[data-map-rank]').textContent();
+    assert.match(rank, /14/);
+    await page.locator('[data-area=karakalpakstan]').hover();
+    assert.ok(await page.locator('.map-tip').isVisible());
+    assert.equal(await page.locator('[data-area-select]').inputValue(), 'navoi');
+    assert.equal(await page.locator('[data-map-value]').textContent(), value);
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('.map-tip').isHidden());
     await page.locator('.map-link').click();
     await page.locator('[data-filter=indicator]').waitFor();
     assert.equal(await page.locator('[data-filter=indicator]').inputValue(),'average-wage');
@@ -100,6 +121,21 @@ try {
     assert.ok((await page.locator('.chart-reader output').textContent()).includes('2025'));
     await page.locator('.trend').click({ position: {x: 260, y: 74} });
     assert.ok(Number(await page.locator('#observation').inputValue()) > 0);
+    await go('catalog/siat-quarterly-gdp-ytd/');
+    const allRows = await page.locator('.catalog-history tbody tr').count();
+    const lastIndex = () => page.locator('#observation').getAttribute('max').then(Number);
+    const matchingIndex = await lastIndex();
+    assert.ok(matchingIndex > 0 && matchingIndex < allRows - 1);
+    await page.locator('#observation').press('Home');
+    const current = page.locator('.catalog-history tr[aria-current=true] time');
+    assert.ok((await page.locator('.chart-reader output').textContent()).includes(await current.textContent()));
+    await page.locator('[data-mode=all]').click();
+    assert.equal(await lastIndex(), allRows - 1);
+    await page.locator('[data-mode=matching]').click();
+    assert.equal(await lastIndex(), matchingIndex);
+    assert.equal(await page.locator('.catalog-history tbody tr').count(), allRows);
+    await page.locator('[data-history-year]').selectOption('2025');
+    assert.ok(await page.locator('.chart-mode').isHidden());
     await go('regions/?indicator=average-wage&year=2025&compare=2024');
     await page.locator('[data-current=comparison]').waitFor();
     assert.equal(await page.locator('tbody tr small').count(),14);
