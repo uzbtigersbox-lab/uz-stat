@@ -4,7 +4,7 @@ export const copy = {
   en: {
     title:'Uzbekistan in numbers',
     description:'Compare population, economic and social statistics across years and regions of Uzbekistan.',
-    searchHint:'Try inflation or USD exchange rate', searchButton:'Search', topics:'Statistics by topic',
+    searchHint:'Inflation, USD rate', searchButton:'Search', topics:'Statistics by topic',
     overview:'Sections', archive:'Athletes and medals', yearChange:'compared with the same period last year',
     details:'History and comparisons', sourcesPage:'Sources and methods', home:'Home', indicators:'Indicators',
     catalog:'Statistics catalogue', navigation:'Main navigation', regions:'Regions', compareRegions:'Compare regions',
@@ -19,7 +19,7 @@ export const copy = {
   uz: {
     title: 'Oʻzbekiston raqamlarda',
     description: 'Aholi, iqtisodiyot va ijtimoiy soha koʻrsatkichlarini yillar va hududlar boʻyicha taqqoslang.',
-    searchHint: 'Masalan, inflyatsiya yoki USD kursi',
+    searchHint: 'Inflyatsiya, USD kursi',
     searchButton: 'Qidirish',
     topics: 'Mavzular boʻyicha',
     overview: 'Boʻlimlar',
@@ -56,7 +56,7 @@ export const copy = {
   ru: {
     title: 'Узбекистан в цифрах',
     description: 'Сравнивайте показатели населения, экономики и социальной сферы по годам и регионам.',
-    searchHint: 'Например, инфляция или курс USD',
+    searchHint: 'Инфляция, курс USD',
     searchButton: 'Найти',
     topics: 'Статистика по темам',
     overview: 'Разделы сайта',

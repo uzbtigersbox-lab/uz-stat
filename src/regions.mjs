@@ -2,6 +2,7 @@ import { catalogCopy, hasAllPeriods, isPeriod } from './catalog.mjs';
 
 export const regionCopy = {
   en: {
+    rank: (rank, total) => `Rank by value · ${rank} of ${total}`,
     title:'Compare regions',
     description:'Compare the Republic of Karakalpakstan, 12 regions and Tashkent city. Select two years to see what changed in each area.',
     indicator:'Indicator', year:'Year', order:'Sort by', byValue:'Value', byName:'Name', byChange:'Change', region:'Region',
@@ -9,6 +10,7 @@ export const regionCopy = {
     comparison:(year, baseline) => `Change = value in ${year} − value in ${baseline}`,
   },
   uz: {
+    rank: (rank, total) => `Qiymat boʻyicha · ${total} tadan ${rank}-oʻrin`,
     title: 'Hududlarni taqqoslash',
     description: 'Qoraqalpogʻiston Respublikasi, 12 viloyat va Toshkent shahri boʻyicha koʻrsatkichlarni solishtiring. Ikki yilni tanlab, har bir hududdagi oʻzgarishni koʻring.',
     indicator: 'Koʻrsatkich',
@@ -24,6 +26,7 @@ export const regionCopy = {
     comparison: (year, baseline) => `Farq = ${year}-yil qiymati − ${baseline}-yil qiymati`,
   },
   ru: {
+    rank: (rank, total) => `По величине · ${rank} из ${total}`,
     title: 'Сравнение регионов',
     description: 'Сравните показатели Республики Каракалпакстан, 12 областей и города Ташкента. Выберите два года, чтобы увидеть изменения в каждом регионе.',
     indicator: 'Показатель',

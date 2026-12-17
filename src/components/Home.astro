@@ -48,7 +48,7 @@ const data = {
         <h1>{t.title}</h1>
         <form class="home-search" action={home+'catalog/'} role="search">
           <Icon name="search" size={23} />
-          <input id="home-search" aria-label={catalogCopy[lang].search} type="search" name="q" placeholder={en ? 'Find an indicator or topic' : ru ? 'Найти показатель или тему' : 'Koʻrsatkich yoki mavzu'} />
+          <input id="home-search" aria-label={catalogCopy[lang].search} type="search" name="q" placeholder={en ? 'Search indicators' : ru ? 'Поиск показателей' : 'Koʻrsatkich izlash'} />
           <button type="submit">{t.searchButton}</button>
         </form>
         <nav class="quick-links" aria-label={t.indicators}>
@@ -69,11 +69,11 @@ const data = {
       <div class="card-grid">
         {indicators.map((entry,i) => {
           const feature = features[i];
-          const { value, unit, date: observed, delta, period, context, path } = summary(entry, lang);
+          const { value, unit, date: observed, delta, period, context, path, start, end } = summary(entry, lang);
           const [title] = feature[lang];
           return (
             <a id={feature.key} class="kpi" href={home+'catalog/'+entry.id+'/'} title={entry.title[lang]}>
-              <h3><span class="symbol"><Icon name={feature.icon} size={21}/></span>{title}</h3>
+              <h3><span class="symbol"><Icon name={feature.icon} size={21}/></span>{title}<Icon name="open" size={16}/></h3>
               <p class="period"><time datetime={observed}>{period}</time></p>
               <p class="card-value"><strong>{value}</strong> <span>{unit}</span></p>
               <div class="kpi-meta">
@@ -81,10 +81,16 @@ const data = {
                 <span data-context>{context}</span>
               </div>
               <svg class="spark" viewBox="0 0 300 68" preserveAspectRatio="none" aria-hidden="true">
-                <defs><linearGradient id={'shade'+i} x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".23"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs>
+                <defs>
+                  <marker id={'end'+i} markerWidth="12" markerHeight="12" refX="6" refY="6" markerUnits="userSpaceOnUse">
+                    <circle cx="6" cy="6" r="4.7" fill="currentColor" stroke="var(--surface)" stroke-width="1.8"/>
+                  </marker>
+                  <linearGradient id={'shade'+i} x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".23"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient>
+                </defs>
                 <path class="shade" d={path+' V68 H0 Z'} fill={`url(#shade${i})`}/>
-                <path class="curve" d={path} stroke-width="2.25" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+                <path class="curve" marker-end={`url(#end${i})`} d={path} stroke-width="2.25" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/>
               </svg>
+              <div class="spark-years"><span>{start}</span><span>{end}</span></div>
             </a>
           );
         })}
@@ -176,7 +182,7 @@ const data = {
       for (const [index, entry] of entries.entries()) {
         if (entry === built.indicators[index]) continue;
         const card = document.getElementById(features[index].key);
-        const { value, unit, date: observed, delta, period, context, path } = summary(entry,lang);
+        const { value, unit, date: observed, delta, period, context, path, start, end } = summary(entry,lang);
         card.querySelector('strong').textContent = value;
         card.querySelector('.card-value span').textContent = unit;
         const time = card.querySelector('time');
@@ -188,6 +194,8 @@ const data = {
         diff.setAttribute('aria-label',delta + ' ' + copy[lang].yearChange);
         card.querySelector('.shade').setAttribute('d', path+' V68 H0 Z');
         card.querySelector('.curve').setAttribute('d', path);
+        card.querySelector('.spark-years span').textContent = start;
+        card.querySelector('.spark-years span:last-child').textContent = end;
       }
       section.querySelectorAll('[data-breakdown]').forEach((panel,i) => {
         const chart = breakdownValues(applyPublishedEntries(built.pairs[i],published),lang);

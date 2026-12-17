@@ -1,5 +1,6 @@
 import { formatValue, formatChange, numberLocale } from './content.mjs';
 import { amount, numberParts, observationDate, observationLabel } from './display.mjs';
+import { comparableTrend } from './trend.mjs';
 import { annualChange, compareYears } from './year-comparison.mjs';
 
 export const features = [
@@ -11,10 +12,15 @@ export const features = [
 export const currencies = ['USD','EUR','RUB','CNY','GBP','TRY','AED'];
 
 // Accumulated GDP resets in January. Only plot the same span of months each year.
+function sparkPoints(entry) {
+  return entry.cumulative ? comparableTrend(entry).series : entry.series.slice(-24);
+}
+
 export function sparkline(entry) {
-  const points = entry.cumulative
-    ? entry.series.filter(p => p.period.slice(4) === entry.series.at(-1).period.slice(4))
-    : entry.series.slice(-24);
+  return sparkPath(sparkPoints(entry));
+}
+
+function sparkPath(points) {
   const values = points.map(p => p.value);
   const low = Math.min(...values);
   const high = Math.max(...values);
@@ -48,7 +54,10 @@ export function summary(entry, lang) {
   }
   const {number, scale} = numberParts(entry, point.value, lang);
   const unit = [scale, feature[lang][1]].filter(Boolean).join(' ');
-  return { value: number, unit, date: observationDate(entry, point.period), delta, period, context, path:sparkline(entry) };
+  const points = sparkPoints(entry);
+  const date = observationDate(entry, point.period);
+  const start = observationDate(entry, points[0].period).slice(0, 4);
+  return { value: number, unit, date, delta, period, context, path:sparkPath(points), start, end:date.slice(0, 4) };
 }
 
 export function rate(entry, lang) {

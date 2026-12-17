@@ -1,6 +1,16 @@
 import { copy } from './content.mjs';
 import { amount, displayUnit, observationLabel } from './display.mjs';
 
+// Year-to-date totals restart in January. Compare only matching end months.
+export function comparableTrend(entry) {
+  if (!entry.cumulative) return entry;
+  const end = entry.series.at(-1).period.slice(4);
+  const series = entry.series.filter(point => point.period.slice(4) === end);
+  return series.length > 1 && series.length < entry.series.length
+    ? { ...entry, series, matchingPeriods:true }
+    : entry;
+}
+
 export function chartGeometry(indicator, lang) {
   const series = indicator.series;
   const first = series.at(0);
@@ -22,17 +32,18 @@ export function chartGeometry(indicator, lang) {
     high === low ? (top + bottom) / 2 : bottom - (bottom - top) * (value - low) / (high - low),
   ]);
   const periodIndex = (period) => {
+    if (indicator.matchingPeriods) return Number(period.slice(0, 4));
     if (period.length === 4) return Number(period);
     if (period.length === 7) return Number(period.slice(0, 4)) * 12 + Number(period.slice(5));
     return Date.parse(period) / 86_400_000;
   };
   const groups = [[points[0]]];
-  const step = indicator.frequency === 'quarterly' ? 3 : 1;
+  const step = !indicator.matchingPeriods && indicator.frequency === 'quarterly' ? 3 : 1;
   for (let i = 1; i < points.length; i++) {
     const previous = series[i - 1].period;
     const current = series[i].period;
     if (periodIndex(current) - periodIndex(previous) > step ||
-        (indicator.cumulative && current.slice(0, 4) !== previous.slice(0, 4))) {
+        (indicator.cumulative && !indicator.matchingPeriods && current.slice(0, 4) !== previous.slice(0, 4))) {
       groups.push([]);
     }
     groups.at(-1).push(points[i]);
@@ -42,10 +53,10 @@ export function chartGeometry(indicator, lang) {
   return { w, h, left, right, top, bottom, low, high, ticks, groups, lastX, lastY, label };
 }
 
-export function updateTrend(container, entry, lang) {
+export function updateTrend(container, entry, lang, geometry) {
   const svg = container.querySelector('svg');
   if (!svg) return;
-  const { left, right, top, bottom, low, high, ticks, groups, lastX, lastY, label } = chartGeometry(entry, lang);
+  const { left, right, top, bottom, low, high, ticks, groups, lastX, lastY, label } = geometry;
   const nodes = [svg.querySelector("defs")];
   const append = (tag, attributes, text) => {
     const element = document.createElementNS('http://www.w3.org/2000/svg', tag);

@@ -28,7 +28,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       <a class="catalog-csv" data-export href={`${base}data/catalog-${lang}.csv`} download><Icon name="download" size={18}/>{t.download}</a>
     </header>
     <div class="catalog-controls" hidden>
-      <label>{t.search}<input type="search" data-filter="search" placeholder={shared.searchHint} /></label>
+      <label>{t.search}<span class="filter-search"><Icon name="search" size={18}/><input type="search" data-filter="search" placeholder={shared.searchHint} /></span></label>
       <label>{t.category}
         <select data-filter="category">
           <option value="">{t.allCategories}</option>
@@ -53,12 +53,12 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       <tbody>
         {entries.map(entry => {
           const point = entry.series.at(-1);
-          return <tr data-entry={entry.id}>
+          return <tr data-entry={entry.id} data-topic={entry.category}>
             <th scope="row"><Icon name={entry.category}/>
               <a href={`${catalogPath}${entry.id}/`}>{entry.title[lang]}</a>
               <small>{t.categories[entry.category]} · {entry.source.name[lang]}</small>
             </th>
-            <td><strong data-value>{amount(entry, point.value, lang)}</strong><small>{displayUnit(entry, lang)}</small></td>
+            <td><strong data-value>{amount(entry, point.value, lang)}</strong><small class:list={{percent:displayUnit(entry,lang) === '%'}}>{displayUnit(entry, lang)}</small></td>
             <td><time data-period datetime={observationDate(entry, point.period)}>{observationLabel(entry, point.period, lang)}</time></td>
           </tr>;
         })}

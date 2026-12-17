@@ -18,20 +18,26 @@
 .home-search button { flex:none; background:var(--blue); color:white; font-weight:600; font-size:.965rem; border:0; border-radius:.6rem; padding:.65rem 1.6rem; min-height:2.85rem }
 .home-search button:hover { background:#064cbb }
 .home-search button:focus-visible { outline-color:#0a347e }
-.quick-links { display:flex; flex-wrap:wrap; gap:.28rem 1.2rem; margin-top:1.05rem; align-items:baseline; font-size:.875rem; color:#bed4f0 }
-.quick-links a { color:#fff; border-bottom:1px solid #ffffff68; line-height:1.36; font-weight:480 }
-.quick-links a:hover { border-color:white; text-decoration:none }
+.quick-links { display:flex; flex-wrap:wrap; gap:.4rem .55rem; margin-top:.9rem; align-items:baseline; font-size:.875rem; color:#bed4f0 }
+.quick-links a { color:#fff; border:1px solid #ffffff47; background:#ffffff0f; padding:.34rem .74rem; border-radius:2rem; line-height:1.36; font-weight:500 }
+.quick-links a:hover { background:#ffffff29; border-color:#ffffffaa; text-decoration:none }
 .indicators,.home-topics { margin-top:clamp(1.65rem,2.45vw,2.35rem) }
 .report-date,.delta-note,.rate-info { color:var(--muted); font-size:.86rem }
 .report-date { display:flex; align-items:center; gap:.32rem }
 .report-date svg { margin-right:.13rem }
 .card-grid,.home-topics ul { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--gap); margin-top:1.16rem }
 .kpi { --key:light-dark(#216af0,#6eaaff); display:flex; flex-direction:column; position:relative; padding:1.28rem 1.35rem 0; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); box-shadow:var(--shadow); overflow:hidden; color:var(--ink) }
+@supports (grid-template-rows:subgrid) {
+  .kpi { display:grid; grid-row:span 6; grid-template-rows:subgrid; grid-template-columns:minmax(0,1fr); row-gap:0 }
+  .kpi .kpi-meta,.kpi .card-value { align-self:start }
+}
 .kpi#gdp { --key:light-dark(#009e83,#3cdcc4) }
 .kpi#inflation { --key:light-dark(#f08a19,#fbb55d) }
 .kpi#wage { --key:light-dark(#8553e6,#b89aff) }
-.kpi:hover { text-decoration:none; border-color:color-mix(in srgb,var(--key) 55%,var(--line)); box-shadow:0 4px 18px #0c285611 }
+.kpi:is(:hover,:focus-visible) { text-decoration:none; border-color:color-mix(in srgb,var(--key) 55%,var(--line)); box-shadow:0 4px 18px #0c285611 }
 .kpi h3 { display:flex; align-items:center; gap:.65rem; font-size:1rem; font-weight:570; color:var(--secondary) }
+.kpi h3>.glyph { margin-left:auto; color:var(--muted) }
+.kpi:is(:hover,:focus-visible) h3>.glyph { color:var(--key) }
 .symbol { display:grid; place-items:center; flex:none; color:var(--key); width:2.3rem; height:2.3rem; border-radius:.7rem; background:color-mix(in srgb,var(--key) 10%,var(--surface)) }
 .period { font-size:.875rem; color:var(--muted); margin-top:.8rem }
 .card-value { margin:.26rem 0 .65rem; font-size:.9rem; line-height:1.12; font-weight:500; color:var(--muted) }
@@ -42,7 +48,8 @@
 .kpi .delta { display:inline-flex; align-items:center; padding:.14rem .44rem; background:color-mix(in srgb,#10bb8b 11%,var(--surface)); border-radius:.38rem }
 .delta[data-negative=true] { --delta:light-dark(#c43c48,#ffa1a8) }
 .kpi .delta[data-negative=true] { background:color-mix(in srgb,#ee4b57 10%,var(--surface)) }
-.spark { display:block; margin:auto -1.43rem 0; height:3.65rem; color:var(--key); width:calc(100% + 2.86rem) }
+.spark { display:block; margin:auto 0 0; height:3.45rem; color:var(--key); width:100%; overflow:visible }
+.spark-years { display:flex; justify-content:space-between; margin:.24rem 0 .8rem; font-size:.74rem; color:var(--muted); font-variant-numeric:tabular-nums }
 .delta-note { font-size:.8rem; margin:.65rem 0 0 }
 .dash { display:grid; grid-template-columns:minmax(0,1.72fr) minmax(21rem,1fr); gap:var(--gap); margin-top:1.35rem }
 .map-panel { display:flex; flex-direction:column }
@@ -70,18 +77,17 @@
   .city { width:60vw }
   .hero-copy { width:55% }
   .kpi { padding:1rem 1rem 0 }
-  .spark { width:calc(100% + 2.16rem); margin-inline:-1.08rem }
+  .kpi h3>.glyph { display:none }
   .kpi h3 { font-size:.94rem; min-height:2.4rem }
   .card-value { font-size:.86rem }
   .kpi-meta { gap:.35rem }
-  .quick-links { gap:.3rem .85rem }
+  .quick-links a { padding-inline:.6rem }
   .dash { grid-template-columns:minmax(0,1.65fr) minmax(20rem,1fr) }
   .map-panel .map-content { grid-template-columns:minmax(0,1.5fr) minmax(10rem,1fr) }
 }
 @media(min-width:65.01rem) and (max-width:76rem) {
   .card-value strong { display:block; margin-bottom:.22rem }
   #inflation .card-value strong { display:inline-block }
-  #inflation .card-value { padding-bottom:.96rem }
   .kpi-meta { font-size:.79rem }
 }
 @media(max-width:65rem) {
@@ -93,7 +99,7 @@
   .city { right:-8vw }
   .home-search { gap:.55rem }
   .home-search button { padding-inline:.95rem }
-  .quick-links { font-size:.82rem; gap:.4rem .8rem }
+  .quick-links { font-size:.82rem; gap:.4rem .45rem }
 }
 @media(max-width:52rem) {
   .hero-inner { min-height:15rem; padding-block:1.8rem }
@@ -101,6 +107,7 @@
   .city { width:60vw; right:-8vw }
   .hero h1 { font-size:4.32vw }
   .quick-links span { display:none }
+  .quick-links a { padding-inline:.47rem }
   .hero-copy>p { font-size:.73rem }
   .home-search input::placeholder { font-size:.84rem }
 }
@@ -110,7 +117,7 @@
   .hero-copy>p { font-size:.71rem; letter-spacing:.115em }
   .hero h1 { font-size:clamp(1.55rem,7.7vw,2.8rem); margin:.6rem 0 1.2rem }
   .city { width:min(107vw,35rem); right:-5vw }
-  .quick-links { gap:.5rem 1.1rem; position:relative; margin-top:.86rem }
+  .quick-links { gap:.38rem; position:relative; margin-top:.86rem }
   .home-search { padding:.28rem; gap:.38rem; border-radius:.72rem }
   .home-search svg { width:1.12rem; margin-left:.44rem }
   .home-search button { padding-inline:.86rem; font-size:.9rem }
@@ -124,9 +131,10 @@
   .card-value { margin:.24rem 0 .5rem; font-size:.84rem }
   .card-value strong { display:block; font-size:clamp(1.24rem,5.55vw,1.68rem); margin-bottom:.15rem }
   #inflation .card-value strong { display:inline-block }
-  #inflation .card-value { padding-bottom:.94rem; font-size:1rem }
+  #inflation .card-value { font-size:1rem }
   .kpi-meta { align-items:start; flex-direction:column; font-size:.78rem; gap:.24rem }
-  .spark { width:calc(100% + 1.75rem); margin-inline:-.88rem; height:2.54rem }
+  .spark { height:2.54rem }
+  .spark-years { font-size:.7rem; margin:.16rem 0 .64rem }
   .map-panel .map-content,.home-topics ul { grid-template-columns:1fr }
   .home-topics ul { gap:.6rem }
   .panel-heading a,.section-heading a { min-height:2rem }
@@ -139,7 +147,8 @@
   .card-value strong { font-size:1.18rem }
   .home-search svg { display:none }
   .home-search input { padding-inline:.35rem }
-  .quick-links { gap:.43rem; font-size:.78rem }
+  .quick-links { gap:.25rem; font-size:.75rem }
+  .quick-links a { padding-inline:.36rem }
   .quotes a { gap:.35rem }
 }
 
