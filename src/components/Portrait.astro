@@ -10,7 +10,7 @@ import '../styles/portrait.css';
 const { lang } = Astro.props;
 const home = import.meta.env.BASE_URL + (lang === 'uz' ? '' : lang + '/');
 const entries = catalog.entries.filter(entry => topics.some(topic => topic.ids.includes(entry.id)))
-  .map(({id,series,retrieved_at,title,source}) => ({id,series,retrieved_at,name:title[lang],source:source.name[lang]}));
+  .map(({id,series,retrieved_at,source_updated_at,title,source}) => ({id,series,retrieved_at,source_updated_at,name:title[lang],source:source.name[lang]}));
 const regionalInputs = {
   regions:regional.regions.map(({id}) => ({id})),
   indicators:regional.indicators.filter(entry => ['urban-population','rural-population','poverty-rate'].includes(entry.id))

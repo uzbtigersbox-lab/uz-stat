@@ -1,6 +1,6 @@
 ---
 import { catalog, regional } from '../snapshots.mjs';
-import { catalogCopy, getYears } from '../catalog.mjs';
+import { annualGaps, catalogCopy, getYears } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
 import { amount, numberParts, displayUnit, observationDate, observationLabel, sourceUnitNote } from '../display.mjs';
 import Icon from './Icon.astro';
@@ -15,6 +15,7 @@ const shared = copy[lang];
 const base = import.meta.env.BASE_URL;
 const catalogPath = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
 const latest = entry.series.at(-1);
+const gaps = annualGaps(entry.series);
 const trend = comparableTrend(entry);
 const headline = numberParts(entry, latest.value, lang);
 const related = catalog.entries.filter(item =>
@@ -91,6 +92,9 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
       </div>
       <div class="catalog-table-panel">
         <h2>{t.history}</h2>
+        {entry.series[0].period.length === 4 && <p class="region-attribution" data-gaps hidden={!gaps}>
+          {lang === 'ru' ? 'Нет данных за следующие годы' : lang === 'en' ? 'Years without data' : 'Maʼlumot yoʻq yillar'} · <span>{gaps}</span>
+        </p>}
         <div class="table-wrap catalog-history" tabindex="0" role="region" aria-label={t.history}>
           <table class="catalog-table">
             <thead><tr><th scope="col">{shared.period}</th><th scope="col">{shared.value} · {displayUnit(entry, lang)}</th></tr></thead>
@@ -113,14 +117,16 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
           {entry.inputs && <a href={item.url}>{shared.source} · SIAT ↗</a>}
         </li>)}</ul>
     </section>}
-    <p class="region-attribution">{shared.source} · <a href={entry.source.url}>{entry.source.name[lang]}</a> · {shared.retrieved} · <time data-retrieved datetime={entry.retrieved_at}>{formatPeriod(entry.retrieved_at, lang)}</time></p>
+    <p class="region-attribution">{shared.source} · <a href={entry.source.url}>{entry.source.name[lang]}</a>
+      {entry.source_updated_at && <span> · {lang === 'ru' ? 'Выпуск WDI' : lang === 'en' ? 'WDI release' : 'WDI nashri'} · <time data-release datetime={entry.source_updated_at}>{formatPeriod(entry.source_updated_at, lang)}</time></span>}
+      {' · '}{shared.retrieved} · <time data-retrieved datetime={entry.retrieved_at}>{formatPeriod(entry.retrieved_at, lang)}</time></p>
     <p class="status-note" data-fallback hidden>{t.fallback}</p>
     <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(entry).replaceAll('<', '\\u003c')}></script>
   </section>
 </Layout>
 
 <script>
-  import { applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
+  import { annualGaps, applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { formatChange, formatPeriod } from '../content.mjs';
   import { amount, isLarge, numberParts, displayUnit, observationDate, observationLabel, percentagePoints } from '../display.mjs';
   import { chartGeometry, comparableTrend, updateTrend } from '../trend.mjs';
@@ -335,6 +341,12 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
 
     function render() {
       const series = rowsForYear(entry.series, year.value);
+      const notice = root.querySelector('[data-gaps]');
+      if (notice) {
+        const gaps = annualGaps(series);
+        notice.hidden = !gaps;
+        notice.querySelector('span').textContent = gaps;
+      }
       body.replaceChildren(...[...series].reverse().map(({ period, value }) => {
         const row = document.createElement('tr');
         const label = document.createElement('th');
@@ -396,6 +408,11 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
       [entry] = applyPublishedEntries([{ ...built, fullNumbers:full.checked }], published);
       checkScale();
       root.querySelector('[data-fallback]').hidden = published.length > 0;
+      const release = root.querySelector('[data-release]');
+      if (release) {
+        release.dateTime = entry.source_updated_at;
+        release.textContent = formatPeriod(entry.source_updated_at, lang);
+      }
       retrieved.dateTime = entry.retrieved_at;
       retrieved.textContent = formatPeriod(entry.retrieved_at, lang);
       if (entry.series !== built.series) {

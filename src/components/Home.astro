@@ -37,8 +37,8 @@ const pairs = breakdowns.map(group => group.ids.map(id => {
 }));
 const age = portraits[0];
 const ages = age.ids.map(id => {
-  const {retrieved_at, series} = getEntry(id);
-  return {id, retrieved_at, series:series.slice(-1)};
+  const {retrieved_at, source_updated_at, series} = getEntry(id);
+  return {id, retrieved_at, source_updated_at, series:series.slice(-1)};
 });
 const current = portraitSeries(age,ages).at(-1);
 const data = {

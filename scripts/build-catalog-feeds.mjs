@@ -13,7 +13,7 @@ function compactEntries(snapshot) {
   if (!Array.isArray(snapshot?.entries) || !snapshot.entries.length) throw new Error('Missing catalog entries');
   const entries = new Map();
   for (const entry of snapshot.entries) {
-    const { id, retrieved_at, series } = entry ?? {};
+    const { id, retrieved_at, source_updated_at, series } = entry ?? {};
     if (typeof id !== 'string' || !indicatorId.test(id) || entries.has(id)) {
       throw new Error(`Invalid or duplicate indicator ID: ${id}`);
     }
@@ -28,7 +28,7 @@ function compactEntries(snapshot) {
       }
       return { period, value };
     });
-    entries.set(id, { id, retrieved_at, series: points });
+    entries.set(id, { id, retrieved_at, source_updated_at, series: points });
   }
   return entries;
 }
