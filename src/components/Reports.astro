@@ -1,0 +1,71 @@
+---
+const { lang, home, feedback } = Astro.props;
+const contact = import.meta.env.PUBLIC_REPORT_CONTACT?.trim() || feedback;
+const t = {
+  ru: {
+    title: 'Сравнение регионов для вашего бизнеса',
+    sample: 'Пример: как изменилось число школьников за пять лет',
+    detail: 'Подготовим таблицу, графики и выводы с указанием источников. Сообщите тему, регионы и годы, чтобы уточнить стоимость.',
+    order: 'Запросить стоимость отчёта',
+    share: 'Поделиться в Telegram',
+  },
+  uz: {
+    title: 'Biznesingiz uchun hududlar taqqoslanishi',
+    sample: 'Misol: besh yilda maktab oʻquvchilari soni qanday oʻzgardi?',
+    detail: 'Manbalari bilan jadval, grafiklar va xulosalar tayyorlaymiz. Narxni bilish uchun mavzu, hududlar va yillarni yozing.',
+    order: 'Hisobot narxini soʻrash',
+    share: 'Telegramda ulashish',
+  },
+  en: {
+    title: 'Regional comparisons for your business',
+    sample: 'Example: how school enrolment changed over five years',
+    detail: 'Get a table, charts and findings with sources. Tell us which topic, regions and years to cover for a quote.',
+    order: 'Request a report quote',
+    share: 'Share on Telegram',
+  }
+}[lang as 'ru' | 'uz' | 'en'];
+const target = /^https:\/\/t\.me\/[a-z0-9_]{5,32}$/i.test(contact) ? contact :
+  /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(contact)
+    ? 'mailto:' + contact + '?subject=' + encodeURIComponent('OʻzStatistika · ' + t.title)
+    : '';
+const sample = home + 'regions/?indicator=school-students&year=2025&compare=2020&order=change';
+const share = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : '';
+---
+<aside class="reports container" aria-label={t.title}>
+  <div>
+    <h2>{t.title}</h2>
+    {target && <p>{t.detail}</p>}
+    <a class="example" href={sample}>{t.sample}</a>
+  </div>
+  <div class="actions">
+    {target && <a class="quote" href={target} target={target.startsWith('https:') ? '_blank' : undefined} rel="noopener noreferrer">{t.order}</a>}
+    {share && <a data-report-share href={'https://t.me/share/url?url=' + encodeURIComponent(share)} rel="noreferrer" target="_blank">{t.share}</a>}
+  </div>
+</aside>
+<style>
+  .reports { margin-top:2rem; padding:var(--pad); display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius) }
+  .reports h2 { font-size:1.15rem; margin:0 0 .5rem }
+  .reports p { max-width:65ch; margin:0 0 .55rem; color:var(--secondary) }
+  .reports a { color:var(--accent); text-decoration:underline; text-underline-offset:.16em; font-size:.92rem }
+  .actions { display:grid; justify-items:center; gap:.5rem }
+  .actions .quote { padding:.72rem 1rem; text-align:center; color:white; background:var(--blue); border-radius:.65rem; text-decoration:none; font-weight:650 }
+  @media print { .reports { display:none } }
+</style>
+<script>
+  const share = document.querySelector<HTMLAnchorElement>('[data-report-share]');
+  if (share) {
+    // Only share public chart controls, never arbitrary query strings or fragments.
+    const update = () => {
+      const current = new URL(location.pathname, location.origin);
+      const params = new URLSearchParams(location.search);
+      for (const key of ['indicator','year','compare','order','full','topic','region','from','to']) {
+        const value = params.get(key);
+        if (value && /^[a-z0-9_-]{1,64}$/i.test(value)) current.searchParams.set(key, value);
+      }
+      share.href = 'https://t.me/share/url?url=' + encodeURIComponent(current.href);
+    };
+    share.addEventListener('click', update);
+    share.addEventListener('contextmenu', update);
+    share.addEventListener('auxclick', update);
+  }
+</script>
