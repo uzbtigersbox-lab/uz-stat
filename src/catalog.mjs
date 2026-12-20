@@ -90,6 +90,19 @@ export function rowsForYear(series, year) {
   return year ? series.filter(point => point.period.startsWith(year)) : series;
 }
 
+// Only describe gaps inside annual coverage. Monthly and quarterly series
+// have separate period rules in the chart.
+export function annualGaps(series) {
+  if (series[0]?.period.length !== 4) return '';
+  const ranges = [];
+  for (let i = 1; i < series.length; i++) {
+    const from = Number(series[i-1].period) + 1;
+    const to = Number(series[i].period) - 1;
+    if (from <= to) ranges.push(from === to ? String(from) : from + '–' + to);
+  }
+  return ranges.join(', ');
+}
+
 export function latestObservationsByYear(series) {
   const points = new Map();
   for (const point of series) points.set(point.period.slice(0, 4), point);
@@ -142,6 +155,8 @@ export function applyPublishedEntries(entries, published, { annualIndex = false 
   return entries.map(entry => {
     const candidate = current.get(entry.id);
     if (!candidate || !isPeriod(candidate.retrieved_at, 10) || candidate.retrieved_at < entry.retrieved_at ||
+        (entry.source_updated_at && (!isPeriod(candidate.source_updated_at, 10) ||
+          candidate.source_updated_at < entry.source_updated_at)) ||
         !Array.isArray(candidate.series) || !candidate.series.every((point, index) =>
           point && isPeriod(point.period, entry.series[0].period.length) &&
           (entry.frequency !== 'quarterly' || ['03', '06', '09', '12'].includes(point.period.slice(-2))) &&
@@ -152,8 +167,9 @@ export function applyPublishedEntries(entries, published, { annualIndex = false 
     }
     const unchanged = entry.series.length === candidate.series.length && entry.series.every((point, index) =>
       point.period === candidate.series[index].period && point.value === candidate.series[index].value);
-    if (unchanged && entry.retrieved_at === candidate.retrieved_at) return entry;
-    return { ...entry, series: unchanged ? entry.series : candidate.series, retrieved_at: candidate.retrieved_at };
+    if (unchanged && entry.retrieved_at === candidate.retrieved_at &&
+        entry.source_updated_at === candidate.source_updated_at) return entry;
+    return { ...entry, ...(entry.source_updated_at && {source_updated_at:candidate.source_updated_at}), series: unchanged ? entry.series : candidate.series, retrieved_at: candidate.retrieved_at };
   });
 }
 

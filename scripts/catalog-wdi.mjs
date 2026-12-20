@@ -1,4 +1,4 @@
-import { hasAllPeriods } from '../src/catalog.mjs';
+import { hasAllPeriods, isPeriod } from '../src/catalog.mjs';
 const sourceName = { uz: 'Jahon banki (WDI)', ru: 'Всемирный банк (WDI)' };
 const percent = { uz: '%', ru: '%' };
 
@@ -163,9 +163,9 @@ export const indicators = [
   ...extra,
 ];
 
-export function wdiEntry({ code, ...indicator }, series) {
+function wdiEntry({ code, ...indicator }, series, source_updated_at) {
   return {
-    ...indicator, series,
+    ...indicator, series, source_updated_at,
     source: {
       id: 'wdi', name: sourceName,
       url: `https://data.worldbank.org/indicator/${code}?locations=UZ`,
@@ -179,7 +179,7 @@ async function loadBatch(batch, batchIndex, archive) {
   url.search = new URLSearchParams({ source: '2', format: 'json', per_page: '500' });
   const byCode = new Map(batch.map(({ code }) => [code, new Map()]));
   let page = 1;
-  let pageCount;
+  let pageCount, release;
 
   do {
     url.searchParams.set('page', String(page));
@@ -189,7 +189,11 @@ async function loadBatch(batch, batchIndex, archive) {
     const raw = await response.text();
     const [metadata, rows] = JSON.parse(raw);
     archive?.(`wdi-${batchIndex + 1}-${page}.json`, raw);
-    pageCount = Number(metadata?.pages);
+    if (!isPeriod(metadata?.lastupdated, 10) || (release && metadata.lastupdated !== release)) {
+      throw new Error('Missing or inconsistent WDI release date for ' + codes);
+    }
+    release = metadata.lastupdated;
+    pageCount = Number(metadata.pages);
     if (Number(metadata?.page) !== page || !Number.isInteger(pageCount) || pageCount < page || !Array.isArray(rows)) {
       throw new Error(`WDI returned unexpected pagination for ${codes}`);
     }
@@ -213,16 +217,18 @@ async function loadBatch(batch, batchIndex, archive) {
     if (values.size === 0) throw new Error(`WDI returned no observations for ${code}`);
 
     const series = [...values.keys()].sort().map(period => ({ period, value: values.get(period) }));
-    return wdiEntry({code, ...indicator}, series);
+    return wdiEntry({code, ...indicator}, series, release);
   });
 }
 
 // Keep failed batches at their last verified date without freezing unrelated indicators.
+export const batchSize = 5;
+
 export async function loadWdiCatalog({ archive, previous = [], strict = false } = {}) {
   const saved = new Map(previous.map(entry => [entry.id, entry]));
   const batches = [];
-  for (let start = 0; start < indicators.length; start += 5) {
-    batches.push(indicators.slice(start, start + 5));
+  for (let start = 0; start < indicators.length; start += batchSize) {
+    batches.push(indicators.slice(start, start + batchSize));
   }
   const results = [];
   let next = 0;
@@ -234,7 +240,11 @@ export async function loadWdiCatalog({ archive, previous = [], strict = false } 
       try {
         const fresh = await loadBatch(batch, index, (key, raw) => files.set(key, raw));
         for (const entry of fresh) {
-          if (!hasAllPeriods(saved.get(entry.id)?.series ?? [], entry.series)) {
+          const old = saved.get(entry.id);
+          if (old?.source_updated_at && entry.source_updated_at < old.source_updated_at) {
+            throw new Error('Older WDI release for ' + entry.id);
+          }
+          if (!hasAllPeriods(old?.series ?? [], entry.series)) {
             throw new Error('Incomplete history for ' + entry.id);
           }
         }

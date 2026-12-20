@@ -2,6 +2,7 @@
 import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { applyPublishedEntries } from '../src/catalog.mjs';
+import { indicators, batchSize } from './catalog-wdi.mjs';
 import { applyRegionalSnapshot } from '../src/regions.mjs';
 
 const previous = process.argv[2];
@@ -17,12 +18,6 @@ const compatible = historical.entries.filter(item => {
     current.retrieved_at < item.retrieved_at;
 });
 const entries = applyPublishedEntries(release.entries, compatible);
-for (const [index, entry] of entries.entries()) {
-  if (entry !== release.entries[index] && entry.source.extract) {
-    const { extract, ...source } = entry.source;
-    entry.source = source;
-  }
-}
 const raw = join('raw', 'catalog');
 const copied = new Set();
 for (const [index, entry] of entries.entries()) {
@@ -33,11 +28,19 @@ for (const [index, entry] of entries.entries()) {
   await cp(join(previous, file), join('data', file));
   copied.add(id);
 }
-if (entries.some((entry, i) => entry.source.id === 'wdi' && entry !== release.entries[i])) {
-  await cp(join(previous, raw), join('data', raw), {
-    recursive: true,
-    filter: src => src === join(previous, raw) || /\/wdi-\d+-\d+\.json$/.test(src),
-  });
+// Keep each accepted WDI batch paired with the matching archived response.
+const batches = new Set();
+for (const [index, entry] of entries.entries()) {
+  if (entry === release.entries[index] || entry.source.id !== 'wdi') continue;
+  const position = indicators.findIndex(item => item.id === entry.id);
+  if (position >= 0) batches.add(1 + Math.floor(position / batchSize));
+}
+for (const batch of batches) {
+  const file = page => join(raw, `wdi-${batch}-${page}.json`);
+  const [metadata] = await load(join(previous, file(1)));
+  for (let page = 1; page <= metadata.pages; page++) {
+    await cp(join(previous, file(page)), join('data', file(page)));
+  }
 }
 // Include dated CBU exports and legacy regional archives without overwriting this release.
 await cp(join(previous, 'raw'), join('data', 'raw'), { recursive: true, force: false });

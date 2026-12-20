@@ -149,6 +149,17 @@ try {
     assert.ok((await page.locator('.chart-reader output').textContent()).includes('2025'));
     await page.locator('.trend').click({ position: {x: 260, y: 74} });
     assert.ok(Number(await page.locator('#observation').inputValue()) > 0);
+    await go('catalog/wdi-primary-enrolment/');
+    await page.locator('[data-history-year]').waitFor();
+    if (await page.locator('[data-release]').getAttribute('datetime') === '2026-12-16') {
+      assert.match(await page.locator('[data-gaps]').innerText(), /2000–2001/);
+      assert.equal(await page.locator('[data-history-year] option[value="2000"], [data-history-year] option[value="2001"]').count(),0);
+      assert.equal(await page.locator('[data-latest-value]').innerText(),en ? '98.67' : '98,67');
+      await page.locator('[data-history-year]').selectOption('2025');
+      assert.ok(await page.locator('[data-gaps]').isHidden());
+      await page.locator('[data-history-year]').selectOption('');
+      assert.ok(await page.locator('[data-gaps]').isVisible());
+    }
     await go('catalog/siat-quarterly-gdp-ytd/');
     const allRows = await page.locator('.catalog-history tbody tr').count();
     const lastIndex = () => page.locator('#observation').getAttribute('max').then(Number);

@@ -15,8 +15,8 @@ const catalogPath = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
 const entries = [...snapshot.entries].sort((a, b) =>
   Object.keys(t.categories).indexOf(a.category) - Object.keys(t.categories).indexOf(b.category) ||
   a.title[lang].localeCompare(b.title[lang], lang));
-const initial = entries.map(({ id, title, unit, category, source, frequency, cumulative, series, retrieved_at }) => ({
-  id, category, frequency, cumulative, retrieved_at,
+const initial = entries.map(({ id, title, unit, category, source, frequency, cumulative, series, retrieved_at, source_updated_at }) => ({
+  id, category, frequency, cumulative, retrieved_at, source_updated_at,
   title: { [lang]: title[lang] }, unit, source: { url: source.url },
   searchText: searchTerms({ id, title, unit, category, source }),
   series: latestObservationsByYear(series),
