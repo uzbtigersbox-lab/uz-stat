@@ -46,6 +46,8 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
         if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
       } catch {}
     </script>
+    <link rel="stylesheet" href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/stats.css'} />
+    <script is:inline defer src={import.meta.env.BASE_URL.replace(/\/$/, '') + '/stats.js'}></script>
   </head>
   <body>
     <a class="skip-link" href="#main">{t.skip}</a>
