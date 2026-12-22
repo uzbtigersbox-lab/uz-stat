@@ -30,7 +30,7 @@ try {
   for (const locale of ['', 'ru/', 'en/']) {
     const en = locale === 'en/';
     const go = path => page.goto(origin + base + locale + path);
-    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'topics/wages/', 'topics/prices/', 'topics/population/', 'compare/', 'compare/?s=siat-average-wage.cbu-usd.siat-exports.siat-births', 'catalog/cbu-usd/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
+    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'topics/wages/', 'topics/prices/', 'topics/population/', 'countries/', 'countries/?indicator=remittances&s=rus.tur.chn', 'compare/', 'compare/?s=siat-average-wage.cbu-usd.siat-exports.siat-births', 'catalog/cbu-usd/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -56,7 +56,7 @@ try {
     await go('');
     await page.setViewportSize({width:390,height:825});
     await page.locator('.menu-toggle').click();
-    assert.equal(await page.locator('.section-links a:visible').count(),6);
+    assert.equal(await page.locator('.section-links a:visible').count(),7);
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('.section-links').isHidden());
     await page.locator('.languages summary').click();
@@ -296,6 +296,19 @@ try {
     await page.locator('[data-preset]').first().click();
     assert.ok(await page.locator('[data-drawing]').isVisible());
     assert.ok(await page.locator('.compare-table tbody tr').count() > 5);
+    // Countries
+    await go('countries/');
+    await page.locator('[data-indicator]').selectOption('fertility');
+    assert.equal(await page.locator('[data-bar]').count(), 11);
+    assert.equal(await page.locator('[data-bar]').first().getAttribute('data-bar'), 'afg');
+    await page.locator('[data-country=wld]').click();
+    await page.locator('[data-country=kgz]').click();
+    await page.locator('[data-country=tur]').click();
+    assert.equal(await page.locator('.compare-plot polyline').count(), 4);
+    await page.reload();
+    await page.locator('[data-country=tur][aria-pressed=true]').waitFor();
+    assert.equal(await page.locator('[data-indicator]').inputValue(), 'fertility');
+    assert.ok(await page.locator('[data-country=rus]').isDisabled());
     await go('sports/');
     await page.locator('[data-filter=q]').fill('4x100');
     assert.equal(await page.locator('[data-athlete]:visible').count(), 4);

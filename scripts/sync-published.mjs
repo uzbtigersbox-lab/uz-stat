@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { applyPublishedEntries } from '../src/catalog.mjs';
+import { applyCountries } from '../src/countries.mjs';
 import { applyRegionalSnapshot } from '../src/regions.mjs';
 
 if (process.env.RENDER || process.env.SYNC_PUBLISHED) {
@@ -29,6 +30,12 @@ if (process.env.RENDER || process.env.SYNC_PUBLISHED) {
     const updated = entries.filter((entry, index) => entry !== catalog.entries[index]).length;
     await writeFile(file('catalog.json'), JSON.stringify({ ...catalog, entries }) + '\n');
     await writeFile(file('regions.json'), JSON.stringify({ ...regions, indicators:applyRegionalSnapshot(regions, newRegions) }) + '\n');
+    // The country file is newer than the first published snapshots, so it may be missing there.
+    const newCountries = await published('countries.json').catch(() => null);
+    if (newCountries) {
+      const countries = JSON.parse(await readFile(file('countries.json'), 'utf8'));
+      await writeFile(file('countries.json'), JSON.stringify(applyCountries(countries, newCountries)) + '\n');
+    }
     console.log(`Build data: ${updated} of ${entries.length} series updated from the daily refresh.`);
   } catch (error) {
     console.warn('Build data: could not read the daily refresh, using the committed snapshot. ' + error.message);

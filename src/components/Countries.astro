@@ -1,0 +1,246 @@
+---
+import data from '../../data/countries.json' with { type:'json' };
+import { catalogCopy } from '../catalog.mjs';
+import { copy, formatPeriod } from '../content.mjs';
+import { amount, displayUnit } from '../display.mjs';
+import { countries, countryIndicators, countryRanking, countrySeries, countryYears } from '../countries.mjs';
+import { compareModel, compareSvg } from '../compare.mjs';
+import Icon from './Icon.astro';
+import Layout from './Layout.astro';
+import '../styles/compare.css';
+
+const { lang } = Astro.props;
+const t = catalogCopy[lang];
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const values = Object.fromEntries(data.indicators.map(item => [item.id, item.values]));
+const indicator = countryIndicators[0];
+const years = countryYears(values[indicator.id]);
+const { rows, place, total } = countryRanking(indicator, values[indicator.id], years[0]);
+const chosen = ['uzb', 'kaz', 'wld'];
+const model = compareModel(chosen.map(id => countrySeries(indicator, values[indicator.id], id)));
+const { svg } = compareSvg(model, [1, 2, 3], lang);
+const show = (item, value) => value === null || value === undefined ? pick('нет данных', 'maʼlumot yoʻq', 'no data') : `${amount({ id:item.id, unit:item.unit }, value, lang)} ${displayUnit({ id:item.id, unit:item.unit }, lang)}`;
+// The unit stands once above the bars. Only the percent sign is repeated.
+const short = (item, value) => value === null || value === undefined ? show(item, null) : amount(item, value, lang) + (item.unit.en === '%' ? ' %' : '');
+const table = countryIndicators.map(item => {
+  const [year] = countryYears(values[item.id]);
+  const ranking = countryRanking(item, values[item.id], year);
+  return { item, year, ranking, cells:['uzb', 'kaz', 'kgz', 'tjk', 'wld'].map(id => ranking.rows.find(row => row.id === id).value) };
+});
+const title = pick('Узбекистан и другие страны', 'Oʻzbekiston va boshqa mamlakatlar', 'Uzbekistan and other countries');
+const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
+---
+<Layout lang={lang} page="countries" title={title}
+  description={pick('Сравнение Узбекистана с Казахстаном, Кыргызстаном, Таджикистаном, Туркменистаном, Россией, Турцией и другими странами: ВВП на душу населения, инфляция, безработица, продолжительность жизни.', 'Oʻzbekistonni Qozogʻiston, Qirgʻiziston, Tojikiston, Turkmaniston, Rossiya, Turkiya va boshqa mamlakatlar bilan taqqoslash: aholi jon boshiga YaIM, inflyatsiya, ishsizlik, umr davomiyligi.', 'Compare Uzbekistan with Kazakhstan, Kyrgyzstan, Tajikistan, Turkmenistan, Russia, Türkiye and others: GDP per capita, inflation, unemployment and life expectancy.')}>
+  <div class="compare countries" data-countries={lang}>
+    <header class="report-heading"><div><h1>{title}</h1>
+      <p>{pick('Соседи, несколько крупных экономик и весь мир по 15 показателям Всемирного банка. Для всех стран использована одна методика.', 'Qoʻshnilar, bir nechta yirik iqtisodiyot va butun dunyo Jahon bankining 15 koʻrsatkichi boʻyicha. Barcha mamlakatlar uchun yagona uslub qoʻllangan.', 'Neighbours, several large economies and the world on 15 World Bank indicators. The same method is used for every country.')}</p></div></header>
+    <section class="panel">
+      <div class="comparison-controls country-controls" data-controls hidden>
+        <label>{t.indicator}<select data-indicator>{countryIndicators.map(item => <option value={item.id}>{item.title[lang]}</option>)}</select></label>
+        <label>{t.year}<select data-year>{years.map(year => <option value={year}>{year}</option>)}</select></label>
+      </div>
+      <div class="country-heading" aria-live="polite">
+        <h2 data-title>{indicator.title[lang]}</h2>
+        <p data-summary>{pick(`Узбекистан: ${show(indicator, rows.find(row => row.id === 'uzb').value)}, ${place}-е место по величине из ${total} стран в ${years[0]} году`, `Oʻzbekiston: ${show(indicator, rows.find(row => row.id === 'uzb').value)}, ${years[0]}-yilda ${total} mamlakat orasida kattaligi boʻyicha ${place}-oʻrin`, `Uzbekistan: ${show(indicator, rows.find(row => row.id === 'uzb').value)}, number ${place} by size among ${total} countries in ${years[0]}`)}</p>
+      </div>
+      <div class="single">
+        <ol class="bars" data-bars>
+          {rows.map(row => <li data-bar={row.id} class:list={{ own:row.id === 'uzb', total:row.id === 'wld' }} style={`--share:${row.width}%`}>
+            <span>{row.name[lang]}</span><span class="bar-value">{short(indicator, row.value)}</span></li>)}
+        </ol>
+      </div>
+      <p class="region-attribution" data-note>{indicator.note[lang]}</p>
+    </section>
+    <section class="panel country-history" aria-labelledby="history-title">
+      <div class="panel-heading"><h2 id="history-title">{pick('Как менялся показатель', 'Koʻrsatkich qanday oʻzgargan', 'How it changed over time')}</h2>
+        <button type="button" class="tool-button" data-save-chart hidden><Icon name="download" size={17}/>{pick('Картинка PNG', 'PNG rasm', 'PNG image')}</button></div>
+      <p class="compare-note">{pick('Выберите до трёх стран для сравнения с Узбекистаном.', 'Oʻzbekiston bilan taqqoslash uchun uchtagacha mamlakat tanlang.', 'Pick up to three countries to compare with Uzbekistan.')} {pick('Единица', 'Birlik', 'Unit')}: <span data-unit>{displayUnit(indicator, lang)}</span>.</p>
+      <div class="topic-chips" role="group" aria-label={pick('Страны на графике', 'Grafikdagi mamlakatlar', 'Countries on the chart')} data-countries-choice hidden>
+        {countries.filter(item => item.id !== 'uzb').map(item => <button type="button" data-country={item.id} aria-pressed={String(chosen.includes(item.id))}>{item.name[lang]}</button>)}
+      </div>
+      <ul class="compare-legend" data-legend>{chosen.map((id, i) => <li class={`s${i + 1}`}><i aria-hidden="true">{i + 1}</i><b>{countries.find(item => item.id === id).name[lang]}</b><span class="legend-value"></span></li>)}</ul>
+      <div class="compare-plot" data-plot><div data-drawing set:html={svg}></div></div>
+      <div class="chart-reader" data-reader hidden>
+        <label for="country-year">{pick('Год на графике', 'Grafikdagi yil', 'Year on the chart')}</label><output for="country-year"></output>
+        <input type="range" id="country-year" min="0" step="1" />
+      </div>
+    </section>
+    <section class="country-table">
+      <div class="section-heading"><h2>{pick('Все показатели рядом', 'Barcha koʻrsatkichlar yonma-yon', 'All indicators side by side')}</h2>
+        <a class="tool-button" href={`${import.meta.env.BASE_URL}data/countries.csv`} download><Icon name="download" size={17}/>CSV</a></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label={pick('Все показатели рядом', 'Barcha koʻrsatkichlar yonma-yon', 'All indicators side by side')}>
+        <table>
+          <thead><tr><th scope="col">{t.indicator}</th>{['uzb', 'kaz', 'kgz', 'tjk', 'wld'].map(id => <th scope="col">{countries.find(item => item.id === id).name[lang]}</th>)}</tr></thead>
+          <tbody>{table.map(({ item, year, cells }) => <tr><th scope="row"><a href={`${home}countries/?indicator=${item.id}`}>{item.title[lang]}</a><small>{displayUnit({ id:item.id, unit:item.unit }, lang)} · {year}</small></th>
+            {cells.map(value => <td>{value === null ? '—' : amount({ id:item.id, unit:item.unit }, value, lang)}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </section>
+    <p class="region-attribution">{copy[lang].source} · <a href="https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators">{pick('Всемирный банк, World Development Indicators', 'Jahon banki, World Development Indicators', 'World Bank, World Development Indicators')}</a> · {copy[lang].retrieved} · <time data-retrieved datetime={data.retrieved_at}>{formatPeriod(data.retrieved_at, lang)}</time></p>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(data)}></script>
+  </div>
+</Layout>
+
+<script>
+  import { fetchStatisticsSnapshot, writeCatalogQuery } from '../catalog.mjs';
+  import { formatPeriod } from '../content.mjs';
+  import { amount, displayUnit } from '../display.mjs';
+  import { applyCountries, countries, countryIndicators, countryRanking, countrySeries, countryYears } from '../countries.mjs';
+  import { compareModel, compareSvg, maxSeries } from '../compare.mjs';
+
+  const root = document.querySelector('[data-countries]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.countries;
+    const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+    const $ = name => root.querySelector(`[data-${name}]`);
+    const select = $('indicator'), yearSelect = $('year'), bars = $('bars'), plotBox = $('plot'), drawing = $('drawing'), legend = $('legend');
+    const reader = $('reader'), slider = reader.querySelector('input'), output = reader.querySelector('output');
+    const buttons = [...root.querySelectorAll('[data-country]')];
+    const params = new URLSearchParams(location.search);
+    let data = JSON.parse($('snapshot').textContent);
+    let requestedYear = Number(params.get('year')) || 0;
+    if (countryIndicators.some(item => item.id === params.get('indicator'))) select.value = params.get('indicator');
+    // Uzbekistan keeps the first colour. Other countries hold their place while the choice changes.
+    let slots = ['uzb', 'kaz', 'wld', ''];
+    const asked = [...new Set((params.get('s') ?? '').split('.'))].filter(id => id !== 'uzb' && countries.some(item => item.id === id)).slice(0, maxSeries - 1);
+    if (asked.length) slots = ['uzb', ...Array.from({ length:maxSeries - 1 }, (_, i) => asked[i] ?? '')];
+    let model, plot, width = 0, shownSlots = [];
+    const current = () => countryIndicators.find(item => item.id === select.value);
+    const values = () => data.indicators.find(item => item.id === select.value).values;
+    const show = (item, value) => value === null ? pick('нет данных', 'maʼlumot yoʻq', 'no data') : `${amount(item, value, lang)} ${displayUnit(item, lang)}`;
+
+    const short = (item, value) => value === null ? show(item, null) : amount(item, value, lang) + (item.unit.en === '%' ? ' %' : '');
+
+    function renderBars() {
+      const item = current();
+      const years = countryYears(values());
+      const year = years.includes(requestedYear) ? requestedYear : years[0];
+      yearSelect.replaceChildren(...years.map(value => new Option(String(value), String(value))));
+      yearSelect.value = String(year);
+      const { rows, place, total } = countryRanking(item, values(), year);
+      $('title').textContent = item.title[lang];
+      $('unit').textContent = displayUnit(item, lang);
+      $('note').textContent = item.note[lang];
+      const own = show(item, rows.find(row => row.id === 'uzb').value);
+      $('summary').textContent = pick(`Узбекистан: ${own}, ${place}-е место по величине из ${total} стран в ${year} году`, `Oʻzbekiston: ${own}, ${year}-yilda ${total} mamlakat orasida kattaligi boʻyicha ${place}-oʻrin`, `Uzbekistan: ${own}, number ${place} by size among ${total} countries in ${year}`);
+      bars.append(...rows.map(row => {
+        const line = bars.querySelector(`[data-bar=${row.id}]`);
+        line.style.setProperty('--share', row.width + '%');
+        line.classList.toggle('missing', row.value === null);
+        line.lastElementChild.textContent = short(item, row.value);
+        return line;
+      }));
+    }
+
+    function draw() {
+      width = Math.round(plotBox.clientWidth);
+      const result = compareSvg(model, shownSlots, lang, width || 900);
+      drawing.innerHTML = result.svg;
+      plot = result.plot;
+    }
+    function showYear() {
+      const year = model.years[Number(slider.value)], x = plot.x(year);
+      const cursor = drawing.querySelector('.cursor'), dots = drawing.querySelector('[data-dots]');
+      cursor.setAttribute('x1', x);
+      cursor.setAttribute('x2', x);
+      dots.replaceChildren();
+      const spoken = model.lines.map(({ entry, points }, i) => {
+        const point = points.find(item => item.year === year);
+        const value = point ? short(current(), point.value) : pick('нет данных', 'maʼlumot yoʻq', 'no data');
+        legend.children[i].querySelector('.legend-value').textContent = value;
+        if (point) {
+          const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          for (const [name, setting] of Object.entries({ class:`s${shownSlots[i]} point`, cx:x, cy:plot.y(point.plotted), r:5 })) dot.setAttribute(name, String(setting));
+          dots.append(dot);
+        }
+        return `${entry.title[lang]}: ${value}`;
+      });
+      output.textContent = String(year);
+      slider.setAttribute('aria-valuetext', `${year}. ${spoken.join('; ')}`);
+    }
+    function renderHistory() {
+      const chosen = slots.flatMap((id, i) => id && values()[id]?.length ? [{ slot:i + 1, entry:countrySeries(current(), values(), id) }] : []);
+      shownSlots = chosen.map(item => item.slot);
+      model = compareModel(chosen.map(item => item.entry));
+      legend.replaceChildren(...chosen.map(({ slot, entry }) => {
+        const row = document.createElement('li');
+        row.className = 's' + slot;
+        const badge = document.createElement('i'), name = document.createElement('b'), value = document.createElement('span');
+        badge.textContent = String(slot);
+        badge.setAttribute('aria-hidden', 'true');
+        name.textContent = entry.title[lang];
+        value.className = 'legend-value';
+        row.append(badge, name, value);
+        return row;
+      }));
+      const free = slots.includes('');
+      for (const button of buttons) {
+        const on = slots.includes(button.dataset.country);
+        button.setAttribute('aria-pressed', String(on));
+        button.disabled = !values()[button.dataset.country]?.length || (!on && !free);
+      }
+      drawing.hidden = reader.hidden = $('save-chart').hidden = !model.lines.length || model.years.length < 2;
+      if (drawing.hidden) return;
+      draw();
+      slider.max = String(model.years.length - 1);
+      slider.value = slider.max;
+      showYear();
+    }
+    function sync() {
+      const others = slots.slice(1).filter(Boolean).join('.');
+      writeCatalogQuery({ indicator:select.value === countryIndicators[0].id ? '' : select.value, year:requestedYear || '', s:others === 'kaz.wld' ? '' : others });
+    }
+    function render() {
+      renderBars();
+      renderHistory();
+    }
+    select.addEventListener('change', () => { requestedYear = 0; render(); sync(); });
+    yearSelect.addEventListener('change', () => { requestedYear = Number(yearSelect.value); renderBars(); sync(); });
+    $('countries-choice').addEventListener('click', event => {
+      const id = event.target.closest('button')?.dataset.country;
+      if (!id) return;
+      const index = slots.indexOf(id);
+      if (index > 0) slots[index] = '';
+      else slots[slots.indexOf('')] = id;
+      renderHistory();
+      sync();
+    });
+    slider.addEventListener('input', showYear);
+    const read = event => {
+      const x = event.clientX - drawing.querySelector('svg').getBoundingClientRect().left;
+      slider.value = String(model.years.reduce((best, year, i) => Math.abs(plot.x(year) - x) < Math.abs(plot.x(model.years[best]) - x) ? i : best, 0));
+      showYear();
+    };
+    drawing.addEventListener('pointermove', read);
+    drawing.addEventListener('pointerdown', read);
+    $('save-chart').addEventListener('click', async () => {
+      const { saveChart, imageChartWidth } = await import('../chart-image.mjs');
+      const holder = document.createElement('div');
+      holder.innerHTML = compareSvg(model, shownSlots, lang, imageChartWidth).svg;
+      holder.querySelector('.cursor').remove();
+      saveChart(holder.firstElementChild, plotBox, {
+        title:current().title[lang], subtitle:`${model.years[0]}–${model.years.at(-1)} · ${displayUnit(current(), lang)}`,
+        legend:model.lines.map(({ entry }, i) => ({ label:`${shownSlots[i]}. ${entry.title[lang]}`, color:getComputedStyle(drawing.querySelector(`.badge.s${shownSlots[i]}`)).fill })),
+        source:pick('Всемирный банк (WDI)', 'Jahon banki (WDI)', 'World Bank (WDI)'), filename:`uz-stat-countries-${select.value}-${lang}.png`,
+      });
+    });
+    new ResizeObserver(() => {
+      if (drawing.hidden || Math.abs(plotBox.clientWidth - width) < 2) return;
+      draw();
+      showYear();
+    }).observe(plotBox);
+    $('controls').hidden = false;
+    $('countries-choice').hidden = false;
+    render();
+    fetchStatisticsSnapshot('countries.json').then(published => {
+      const next = applyCountries(data, published);
+      if (next === data) return;
+      data = next;
+      const time = $('retrieved');
+      time.dateTime = data.retrieved_at;
+      time.textContent = formatPeriod(data.retrieved_at, lang);
+      render();
+    });
+  }
+</script>

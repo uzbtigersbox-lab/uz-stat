@@ -1,3 +1,5 @@
+import countryData from '../data/countries.json' with { type:'json' };
+import { applyCountries, countries, countryIndicators, countryRanking, countryYears, validCountryValues } from '../src/countries.mjs';
 import { readAmount, convert } from '../src/converter.mjs';
 import { topicBars, topicPages } from '../src/topics.mjs';
 import { comparable, compareModel, compareSvg, presets } from '../src/compare.mjs';
@@ -299,4 +301,25 @@ test('chart periods and small trend lines stay within the data', () => {
       assert.equal(points.at(-1), entry.series.at(-1));
     }
   }
+});
+
+test('country comparison is complete and rejects damaged updates', () => {
+  assert.deepEqual(countryData.indicators.map(item => item.id), countryIndicators.map(item => item.id));
+  for (const { id, values } of countryData.indicators) {
+    assert.ok(validCountryValues(values), id);
+    const years = countryYears(values);
+    assert.ok(years.length > 10 && years[0] >= 2023, id);
+    const { rows, place, total } = countryRanking(countryIndicators.find(item => item.id === id), values, years[0]);
+    assert.equal(rows.length, countries.length);
+    assert.ok(place >= 1 && place <= total && total >= 7, id);
+  }
+  // The catalogue takes the same series from the same release.
+  const gdp = countryData.indicators.find(item => item.id === 'gdp-usd').values.uzb.find(([year]) => year === 2024)[1];
+  const own = get('wdi-gdp-per-capita-usd').series.find(point => point.period === '2024').value;
+  assert.ok(Math.abs(gdp / own - 1) < .02);
+  assert.equal(applyCountries(countryData, null), countryData);
+  assert.equal(applyCountries(countryData, { ...countryData, source_updated_at:'2020-01-01' }), countryData);
+  const broken = structuredClone(countryData);
+  broken.indicators[0].values.uzb = broken.indicators[0].values.uzb.slice(0, 3);
+  assert.equal(applyCountries(countryData, broken).indicators[0], countryData.indicators[0]);
 });

@@ -3,6 +3,7 @@ import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { applyPublishedEntries } from '../src/catalog.mjs';
 import { indicators, batchSize } from './catalog-wdi.mjs';
+import { applyCountries } from '../src/countries.mjs';
 import { applyRegionalSnapshot } from '../src/regions.mjs';
 
 const previous = process.argv[2];
@@ -47,5 +48,8 @@ await cp(join(previous, 'raw'), join('data', 'raw'), { recursive: true, force: f
 const regions = await load('data/regions.json');
 const older = await load(join(previous, 'regions.json'));
 regions.indicators = applyRegionalSnapshot(regions, older);
+// The country comparison was added later than the other snapshots.
+const olderCountries = await load(join(previous, 'countries.json')).catch(() => null);
+if (olderCountries) await save('countries.json', applyCountries(await load('data/countries.json'), olderCountries));
 await save('catalog.json', { entries });
 await save('regions.json', regions);

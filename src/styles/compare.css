@@ -44,3 +44,28 @@
   .chart-tools [data-save-chart] { margin-left:0 }
   .compare-table td { white-space:nowrap }
 }
+/* Countries */
+.countries .country-controls { max-width:none; grid-template-columns:minmax(0,3fr) minmax(8rem,1fr); padding-bottom:1.25rem; border-bottom:1px solid var(--line) }
+.country-heading { margin-top:1.25rem }
+.country-heading p { margin-top:.35rem; color:var(--secondary) }
+.countries .bars li::after { background:light-dark(#a9c6f5,#3f6195) }
+.countries .bars .own::after { background:var(--accent) }
+.countries .bars .own { font-weight:680 }
+.countries .bars .total::after { background:var(--muted) }
+.countries .bars .missing { color:var(--muted) }
+.countries .bars .missing .bar-value { font-weight:450 }
+.countries .bars .missing::after { visibility:hidden }
+.country-history { margin-top:var(--gap) }
+.countries .topic-chips { margin-top:.7rem }
+.topic-chips button:disabled { opacity:.55; cursor:default; border-color:var(--line); color:var(--secondary) }
+.country-history .compare-legend { grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:1rem }
+.compare-legend b { font-size:.93rem; font-weight:600; line-height:1.35 }
+.country-table { margin-top:clamp(1.65rem,2.45vw,2.35rem) }
+.country-table .table-wrap { margin-top:1rem; overflow:auto; border:1px solid var(--line); border-radius:.9rem; box-shadow:var(--shadow) }
+.country-table :is(td,thead th:not(:first-child)) { text-align:end; white-space:nowrap }
+.country-table td:nth-child(2) { font-weight:680; color:var(--accent) }
+.country-table th:first-child { min-width:13rem }
+@media(min-width:60.01rem) { .countries .single .bars li { grid-template-columns:12rem minmax(0,1fr) auto } .countries .single .bars .bar-value { min-width:6.5rem } }
+@media(max-width:60rem) { .country-history .compare-legend { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:42rem) { .country-table :is(td,th) { padding:.7rem .75rem } .countries .country-controls { grid-template-columns:minmax(0,1fr) } }
+.compare-note span { margin:0; font-weight:inherit }
