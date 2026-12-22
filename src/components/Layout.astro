@@ -11,6 +11,20 @@ const feedback = 'https://t.me/obrashenia_idei_2612_bot';
 const base = import.meta.env.BASE_URL;
 const home = { uz: base, ru: `${base}ru/`, en: `${base}en/` };
 const suffix = page ? `${page}/` : '';
+const mainLinks = [
+  { path:'me', match:/^me$/, ru:'Вы в цифрах', uz:'Siz raqamlarda', en:'You in numbers' },
+  { path:'money', match:/^money$/, ru:'Мои деньги', uz:'Mening pulim', en:'My money' },
+  { path:'visitors', match:/^visitors$/, ru:'Гостям', uz:'Mehmonlarga', en:'Visitors' },
+  { path:'catalog', match:/^(catalog|topics)/, ru:'Каталог', uz:'Katalog', en:'Catalogue' },
+  { path:'regions', match:/^regions/, ru:'Регионы', uz:'Hududlar', en:'Regions' },
+  { path:'countries', match:/^countries$/, ru:'Страны', uz:'Mamlakatlar', en:'Countries' },
+];
+const moreLinks = [
+  { path:'draw', match:/^draw$/, ru:'Нарисуйте график', uz:'Grafikni chizing', en:'Draw the chart' },
+  { path:'people', match:/^people$/, ru:'100 человек', uz:'100 kishi', en:'100 people' },
+  { path:'compare', match:/^compare$/, ru:'Сравнить показатели', uz:'Koʻrsatkichlarni taqqoslash', en:'Compare indicators' },
+  { path:'sports', match:/^sports/, ru:sportCopy.ru.nav, uz:sportCopy.uz.nav, en:sportCopy.en.nav },
+];
 const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${home.en}${suffix}` };
 ---
 <!doctype html>
@@ -64,13 +78,12 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
           <span>Oʻz<span>Statistika</span></span>
         </a>
         <nav id="main-menu" class="section-links" aria-label={t.navigation}>
-          <a href={home[lang]} aria-current={!page ? 'page' : undefined}>{t.home}</a>
-          <a href={home[lang] + 'catalog/'} aria-current={/^(catalog|topics)/.test(page) ? 'page' : undefined}>{lang === 'en' ? 'Catalogue' : lang === 'ru' ? 'Каталог' : 'Katalog'}</a>
-          <a href={home[lang] + 'compare/'} aria-current={page === 'compare' ? 'page' : undefined}>{{ru:'Сравнить',uz:'Taqqoslash',en:'Compare'}[lang]}</a>
-          <a href={home[lang] + 'countries/'} aria-current={page === 'countries' ? 'page' : undefined}>{{ru:'Страны',uz:'Mamlakatlar',en:'Countries'}[lang]}</a>
-          <a href={home[lang] + 'people/'} aria-current={page === 'people' ? 'page' : undefined}>{lang === 'ru' ? '100 человек' : lang === 'en' ? '100 people' : '100 kishi'}</a>
-          <a href={home[lang] + 'regions/'} aria-current={page.startsWith('regions') ? 'page' : undefined}>{t.regions}</a>
-          <a href={home[lang] + 'sports/'} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
+          <a class="home-link" href={home[lang]} aria-current={!page ? 'page' : undefined}>{t.home}</a>
+          {mainLinks.map(item => <a href={home[lang] + item.path + '/'} aria-current={item.match.test(page) ? 'page' : undefined}>{item[lang]}</a>)}
+          <details class="more-links" data-more-links>
+            <summary data-current={moreLinks.some(item => item.match.test(page)) ? '' : undefined}>{{ru:'Ещё',uz:'Yana',en:'More'}[lang]}<Icon name="chevron" size={15} /></summary>
+            <div>{moreLinks.map(item => <a href={home[lang] + item.path + '/'} aria-current={item.match.test(page) ? 'page' : undefined}>{item[lang]}</a>)}</div>
+          </details>
         </nav>
         <div class="tools">
           <details class="languages">
@@ -110,7 +123,10 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
           link.hash = location.hash;
         }
       });
+      const more = document.querySelector<HTMLDetailsElement>('[data-more-links]')!;
       const setMenu = (open: boolean) => {
+        // The phone menu lists everything at once.
+        more.open = open;
         menu.setAttribute('aria-expanded', String(open));
         document.querySelector('.section-links')?.classList.toggle('is-open', open);
       };
@@ -119,11 +135,13 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
       document.addEventListener('click', e => {
         if (!(e.target instanceof Element)) return;
         if (!e.target.closest('.languages')) languages.open = false;
+        if (menu.offsetParent === null && !e.target.closest('.more-links')) more.open = false;
         if (!e.target.closest('.menu-toggle, .section-links')) setMenu(false);
       });
       document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (languages.open) languages.querySelector('summary')?.focus();
+        else if (more.open && menu.offsetParent === null) more.querySelector('summary')?.focus();
         if (menu.getAttribute('aria-expanded') === 'true') menu.focus();
         languages.open = false;
         setMenu(false);

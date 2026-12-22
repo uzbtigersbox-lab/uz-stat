@@ -6,6 +6,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { applyPublishedEntries } from '../src/catalog.mjs';
 import { applyCountries } from '../src/countries.mjs';
+import { applyLife } from '../src/life.mjs';
 import { applyRegionalSnapshot } from '../src/regions.mjs';
 
 if (process.env.RENDER || process.env.SYNC_PUBLISHED) {
@@ -35,6 +36,11 @@ if (process.env.RENDER || process.env.SYNC_PUBLISHED) {
     if (newCountries) {
       const countries = JSON.parse(await readFile(file('countries.json'), 'utf8'));
       await writeFile(file('countries.json'), JSON.stringify(applyCountries(countries, newCountries)) + '\n');
+    }
+    const newLife = await published('life.json').catch(() => null);
+    if (newLife) {
+      const life = JSON.parse(await readFile(file('life.json'), 'utf8'));
+      await writeFile(file('life.json'), JSON.stringify(applyLife(life, newLife)) + '\n');
     }
     console.log(`Build data: ${updated} of ${entries.length} series updated from the daily refresh.`);
   } catch (error) {

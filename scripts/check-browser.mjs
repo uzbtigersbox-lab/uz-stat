@@ -10,27 +10,28 @@ const root = resolve('dist') + sep;
 const types = { '.html':'text/html', '.css':'text/css', '.js':'application/javascript', '.svg':'image/svg+xml', '.woff2':'font/woff2' };
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' });
 try {
-  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  page.setDefaultTimeout(6000);
-  await page.route('**/*', async route => {
-    const url = new URL(route.request().url());
-    if (url.origin !== origin) return route.abort();
-    const path = url.pathname.slice(base.length);
-    const file = resolve(root, path, url.pathname.endsWith('/') ? 'index.html' : '');
-    if (!url.pathname.startsWith(base) || !file.startsWith(root)) return route.abort();
-    const body = await readFile(file).catch(() => null);
-    if (!body) {
-      errors.push('Missing local resource ' + url.pathname);
-      return route.fulfill({ status:404 });
-    }
-    await route.fulfill({ body, contentType: types[extname(file)] || 'text/csv' });
-  });
-  for (const locale of ['', 'ru/', 'en/']) {
+  // Each language has its own page and storage, so the three can run at the same time.
+  await Promise.all(['', 'ru/', 'en/'].map(async locale => {
+    const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.setDefaultTimeout(6000);
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      const path = url.pathname.slice(base.length);
+      const file = resolve(root, path, url.pathname.endsWith('/') ? 'index.html' : '');
+      if (!url.pathname.startsWith(base) || !file.startsWith(root)) return route.abort();
+      const body = await readFile(file).catch(() => null);
+      if (!body) {
+        errors.push('Missing local resource ' + url.pathname);
+        return route.fulfill({ status:404 });
+      }
+      await route.fulfill({ body, contentType: types[extname(file)] || 'text/csv' });
+    });
     const en = locale === 'en/';
     const go = path => page.goto(origin + base + locale + path);
-    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'topics/wages/', 'topics/prices/', 'topics/population/', 'countries/', 'countries/?indicator=remittances&s=rus.tur.chn', 'compare/', 'compare/?s=siat-average-wage.cbu-usd.siat-exports.siat-births', 'catalog/cbu-usd/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
+    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'topics/wages/', 'topics/prices/', 'topics/population/', 'me/', 'money/', 'visitors/', 'draw/', 'countries/', 'countries/?indicator=remittances&s=rus.tur.chn', 'compare/', 'compare/?s=siat-average-wage.cbu-usd.siat-exports.siat-births', 'catalog/cbu-usd/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -56,7 +57,7 @@ try {
     await go('');
     await page.setViewportSize({width:390,height:825});
     await page.locator('.menu-toggle').click();
-    assert.equal(await page.locator('.section-links a:visible').count(),7);
+    assert.equal(await page.locator('.section-links a:visible').count(),11);
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('.section-links').isHidden());
     await page.locator('.languages summary').click();
@@ -309,13 +310,91 @@ try {
     await page.locator('[data-country=tur][aria-pressed=true]').waitFor();
     assert.equal(await page.locator('[data-indicator]').inputValue(), 'fertility');
     assert.ok(await page.locator('[data-country=rus]').isDisabled());
+    // The menu keeps extra pages under one button on wide screens
+    await go('');
+    await page.locator('.more-links summary').click();
+    assert.equal(await page.locator('.more-links a:visible').count(), 4);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.more-links a:visible').count(), 0);
+    // Suggestions stay above the live panel
+    await page.locator('#home-search').pressSequentially(en ? 'wage' : 'зарплата');
+    const option = page.locator('.home-search [role=option]').last();
+    await option.waitFor();
+    assert.ok(await option.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    }));
+    const digits = async selector => Number((await page.locator(selector).first().textContent()).replace(/\D/g, ''));
+    assert.ok(await digits('[data-people]') > 39_000_000);
+    // You in numbers. The choice is kept after "#" and survives a reload.
+    await page.locator('[data-birth] select').selectOption('2010');
+    await page.locator('[data-birth] button').click();
+    await page.locator('[data-actions]').waitFor();
+    assert.equal(await digits('[data-card=births] strong'), 634810);
+    await page.locator('[data-region]').selectOption('samarkand');
+    assert.equal(new URL(page.url()).hash, '#2010.samarkand');
+    await page.reload();
+    await page.locator('[data-region-panel]').waitFor();
+    assert.equal(await page.locator('[data-year]').textContent(), '2010');
+    await page.locator('[data-step="-1"]').click();
+    assert.equal(await page.locator('[data-year]').textContent(), '2009');
+    assert.equal(await page.locator('.pyramid-plot .own').getAttribute('data-age'), '3');
+    const picture = page.waitForEvent('download');
+    await page.locator('[data-card-save]').click();
+    assert.equal((await picture).suggestedFilename(), 'uzstatistika-2009.png');
+    // My money
+    await go('money/');
+    await page.locator('[data-samples]').waitFor();
+    await page.locator('[data-sample=""]').click();
+    assert.equal(await page.locator('[data-own-rate]').textContent(), '—');
+    await page.locator('[data-spend=food]').fill('1 000 000');
+    assert.equal(await page.locator('[data-extra] li').count(), 1);
+    await page.locator('[data-salary]').fill('10000000');
+    assert.equal(await digits('[data-net]'), 8_800_000);
+    await page.locator('[data-kind]').selectOption('net');
+    assert.equal(await digits('[data-net]'), 10_000_000);
+    await page.locator('[data-region]').selectOption('navoi');
+    await page.locator('[data-sector]').selectOption('finance');
+    assert.equal(await page.locator('[data-wages] li').count(), 4);
+    await page.locator('[data-previous]').fill('9000000');
+    assert.ok(await page.locator('[data-real]').isVisible());
+    await page.locator('[data-from]').selectOption('2020');
+    assert.equal(await page.locator('[data-power] li').count(), 6);
+    assert.equal(page.url(), origin + base + locale + 'money/');
+    // Visitors
+    await go('visitors/');
+    await page.locator('[data-price]:enabled').fill('25 000');
+    assert.equal(await page.locator('[data-words]').textContent(), 'yigirma besh ming soʻm');
+    await page.locator('[data-country]').selectOption('jpn');
+    assert.equal(await page.locator('[data-duel] > div').count(), 8);
+    assert.ok(await page.locator('[data-next-holiday]').isVisible());
+    // Draw the chart with a mouse, then with the keyboard
+    await go('draw/');
+    const area = await page.locator('[data-drawing]').boundingBox();
+    await page.mouse.move(area.x + area.width * .5, area.y + area.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(area.x + area.width - 4, area.y + area.height / 3, { steps:5 });
+    await page.mouse.up();
+    for (let round = 0; round < 6; round++) {
+      if (round) {
+        await page.locator('[data-keys]').focus();
+        for (let year = 0; year < 50; year++) await page.keyboard.press('ArrowRight');
+      }
+      await page.locator('[data-check]').click();
+      assert.match(await page.locator('[data-score]').textContent(), /^\d{1,3}$/);
+      await page.locator('[data-next]').click();
+    }
+    assert.ok(await page.locator('[data-final]').isVisible());
+    assert.equal(await page.locator('[data-summary] li').count(), 6);
+    await page.locator('[data-again]').click();
+    assert.ok(await page.locator('[data-check]').isDisabled());
     await go('sports/');
     await page.locator('[data-filter=q]').fill('4x100');
     assert.equal(await page.locator('[data-athlete]:visible').count(), 4);
     assert.equal(await page.locator('[data-total]').textContent(), '1');
-  }
-  assert.deepEqual(errors, []);
-  console.log('Verified mobile and desktop layouts, offline fallback, search, charts, regional and team results.');
+    assert.deepEqual(errors, []);
+  }));
+  console.log('Verified mobile and desktop layouts, offline fallback, search, charts, personal pages, regional and team results.');
 } finally {
   await browser.close();
 }

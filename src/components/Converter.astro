@@ -2,7 +2,7 @@
 import { catalog } from '../snapshots.mjs';
 import { currencies, currencyNames } from '../overview.mjs';
 import { formatPeriod } from '../content.mjs';
-import { convert, convertedAmount } from '../converter.mjs';
+import { convert, convertedAmount, quickSums } from '../converter.mjs';
 import Icon from './Icon.astro';
 
 const { lang, currency = 'USD', compact = false } = Astro.props;
@@ -27,19 +27,28 @@ const options = ['UZS', ...currencies];
     <label>{text.to}<select data-to>{options.map(code => <option value={code}>{code} · {currencyNames[code][lang]}</option>)}</select></label>
   </div>
   <p class="converter-result" data-result aria-live="polite">{convertedAmount(start, lang)} {currency} = <strong>{convertedAmount(convert(start, currency, 'UZS', rates), lang)}</strong> UZS</p>
+  {!compact && <ul class="converter-quick" data-quick>{quickSums(currency).map(value => <li><span>{convertedAmount(value, lang)} {currency}</span><b>{convertedAmount(convert(value, currency, 'UZS', rates), lang)} UZS</b></li>)}</ul>}
   <p class="converter-note">{text.note} <time data-date datetime={rates[currency].period}>{formatPeriod(rates[currency].period, lang)}</time>. {text.disclaimer}</p>
   <script is:inline type="application/json" data-rates set:html={JSON.stringify(rates)}></script>
 </section>
 
 <script>
-  import { convert, convertedAmount, readAmount } from '../converter.mjs';
+  import { convert, convertedAmount, quickSums, readAmount } from '../converter.mjs';
   import { formatPeriod } from '../content.mjs';
   const root = document.querySelector('[data-converter]');
   if (root instanceof HTMLElement) {
     const lang = root.dataset.converter;
     const rates = JSON.parse(root.querySelector('[data-rates]').textContent);
     const [field, from, to, result, date] = ['amount', 'from', 'to', 'result', 'date'].map(name => root.querySelector(`[data-${name}]`));
+    const quick = root.querySelector('[data-quick]');
     function render() {
+      quick?.replaceChildren(...quickSums(from.value).map(sum => {
+        const row = document.createElement('li'), given = document.createElement('span'), got = document.createElement('b');
+        given.textContent = `${convertedAmount(sum, lang)} ${from.value}`;
+        got.textContent = `${convertedAmount(convert(sum, from.value, to.value, rates), lang)} ${to.value}`;
+        row.append(given, got);
+        return row;
+      }));
       const value = readAmount(field.value);
       field.setAttribute('aria-invalid', String(value === null));
       if (value === null) {

@@ -20,3 +20,6 @@ export function convertedAmount(value, lang) {
   const digits = value && Math.abs(value) < 1 ? 4 : 2;
   return new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits:digits }).format(value);
 }
+
+// Round sums people carry in a wallet. Prices in soums and rubles start higher.
+export const quickSums = code => code === 'UZS' ? [10_000, 50_000, 100_000, 1_000_000] : code === 'RUB' ? [100, 500, 1000, 5000] : [1, 10, 50, 500];

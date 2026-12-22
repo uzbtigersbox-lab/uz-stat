@@ -1,0 +1,281 @@
+---
+import life from '../../data/life.json' with { type:'json' };
+import { catalog, regional } from '../snapshots.mjs';
+import { copy, formatPeriod, formatValue } from '../content.mjs';
+import { incomeTax, minimumWage, personalInflation, spendingGroups } from '../personal.mjs';
+import Icon from './Icon.astro';
+import Layout from './Layout.astro';
+import '../styles/personal.css';
+
+const { lang } = Astro.props;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
+const get = id => catalog.entries.find(entry => entry.id === id);
+const names = {
+  food:pick('Продукты', 'Oziq-ovqat', 'Food'), utilities:pick('Жильё и коммунальные услуги', 'Uy-joy va kommunal xizmatlar', 'Housing and utilities'),
+  transport:pick('Транспорт и топливо', 'Transport va yoqilgʻi', 'Transport and fuel'), clothing:pick('Одежда и обувь', 'Kiyim va poyabzal', 'Clothing and footwear'),
+  household:pick('Дом и техника', 'Uy buyumlari va texnika', 'Furnishings and appliances'), health:pick('Здоровье и лекарства', 'Sogʻliq va dorilar', 'Health and medicine'),
+  education:pick('Образование', 'Taʼlim', 'Education'), communications:pick('Связь и интернет', 'Aloqa va internet', 'Phone and internet'),
+  hospitality:pick('Кафе и рестораны', 'Kafe va restoranlar', 'Cafes and restaurants'), recreation:pick('Отдых и спорт', 'Dam olish va sport', 'Leisure and sport'),
+  'alcohol-tobacco':pick('Алкоголь и табак', 'Alkogol va tamaki', 'Alcohol and tobacco'), finance:pick('Страхование и банки', 'Sugʻurta va banklar', 'Insurance and banking'),
+  other:pick('Остальное', 'Boshqa', 'Everything else'),
+};
+// Round examples that show how the calculator works. They are not survey averages.
+const samples = {
+  family:{ food:3_000_000, utilities:600_000, transport:600_000, clothing:400_000, household:300_000, health:300_000, education:400_000, communications:150_000, hospitality:250_000, recreation:100_000, other:200_000 },
+  student:{ food:1_200_000, utilities:200_000, transport:250_000, clothing:200_000, education:600_000, communications:80_000, hospitality:300_000, recreation:150_000, other:100_000 },
+};
+const sampleNames = { family:pick('Пример: семья', 'Misol: oila', 'Example: family'), student:pick('Пример: студент', 'Misol: talaba', 'Example: student') };
+const priceEntries = ['inflation', ...spendingGroups.map(id => `${id}-inflation`)].map(id => {
+  const { id:key, retrieved_at, series } = get('siat-' + id);
+  return { id:key, retrieved_at, series:series.slice(-1) };
+});
+const rates = Object.fromEntries(spendingGroups.map((id, i) => [id, priceEntries[i + 1].series[0].value]));
+const official = priceEntries[0].series[0];
+const own = personalInflation(samples.family, rates);
+const wages = {
+  national:get('siat-average-wage').series.at(-1),
+  regions:regional.indicators.find(item => item.id === 'average-wage').series.at(-1).values,
+  sectors:Object.fromEntries(catalog.entries.filter(entry => entry.id.startsWith('siat-wage-')).map(entry => [entry.id.slice(10), entry.series.at(-1).value])),
+};
+const sectors = catalog.entries.filter(entry => entry.id.startsWith('siat-wage-')).map(entry => ({ id:entry.id.slice(10), name:entry.title[lang].split(' · ')[0] })).sort((a, b) => a.name.localeCompare(b.name, lang));
+const f = value => formatValue(value, lang);
+const sum = pick('сумов', 'soʻm', 'UZS');
+const cpiYears = life.cpi.map(([year]) => year);
+const data = { priceEntries, wages, cpi:life.cpi, dollar:get('wdi-usd-average').series, samples, names };
+const title = pick('Мои деньги', 'Mening pulim', 'My money');
+const month = pick('в месяц', 'oyiga', 'per month');
+---
+<Layout lang={lang} page="money" title={pick('Личная инфляция, проверка зарплаты и стоимость денег по годам', 'Shaxsiy inflyatsiya, ish haqini tekshirish va pul qadri yillar boʻyicha', 'Personal inflation, salary check and the value of money by year')} description={pick('Рассчитайте свою инфляцию по своим расходам, сравните зарплату со средней по региону и отрасли, узнайте, сколько стоили деньги в разные годы. Узбекистан, официальные данные.', 'Oʻz xarajatlaringiz boʻyicha shaxsiy inflyatsiyani hisoblang, ish haqingizni hudud va tarmoq oʻrtachasi bilan taqqoslang, pul turli yillarda qancha turganini biling. Oʻzbekiston, rasmiy maʼlumotlar.', 'Work out your own inflation from your spending, compare your salary with the average for your region and industry, and see what money was worth in different years. Official data for Uzbekistan.')}>
+  <div class="money" data-money={lang}>
+    <header class="report-heading"><div><h1>{title}</h1>
+      <p>{pick('Официальная инфляция описывает среднюю корзину. Здесь можно посчитать свою.', 'Rasmiy inflyatsiya oʻrtacha savatni tasvirlaydi. Bu yerda oʻzingiznikini hisoblashingiz mumkin.', 'Official inflation describes an average basket. Here you can work out your own.')}</p>
+      <p class="private"><Icon name="lock" size={16}/>{pick('Суммы остаются в вашем браузере.', 'Summalar brauzeringizda qoladi.', 'The amounts stay in your browser.')}</p>
+      <nav class="page-jumps" aria-label={pick('Калькуляторы', 'Kalkulyatorlar', 'Calculators')}>
+        <a href="#prices">{pick('Личная инфляция', 'Shaxsiy inflyatsiya', 'Personal inflation')}</a><a href="#salary">{pick('Проверка зарплаты', 'Ish haqini tekshirish', 'Salary check')}</a><a href="#years">{pick('Деньги сквозь годы', 'Pul yillar davomida', 'Money through the years')}</a>
+      </nav></div></header>
+
+    <section class="panel calculator" id="prices" aria-labelledby="prices-title">
+      <div class="calculator-form">
+        <h2 id="prices-title">{pick('Ваша личная инфляция', 'Shaxsiy inflyatsiyangiz', 'Your personal inflation')}</h2>
+        <p class="muted">{pick('Впишите, сколько тратите за месяц. Сейчас здесь пример.', 'Bir oyda qancha sarflashingizni yozing. Hozir bu yerda misol turibdi.', 'Enter what you spend in a month. The figures below are an example.')}</p>
+        <div class="topic-chips" data-samples hidden>
+          {Object.keys(samples).map(id => <button type="button" data-sample={id} aria-pressed={String(id === 'family')}>{sampleNames[id]}</button>)}
+          <button type="button" data-sample="">{pick('Очистить', 'Tozalash', 'Clear')}</button>
+        </div>
+        <div class="spending">
+          {spendingGroups.map(id => <label>{names[id]}<input type="text" inputmode="numeric" autocomplete="off" maxlength="15" data-spend={id} value={samples.family[id] ? f(samples.family[id]) : ''} placeholder="0" disabled /></label>)}
+        </div>
+      </div>
+      <div class="calculator-result" aria-live="polite">
+        <div class="versus">
+          <div class="own"><span>{pick('Ваша инфляция', 'Sizning inflyatsiyangiz', 'Your inflation')}</span><strong data-own-rate>{f(Math.round(own.rate * 10) / 10)} %</strong></div>
+          <div><span>{pick('По стране', 'Mamlakat boʻyicha', 'National')}</span><strong data-official-rate>{f(official.value)} %</strong><small data-official-period>{formatPeriod(official.period, lang)}</small></div>
+        </div>
+        <p class="verdict" data-basket>{pick(`Те же покупки год назад стоили бы ${f(Math.round(own.before / 1000) * 1000)} сумов. Сейчас вы тратите на ${f(Math.round(own.extra / 1000) * 1000)} сумов больше.`, `Xuddi shu xaridlar bir yil oldin ${f(Math.round(own.before / 1000) * 1000)} soʻm turar edi. Hozir ${f(Math.round(own.extra / 1000) * 1000)} soʻm koʻproq sarflaysiz.`, `The same purchases would have cost ${f(Math.round(own.before / 1000) * 1000)} UZS a year ago. You now spend ${f(Math.round(own.extra / 1000) * 1000)} UZS more.`)}</p>
+        <h3>{pick('Что подорожало сильнее всего для вас', 'Siz uchun eng koʻp nima qimmatlashdi', 'What added most to your costs')}</h3>
+        <ol class="bars" data-extra>
+          {own.rows.slice(0, 5).map(row => <li style={`--share:${Math.max(0, row.extra / own.rows[0].extra * 100)}%`}><span>{names[row.id]}<small>{pick('цены', 'narxlar', 'prices')} {row.rate > 0 ? '+' : ''}{f(row.rate)} %</small></span><span class="bar-value">+{f(Math.round(row.extra / 1000) * 1000)} {sum}</span></li>)}
+        </ol>
+      </div>
+    </section>
+
+    <section class="panel calculator" id="salary" aria-labelledby="salary-title">
+      <div class="calculator-form">
+        <h2 id="salary-title">{pick('Проверка зарплаты', 'Ish haqini tekshirish', 'Salary check')}</h2>
+        <p class="muted">{pick('Сравните себя со средними значениями и узнайте, обогнала ли зарплата цены.', 'Oʻzingizni oʻrtacha qiymatlar bilan taqqoslang va ish haqingiz narxlardan oʻzganini biling.', 'Compare yourself with the averages and see whether your pay has outrun prices.')}</p>
+        <div class="fields">
+          <label>{pick('Зарплата', 'Ish haqi', 'Salary')}, {sum} {month}<input type="text" inputmode="numeric" autocomplete="off" maxlength="15" data-salary value={f(6_000_000)} disabled /></label>
+          <label>{pick('Это сумма', 'Bu summa', 'This amount is')}<select data-kind disabled><option value="gross">{pick('до налога', 'soliqqacha', 'before tax')}</option><option value="net">{pick('на руки', 'qoʻlga tegadigan', 'take-home')}</option></select></label>
+          <label>{pick('Регион', 'Hudud', 'Region')}<select data-region disabled><option value="">{pick('Не выбран', 'Tanlanmagan', 'Not selected')}</option>{regional.regions.map(region => <option value={region.id}>{region.name[lang]}</option>)}</select></label>
+          <label>{pick('Отрасль', 'Tarmoq', 'Industry')}<select data-sector disabled><option value="">{pick('Не выбрана', 'Tanlanmagan', 'Not selected')}</option>{sectors.map(item => <option value={item.id}>{item.name}</option>)}</select></label>
+          <label class="wide">{pick('Зарплата год назад, если хотите сравнить', 'Bir yil oldingi ish haqi, taqqoslash uchun', 'Salary a year ago, if you want to compare')}<input type="text" inputmode="numeric" autocomplete="off" maxlength="15" data-previous placeholder="0" disabled /></label>
+        </div>
+        <p class="fine">{pick(`Средняя зарплата обычно выше той, что получает большинство: её поднимают самые большие выплаты. Средние даны за ${wages.national.period} год. Минимальная зарплата ${f(minimumWage.value)} сумов действует с ${formatPeriod(minimumWage.since, lang)}.`, `Oʻrtacha ish haqi odatda koʻpchilik oladigan summadan yuqori: uni eng katta toʻlovlar oshiradi. Oʻrtacha qiymatlar ${wages.national.period}-yil uchun. Eng kam ish haqi ${f(minimumWage.value)} soʻm, ${formatPeriod(minimumWage.since, lang)} dan.`, `The average is usually above what most people earn, because the largest salaries pull it up. Averages are for ${wages.national.period}. The minimum wage of ${f(minimumWage.value)} UZS applies from ${formatPeriod(minimumWage.since, lang)}.`)}</p>
+      </div>
+      <div class="calculator-result" aria-live="polite">
+        <div class="versus">
+          <div class="own"><span>{pick('На руки', 'Qoʻlga tegadi', 'Take-home')}</span><strong data-net>{f(6_000_000 * (1 - incomeTax))}</strong><small>{sum}</small></div>
+          <div><span>{pick('Налог 12 %', 'Soliq 12 %', 'Tax at 12%')}</span><strong data-tax>{f(6_000_000 * incomeTax)}</strong><small>{sum}</small></div>
+        </div>
+        <p class="verdict" data-real hidden></p>
+        <h3>{pick('Зарплата до налога рядом со средними', 'Soliqqacha ish haqi va oʻrtacha qiymatlar', 'Pay before tax next to the averages')}</h3>
+        <ol class="bars" data-wages>
+          {[[pick('Ваша зарплата', 'Sizning ish haqingiz', 'Your salary'), 6_000_000, true], [pick(`Средняя по стране, ${wages.national.period}`, `Mamlakat oʻrtachasi, ${wages.national.period}`, `National average, ${wages.national.period}`), wages.national.value]].map(([name, value, mine]) => <li class:list={{ own:mine }} style={`--share:${value / 6_000_000 * 100}%`}><span>{name}</span><span class="bar-value">{f(Math.round(value))}</span></li>)}
+        </ol>
+      </div>
+    </section>
+
+    <section class="panel calculator" id="years" aria-labelledby="years-title">
+      <div class="calculator-form">
+        <h2 id="years-title">{pick('Деньги сквозь годы', 'Pul yillar davomida', 'Money through the years')}</h2>
+        <p class="muted">{pick('Сколько нужно было бы денег, чтобы купить то же самое в другом году.', 'Xuddi shu narsani boshqa yilda sotib olish uchun qancha pul kerak boʻlardi.', 'How much it would take to buy the same things in another year.')}</p>
+        <div class="fields">
+          <label class="wide">{pick('Сумма', 'Summa', 'Amount')}, {sum}<input type="text" inputmode="numeric" autocomplete="off" maxlength="15" data-sum value={f(1_000_000)} disabled /></label>
+          <label>{pick('В году', 'Yil', 'In')}<select data-from disabled>{cpiYears.map(year => <option value={year} selected={year === 2015}>{year}</option>)}</select></label>
+          <label>{pick('Равна сумме в году', 'Taqqoslash yili', 'Compared with')}<select data-to disabled>{cpiYears.map(year => <option value={year} selected={year === cpiYears.at(-1)}>{year}</option>)}</select></label>
+        </div>
+        <p class="fine">{pick('Расчёт по среднегодовому индексу потребительских цен Всемирного банка. Курс доллара до сентября 2017 года был официальным и отличался от рыночного.', 'Hisob Jahon bankining oʻrtacha yillik isteʼmol narxlari indeksi boʻyicha. 2017-yil sentabrgacha dollar kursi rasmiy boʻlib, bozor kursidan farq qilgan.', 'Based on the World Bank’s annual average consumer price index. Until September 2017 the official dollar rate differed from the market rate.')}</p>
+      </div>
+      <div class="calculator-result">
+        <div aria-live="polite">
+          <p class="equals"><span data-left></span><strong data-right></strong></p>
+          <p class="verdict" data-years-note></p>
+        </div>
+        <h3 data-power-title>{pick('Что стало бы с этими деньгами в тумбочке', 'Uyda saqlangan bu pul qadri qanday oʻzgarardi', 'What that cash would be worth if kept at home')}</h3>
+        <ol class="power" data-power></ol>
+      </div>
+    </section>
+
+    <nav class="next-tools" aria-label={pick('Другие инструменты', 'Boshqa vositalar', 'Other tools')}>
+      <a class="panel" href={home + 'topics/prices/'}><Icon name="prices" size={24}/><b>{pick('Цены и курсы', 'Narxlar va kurslar', 'Prices and rates')}</b><span>{pick('Инфляция по группам товаров', 'Tovar guruhlari boʻyicha inflyatsiya', 'Inflation by group of goods')}</span></a>
+      <a class="panel" href={home + 'topics/wages/'}><Icon name="wages" size={24}/><b>{pick('Зарплаты по отраслям', 'Tarmoqlar boʻyicha ish haqi', 'Wages by industry')}</b><span>{pick('Где платят больше', 'Qayerda koʻproq toʻlanadi', 'Where pay is higher')}</span></a>
+      <a class="panel" href={home + 'me/'}><Icon name="person" size={24}/><b>{pick('Вы в цифрах', 'Siz raqamlarda', 'You in numbers')}</b><span>{pick('Страна через вашу жизнь', 'Mamlakat sizning hayotingiz orqali', 'The country through your life')}</span></a>
+    </nav>
+    <p class="region-attribution">{copy[lang].source} · <a href={get('siat-inflation').source.url}>{get('siat-inflation').source.name[lang]}</a> · <a href="https://data.worldbank.org/indicator/FP.CPI.TOTL?locations=UZ">{pick('Всемирный банк, индекс цен', 'Jahon banki, narxlar indeksi', 'World Bank, price index')}</a>. {pick('Расчёты ориентировочные и не заменяют бухгалтера.', 'Hisob-kitoblar taxminiy va buxgalter oʻrnini bosmaydi.', 'The results are estimates and do not replace an accountant.')}</p>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(data)}></script>
+  </div>
+</Layout>
+
+<script>
+  import { applyPublishedEntries, fetchPublishedCatalog } from '../catalog.mjs';
+  import { formatPeriod, formatValue } from '../content.mjs';
+  import { readAmount } from '../converter.mjs';
+  import { russian } from '../story.mjs';
+  import { moneyInYear, personalInflation, purchasingPower, realChange, salaryParts, spendingGroups } from '../personal.mjs';
+
+  const root = document.querySelector('[data-money]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.money;
+    const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+    const $ = name => root.querySelector(`[data-${name}]`);
+    const { priceEntries, wages, cpi, dollar, samples, names } = JSON.parse($('snapshot').textContent);
+    let prices = priceEntries;
+    const f = value => formatValue(value, lang);
+    const whole = value => f(Math.round(value));
+    const thousand = value => f(Math.round(value / 1000) * 1000);
+    const tenth = value => f(Math.round(value * 10) / 10);
+    const sum = pick('сумов', 'soʻm', 'UZS');
+    const spends = [...root.querySelectorAll('[data-spend]')];
+    const read = field => {
+      const value = field.value.trim() ? readAmount(field.value) : 0;
+      field.setAttribute('aria-invalid', String(value === null));
+      return value ?? 0;
+    };
+    const rate = id => prices.find(entry => entry.id === `siat-${id}`).series.at(-1);
+    function bars(list, rows) {
+      const top = Math.max(...rows.map(row => row.value), 1);
+      list.replaceChildren(...rows.map(row => {
+        const line = document.createElement('li'), name = document.createElement('span'), value = document.createElement('span');
+        line.style.setProperty('--share', Math.max(0, row.value / top * 100) + '%');
+        line.classList.toggle('own', Boolean(row.own));
+        name.textContent = row.name;
+        if (row.note) name.append(Object.assign(document.createElement('small'), { textContent:row.note }));
+        value.className = 'bar-value';
+        value.textContent = row.text;
+        line.append(name, value);
+        return line;
+      }));
+    }
+
+    function renderPrices() {
+      const rates = Object.fromEntries(spendingGroups.map(id => [id, rate(id + '-inflation').value]));
+      const own = personalInflation(Object.fromEntries(spends.map(field => [field.dataset.spend, read(field)])), rates);
+      const official = rate('inflation');
+      $('own-rate').textContent = own.rate === null ? '—' : `${tenth(own.rate)} %`;
+      $('official-rate').textContent = `${f(official.value)} %`;
+      $('official-period').textContent = formatPeriod(official.period, lang);
+      $('basket').textContent = own.rate === null ? pick('Впишите хотя бы одну сумму.', 'Kamida bitta summa kiriting.', 'Enter at least one amount.')
+        : pick(`Те же покупки год назад стоили бы ${thousand(own.before)} сумов. Сейчас вы тратите на ${thousand(own.extra)} сумов больше.`, `Xuddi shu xaridlar bir yil oldin ${thousand(own.before)} soʻm turar edi. Hozir ${thousand(own.extra)} soʻm koʻproq sarflaysiz.`, `The same purchases would have cost ${thousand(own.before)} UZS a year ago. You now spend ${thousand(own.extra)} UZS more.`);
+      bars($('extra'), own.rows.slice(0, 5).map(row => ({ name:names[row.id], value:row.extra, text:`${row.extra > 0 ? '+' : ''}${thousand(row.extra)} ${sum}`, note:`${pick('цены', 'narxlar', 'prices')} ${row.rate > 0 ? '+' : ''}${f(row.rate)} %` })));
+    }
+
+    function versus(share) {
+      const size = tenth(Math.abs(share) * 100);
+      if (size === f(0)) return pick('ваша такая же', 'sizniki xuddi shunday', 'yours is the same');
+      return share > 0 ? pick(`ваша выше на ${size} %`, `sizniki ${size} % yuqori`, `yours is ${size}% higher`) : pick(`ваша ниже на ${size} %`, `sizniki ${size} % past`, `yours is ${size}% lower`);
+    }
+    function renderSalary() {
+      const { gross, tax, net } = salaryParts(read($('salary')), $('kind').value === 'net');
+      const before = read($('previous')), previous = salaryParts(before, $('kind').value === 'net').gross;
+      $('net').textContent = whole(net);
+      $('tax').textContent = whole(tax);
+      const region = $('region'), sector = $('sector'), year = wages.national.period;
+      const rows = [{ name:pick('Ваша зарплата', 'Sizning ish haqingiz', 'Your salary'), value:gross, own:true },
+        { name:pick(`Средняя по стране, ${year}`, `Mamlakat oʻrtachasi, ${year}`, `National average, ${year}`), value:wages.national.value }];
+      if (region.value) rows.push({ name:region.selectedOptions[0].text, value:wages.regions[region.value] });
+      if (sector.value) rows.push({ name:sector.selectedOptions[0].text, value:wages.sectors[sector.value] });
+      bars($('wages'), rows.map((row, i) => ({ ...row, text:whole(row.value), note:i && gross ? versus(gross / row.value - 1) : '' })));
+      const real = $('real');
+      real.hidden = !before || !gross;
+      if (real.hidden) return;
+      const inflation = rate('inflation').value, change = realChange(gross, previous, inflation), nominal = (gross / previous - 1) * 100;
+      const size = tenth(Math.abs(change));
+      const grew = `${nominal >= 0 ? '+' : '−'}${tenth(Math.abs(nominal))} %`;
+      real.textContent = Math.abs(change) < .05 ? pick('Зарплата изменилась ровно так же, как цены.', 'Ish haqi narxlar bilan teng oʻzgargan.', 'Your pay changed exactly as prices did.')
+        : change > 0 ? pick(`Зарплата изменилась на ${grew}, цены за год выросли на ${f(inflation)} %. Купить на неё можно на ${size} % больше, чем год назад.`, `Ish haqi ${grew} oʻzgardi, narxlar bir yilda ${f(inflation)} % oshdi. Unga bir yil oldingidan ${size} % koʻproq narsa olish mumkin.`, `Your pay changed by ${grew} while prices rose by ${f(inflation)}%. It buys ${size}% more than a year ago.`)
+        : pick(`Зарплата изменилась на ${grew}, а цены за год выросли на ${f(inflation)} %. Купить на неё можно на ${size} % меньше, чем год назад.`, `Ish haqi ${grew} oʻzgardi, narxlar esa bir yilda ${f(inflation)} % oshdi. Unga bir yil oldingidan ${size} % kamroq narsa olish mumkin.`, `Your pay changed by ${grew} while prices rose by ${f(inflation)}%. It buys ${size}% less than a year ago.`);
+    }
+
+    function renderYears() {
+      const value = read($('sum')), from = Number($('from').value), to = Number($('to').value);
+      const result = moneyInYear(value, from, to, cpi);
+      const place = year => pick(`в ${year} году`, `${year}-yilda`, `in ${year}`);
+      $('left').textContent = `${whole(value)} ${sum} ${place(from)} =`;
+      $('right').textContent = `${whole(result)} ${sum} ${place(to)}`;
+      const usd = year => dollar.find(point => point.period === String(year))?.value;
+      const ratio = moneyInYear(1, Math.min(from, to), Math.max(from, to), cpi);
+      const notes = [from === to ? pick('Выберите два разных года.', 'Ikki xil yilni tanlang.', 'Choose two different years.') : pick(`Цены между этими годами выросли в ${tenth(ratio)} ${Number.isInteger(Math.round(ratio * 10) / 10) ? russian(Math.round(ratio), 'раз', 'раза', 'раз') : 'раза'}.`, `Bu yillar orasida narxlar ${tenth(ratio)} baravar oshgan.`, `Prices rose ${tenth(ratio)} times between these years.`)];
+      if (from !== to && usd(from) && usd(to)) notes.push(pick(`Доллар в среднем стоил ${whole(usd(from))} и ${whole(usd(to))} сумов.`, `Dollar oʻrtacha ${whole(usd(from))} va ${whole(usd(to))} soʻm turgan.`, `The dollar averaged ${whole(usd(from))} and ${whole(usd(to))} UZS.`));
+      $('years-note').textContent = notes.join(' ');
+      const points = purchasingPower(value, Math.min(from, cpi.at(-1)[0]), cpi);
+      const kept = points.length > 1 && value > 0;
+      $('power').hidden = $('power-title').hidden = !kept;
+      if (!kept) return;
+      $('power').replaceChildren(...points.map((point, i) => {
+        const item = document.createElement('li'), bar = document.createElement('i'), share = Math.round(point.value / value * 100);
+        bar.style.setProperty('--share', share + '%');
+        const label = document.createElement('span'), year = document.createElement('small');
+        label.textContent = `${share} %`;
+        year.textContent = point.year;
+        item.title = `${point.year}: ${whole(point.value)} ${sum}`;
+        item.classList.toggle('minor', points.length > 8 && i !== points.length - 1 && (i % 3 !== 0 || i > points.length - 4));
+        item.append(label, bar, year);
+        return item;
+      }));
+    }
+
+    const tidy = field => {
+      const value = field.value.trim() ? readAmount(field.value) : null;
+      if (value !== null) field.value = whole(value);
+    };
+    for (const field of spends) field.addEventListener('input', () => {
+      for (const button of root.querySelectorAll('[data-sample]')) button.setAttribute('aria-pressed', 'false');
+      renderPrices();
+    });
+    for (const field of root.querySelectorAll('.calculator input')) field.addEventListener('change', () => tidy(field));
+    for (const button of root.querySelectorAll('[data-sample]')) button.addEventListener('click', () => {
+      const sample = samples[button.dataset.sample] ?? {};
+      for (const field of spends) field.value = sample[field.dataset.spend] ? whole(sample[field.dataset.spend]) : '';
+      for (const other of root.querySelectorAll('[data-sample]')) other.setAttribute('aria-pressed', String(other === button && other.dataset.sample !== ''));
+      renderPrices();
+      if (!button.dataset.sample) spends[0].focus();
+    });
+    for (const name of ['salary', 'kind', 'region', 'sector', 'previous']) $(name).addEventListener('input', renderSalary);
+    for (const name of ['sum', 'from', 'to']) $(name).addEventListener('input', renderYears);
+    for (const field of root.querySelectorAll('.calculator :is(input,select)')) field.disabled = false;
+    $('samples').hidden = false;
+    const renderAll = () => { renderPrices(); renderSalary(); renderYears(); };
+    renderAll();
+    fetchPublishedCatalog('index').then(published => {
+      // The live index keeps one value per year. Only the newest one is needed here.
+      const fresh = published.filter(entry => Array.isArray(entry?.series)).map(entry => ({ ...entry, series:entry.series.slice(-1) }));
+      const next = applyPublishedEntries(prices, fresh, { annualIndex:true });
+      // All price groups move to a new month together.
+      if (new Set(next.map(entry => entry.series.at(-1).period)).size !== 1) return;
+      prices = next;
+      renderPrices();
+      renderSalary();
+    });
+  }
+</script>

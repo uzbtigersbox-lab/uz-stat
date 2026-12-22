@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { applyPublishedEntries } from '../src/catalog.mjs';
 import { indicators, batchSize } from './catalog-wdi.mjs';
 import { applyCountries } from '../src/countries.mjs';
+import { applyLife } from '../src/life.mjs';
 import { applyRegionalSnapshot } from '../src/regions.mjs';
 
 const previous = process.argv[2];
@@ -51,5 +52,7 @@ regions.indicators = applyRegionalSnapshot(regions, older);
 // The country comparison was added later than the other snapshots.
 const olderCountries = await load(join(previous, 'countries.json')).catch(() => null);
 if (olderCountries) await save('countries.json', applyCountries(await load('data/countries.json'), olderCountries));
+const olderLife = await load(join(previous, 'life.json')).catch(() => null);
+if (olderLife) await save('life.json', applyLife(await load('data/life.json'), olderLife));
 await save('catalog.json', { entries });
 await save('regions.json', regions);

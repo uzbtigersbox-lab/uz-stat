@@ -64,6 +64,18 @@ button,select,input { font:inherit; color:inherit }
 .section-links a { position:relative; height:100%; color:var(--secondary); font-size:.96rem; font-weight:550; white-space:nowrap; letter-spacing:-.012em }
 .section-links a:is([aria-current],:hover) { color:var(--accent) }
 .section-links a[aria-current]::after { content:''; height:3px; border-radius:6px 6px 0 0; background:currentColor; position:absolute; inset:auto 0 0 }
+@media(min-width:67.01rem) {
+  .section-links .home-link { display:none }
+  .more-links { position:relative; align-self:stretch }
+  .more-links>div { position:absolute; right:0; top:calc(100% - .5rem); min-width:14rem; padding:.35rem; background:var(--surface); border:1px solid var(--line); border-radius:.8rem; box-shadow:0 8px 32px #091b3f24 }
+  .more-links>div a { height:auto; padding:.6rem .75rem; border-radius:.5rem }
+  .more-links>div a:is([aria-current],:hover) { background:var(--accent-bg) }
+  .more-links>div a::after { content:none!important }
+}
+.more-links summary { display:flex; align-items:center; gap:.3rem; height:100%; min-height:44px; list-style:none; color:var(--secondary); font-size:.96rem; font-weight:550 }
+.more-links summary::-webkit-details-marker { display:none }
+.more-links summary:is(:hover,[data-current]) { color:var(--accent) }
+.more-links[open] summary svg { transform:rotate(180deg) }
 .tools { gap:.68rem; color:var(--secondary) }
 .languages { position:relative }
 .languages summary { gap:.4rem; list-style:none; font-size:.88rem; font-weight:640; min-height:44px; padding-inline:.45rem }
@@ -94,6 +106,8 @@ button,select,input { font:inherit; color:inherit }
   .section-links a { width:100%; padding:.75rem; border-radius:.5rem; min-height:44px }
   .section-links a[aria-current] { background:var(--accent-bg) }
   .section-links a[aria-current]::after { display:none }
+  .more-links { width:100%; justify-self:stretch; align-self:stretch }
+  .interactive .more-links summary { display:none }
 }
 @media(max-width:28rem) {
   .container { width:calc(100% - 2rem) }

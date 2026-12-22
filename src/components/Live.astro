@@ -1,0 +1,59 @@
+---
+import { catalog } from '../snapshots.mjs';
+import { formatValue } from '../content.mjs';
+import { observationLabel } from '../display.mjs';
+import { populationClock, yearlyPace } from '../live.mjs';
+
+const { lang } = Astro.props;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
+const get = id => catalog.entries.find(entry => entry.id === id);
+const population = get('siat-quarterly-population');
+const clock = populationClock(population.series);
+const f = (value, digits = 0) => formatValue(Number(value.toFixed(digits)), lang);
+const flows = [
+  { id:'siat-births', factor:1, digits:0, name:pick('детей родилось', 'bola tugʻildi', 'babies born') },
+  { id:'siat-inbound-tourist-trips', factor:1e3, digits:0, name:pick('туристических поездок к нам', 'sayyoh safari', 'tourist trips here') },
+  { id:'siat-exports', factor:1e6, digits:0, name:pick('долларов экспорта', 'dollar eksport', 'dollars of exports') },
+].map(item => ({ ...item, pace:yearlyPace(get(item.id).series, item.factor) }));
+const year = flows[0].pace.year;
+const data = { series:population.series, flows:flows.map(({ digits, pace }) => ({ digits, perSecond:pace.perSecond })) };
+---
+<section class="live" data-live={lang} aria-labelledby="live-title">
+  <div class="live-main">
+    <h2 id="live-title"><i aria-hidden="true"></i>{pick('Сейчас в Узбекистане', 'Hozir Oʻzbekistonda', 'In Uzbekistan right now')}</h2>
+    <p><a href={home + 'catalog/siat-quarterly-population/'}><strong data-people>{f(clock.value)}</strong> <span>{pick('человек', 'kishi', 'people')}</span></a></p>
+    <small data-pace>{pick(`На одного больше примерно каждые ${f(clock.secondsPerPerson)} с`, `Taxminan har ${f(clock.secondsPerPerson)} soniyada bir kishiga koʻpayadi`, `One more about every ${f(clock.secondsPerPerson)} seconds`)}</small>
+  </div>
+  <div class="live-day">
+    <h3>{pick('Сегодня с полуночи', 'Bugun yarim tundan beri', 'Since midnight today')}</h3>
+    <ul>{flows.map(item => <li><a href={`${home}catalog/${item.id}/`}><strong data-flow>{f(item.pace.perDay)}</strong><span>{item.name}</span></a></li>)}</ul>
+  </div>
+  <p class="live-note"><span data-live-note>{pick('Показано значение за полные сутки.', 'Toʻliq sutkalik qiymat koʻrsatilgan.', 'Totals for a full day are shown.')}</span> {pick(`Это оценка: население на ${observationLabel(population, population.series.at(-1).period, lang)} и средний темп за ${year} год.`, `Bu baho: aholi soni ${observationLabel(population, population.series.at(-1).period, lang)} holatiga va ${year}-yildagi oʻrtacha surʼat asosida.`, `These are estimates based on the population on ${observationLabel(population, population.series.at(-1).period, lang)} and the average pace of ${year}.`)}</p>
+  <script is:inline type="application/json" data-live-snapshot set:html={JSON.stringify(data)}></script>
+</section>
+
+<script>
+  import { formatValue } from '../content.mjs';
+  import { populationClock, secondsToday } from '../live.mjs';
+  const root = document.querySelector('[data-live]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.live;
+    const { series, flows } = JSON.parse(root.querySelector('[data-live-snapshot]').textContent);
+    let clock = populationClock(series);
+    const people = root.querySelector('[data-people]'), cells = root.querySelectorAll('[data-flow]');
+    function tick() {
+      const now = Date.now();
+      people.textContent = formatValue(Math.floor(clock.at(now)), lang);
+      flows.forEach((flow, i) => { cells[i].textContent = formatValue(Math.floor(flow.perSecond * secondsToday(now)), lang); });
+    }
+    root.querySelector('[data-live-note]').hidden = true;
+    tick();
+    setInterval(() => { if (!document.hidden) tick(); }, 1000);
+    // The home page passes on a newer quarter when the daily feed has one.
+    document.addEventListener('population', event => {
+      clock = populationClock(event.detail);
+      tick();
+    });
+  }
+</script>

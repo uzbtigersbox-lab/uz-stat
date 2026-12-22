@@ -9,6 +9,8 @@ import People from './People.astro';
 import { topics as portraits, portraitCopy, portraitSeries } from '../portrait.mjs';
 import Converter from './Converter.astro';
 import HomeSearch from './HomeSearch.astro';
+import Live from './Live.astro';
+import HomeTools from './HomeTools.astro';
 import Layout from './Layout.astro';
 import { presets } from '../compare.mjs';
 import RegionMap from './RegionMap.astro';
@@ -72,6 +74,8 @@ const data = {
       </div>
     </div>
   </header>
+  <Live lang={lang} />
+  <HomeTools lang={lang} home={home} />
   <div data-highlights={lang}>
     <section class="indicators" id="indicators" aria-labelledby="indicators-title">
       <div class="section-heading">
@@ -220,6 +224,7 @@ const data = {
         });
       }
       const entries = applyPublishedEntries(built.indicators, published);
+      if (entries[0] !== built.indicators[0]) document.dispatchEvent(new CustomEvent('population', { detail:entries[0].series }));
       const lastCheck = entries.map(entry => entry.retrieved_at).sort()[0];
       date.dateTime = lastCheck;
       date.textContent = formatPeriod(lastCheck, lang);

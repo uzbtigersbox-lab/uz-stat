@@ -38,6 +38,9 @@ jobs:
           if ! timeout 240 node scripts/update-countries.mjs; then
             echo '::warning::World Bank country update failed. Keeping the last verified comparison.'
           fi
+          if ! timeout 120 node scripts/update-life.mjs; then
+            echo '::warning::World Bank population by age failed. Keeping the last verified file.'
+          fi
           npm ci
           npm test
           npm run build
@@ -45,12 +48,12 @@ jobs:
       - name: Publish verified snapshots
         run: |
           publish_dir="$RUNNER_TEMP/statistics-data"
-          cp data/catalog.json data/regions.json data/countries.json "$publish_dir/data/"
+          cp data/catalog.json data/regions.json data/countries.json data/life.json "$publish_dir/data/"
           cp -r data/raw/catalog "$publish_dir/data/raw/"
           cp -r data/raw/siat "$publish_dir/data/raw/"
           node scripts/build-catalog-feeds.mjs "$publish_dir/data"
           git -C "$publish_dir" add data/catalog.json data/catalog-index.json data/catalog-highlights.json \
-            data/catalog-series data/regions.json data/countries.json data/raw/catalog data/raw/siat
+            data/catalog-series data/regions.json data/countries.json data/life.json data/raw/catalog data/raw/siat
           if git -C "$publish_dir" diff --cached --quiet; then
             exit 0
           fi
