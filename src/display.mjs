@@ -21,6 +21,8 @@ export function displayUnit(entry, lang) {
 
 function fullValue(entry, value) {
   const factor = scales[entry.unit.ru]?.[0];
+  // Tenths of a soum in a monthly salary are noise. Exchange rates have their own units and keep them.
+  if (entry.unit.ru === 'сумов') return Math.round(value);
   // Scaled series resolve to whole units. Remove floating-point noise after subtraction.
   return factor ? Math.round(value * factor) : value;
 }

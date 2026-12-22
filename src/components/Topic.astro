@@ -1,0 +1,151 @@
+---
+import { catalog, regional } from '../snapshots.mjs';
+import { catalogCopy } from '../catalog.mjs';
+import { copy } from '../content.mjs';
+import { amount, displayUnit, numberParts, observationLabel } from '../display.mjs';
+import { headline, keyFacts } from '../insights.mjs';
+import { byImportance, topicBars, topicPages } from '../topics.mjs';
+import { comparable, maxSeries } from '../compare.mjs';
+import { miniTrend } from '../trend.mjs';
+import { topics as portraits, portraitCopy } from '../portrait.mjs';
+import Converter from './Converter.astro';
+import Icon from './Icon.astro';
+import IndicatorRow from './IndicatorRow.astro';
+import Layout from './Layout.astro';
+
+const { id, lang } = Astro.props;
+const t = catalogCopy[lang];
+const shared = copy[lang];
+const topic = topicPages[id];
+const name = t.categories[id];
+const base = import.meta.env.BASE_URL;
+const home = `${base}${lang === 'uz' ? '' : lang + '/'}`;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const find = key => catalog.entries.find(entry => entry.id === key);
+const entries = byImportance(catalog.entries.filter(entry => entry.category === id), lang);
+const cards = topic.lead.map(find);
+const bars = topic.chart && topicBars(topic.chart, catalog.entries, lang);
+const compared = topic.lead.filter(key => comparable(find(key))).slice(0, maxSeries);
+const metrics = regional.indicators.filter(item => entries.some(entry => entry.id === 'siat-' + item.id));
+const people = portraits.filter(item => item.ids.some(key => entries.some(entry => entry.id === key)));
+const title = pick(`${name}: статистика Узбекистана`, `${name}: Oʻzbekiston statistikasi`, `${name}: statistics for Uzbekistan`);
+const schema = Astro.site && { '@context':'https://schema.org', '@type':'BreadcrumbList', itemListElement:[
+  { '@type':'ListItem', position:1, name:t.title, item:new URL(`${home}catalog/`, Astro.site).href },
+  { '@type':'ListItem', position:2, name, item:new URL(`${home}topics/${id}/`, Astro.site).href },
+] };
+const wide = !bars || (bars.rows.length > 8 && id !== 'prices');
+const inputs = [...new Set([...topic.lead, ...(topic.chart?.ids ?? []), topic.chart?.total].filter(Boolean))].map(find)
+  .map(({ id, title, unit, cumulative, frequency, retrieved_at, source_updated_at, series }) =>
+    ({ id, title:{ [lang]:title[lang] }, unit, cumulative, frequency, retrieved_at, source_updated_at, series }));
+---
+<Layout lang={lang} title={title} description={topic.intro[lang]} page={`topics/${id}`} schema={schema}>
+  <div class="topic-page" data-topic-page={id} data-lang={lang}>
+    <header class="report-heading"><div>
+      <a href={`${home}catalog/`}>{t.title}</a>
+      <h1>{name}</h1><p>{topic.intro[lang]}</p>
+    </div></header>
+    <div class="stat-cards" data-topic={id}>
+      {cards.map(entry => {
+        const point = entry.series.at(-1);
+        const { number, scale } = numberParts(entry, point.value, lang);
+        const year = keyFacts(entry, lang).find(fact => fact.id === 'year');
+        const line = miniTrend(entry);
+        return <a class="panel" href={`${home}catalog/${entry.id}/`} data-card={entry.id}>
+          <h2>{entry.id.startsWith('cbu-') ? headline(entry, lang) ?? entry.title[lang] : entry.title[lang]}</h2>
+          <p class="stat-value"><strong class:list={{ percent:displayUnit(entry, lang) === '%' }}>{number}</strong> <span>{[scale, displayUnit(entry, lang)].filter(Boolean).join(' ')}</span></p>
+          <p class="stat-meta"><span data-card-period>{observationLabel(entry, point.period, lang)}</span>{year && <span data-card-change>{year.title}: {year.value}</span>}</p>
+          {line && <span class="row-trend"><svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d={line} vector-effect="non-scaling-stroke"/></svg></span>}
+        </a>;
+      })}
+    </div>
+    <div class:list={['topic-body', { single:wide }]}>
+      {bars && <section class="panel" aria-labelledby="bars-title">
+        <div class="panel-heading"><h2 id="bars-title">{topic.chart.title[lang]}</h2><span class="bars-period" data-bars-period>{observationLabel(bars.rows[0].entry, bars.period, lang)}</span></div>
+        <ol class="bars" data-bars data-topic={id}>
+          {bars.rows.map(row => <li data-bar={row.id} class:list={{ total:row.total }} style={`--share:${row.width}%`}>
+            <a href={`${home}catalog/${row.id}/`}>{row.name}</a>
+            <span class="bar-value">{amount(row.entry, row.value, lang)} {displayUnit(row.entry, lang)}</span>
+          </li>)}
+        </ol>
+        {topic.chart.note && <p class="region-attribution">{topic.chart.note[lang]}</p>}
+      </section>}
+      <div class="indicator-side">
+        {id === 'prices' && <Converter lang={lang} />}
+        <nav class="panel related-data" aria-labelledby="tools-title">
+          <h2 id="tools-title">{pick('Посмотреть подробнее', 'Batafsil koʻrish', 'Look closer')}</h2>
+          <ul>
+            <li><a href={`${home}compare/?s=${compared.join('.')}`}>{pick('Сравнить главные показатели на одном графике', 'Asosiy koʻrsatkichlarni bitta grafikda taqqoslash', 'Compare the main indicators on one chart')}</a></li>
+            {metrics.map(metric => <li><a href={`${home}regions/?indicator=${metric.id}`}>{pick('По регионам', 'Hududlar boʻyicha', 'By region')} · {metric.title[lang]}</a></li>)}
+            {people.map(item => <li><a href={`${home}people/?topic=${item.id}`}>{portraitCopy.title[lang]} · {item.title[lang]}</a></li>)}
+          </ul>
+        </nav>
+      </div>
+    </div>
+    <section class="topic-list" aria-labelledby="list-title">
+      <div class="section-heading"><h2 id="list-title">{pick('Все показатели темы', 'Mavzuning barcha koʻrsatkichlari', 'All indicators on this topic')} · {entries.length}</h2></div>
+      <table class="catalog-table catalog-list">
+        <thead><tr><th scope="col">{t.indicator}</th><th scope="col">{pick('Динамика', 'Dinamika', 'Trend')}</th><th scope="col">{shared.value}</th><th scope="col">{shared.period}</th></tr></thead>
+        <tbody>{entries.map(entry => <IndicatorRow entry={entry} lang={lang} href={`${home}catalog/${entry.id}/`} topic={false} />)}</tbody>
+      </table>
+    </section>
+    <nav class="panel related-data" aria-labelledby="other-title">
+      <h2 id="other-title">{pick('Другие темы', 'Boshqa mavzular', 'Other topics')}</h2>
+      <ul class="topic-tags">{Object.keys(topicPages).filter(key => key !== id).map(key => <li><a href={`${home}topics/${key}/`}><Icon name={key} size={18}/>{t.categories[key]}</a></li>)}</ul>
+    </nav>
+    <p class="status-note" data-fallback hidden>{t.fallback}</p>
+    <script is:inline type="application/json" data-inputs set:html={JSON.stringify(inputs).replaceAll('<', '\\u003c')}></script>
+  </div>
+</Layout>
+
+<script>
+  import { applyPublishedEntries, fetchPublishedSeries } from '../catalog.mjs';
+  import { amount, displayUnit, numberParts, observationDate, observationLabel } from '../display.mjs';
+  import { keyFacts } from '../insights.mjs';
+  import { topicBars, topicPages } from '../topics.mjs';
+
+  const root = document.querySelector('[data-topic-page]');
+  if (root instanceof HTMLElement) {
+    const { lang, topicPage } = root.dataset;
+    const { chart } = topicPages[topicPage];
+    const built = JSON.parse(root.querySelector('[data-inputs]').textContent);
+    // The published files keep the full history, so changes over a year stay exact.
+    Promise.all(built.map(entry => fetchPublishedSeries(entry.id))).then(files => {
+      const published = files.flat();
+      root.querySelector('[data-fallback]').hidden = published.length > 0;
+      const entries = applyPublishedEntries(built, published);
+      document.dispatchEvent(new CustomEvent('rates', { detail:entries.filter(entry => entry.id.startsWith('cbu-')) }));
+      entries.forEach((entry, i) => {
+        if (entry.series === built[i].series) return;
+        const point = entry.series.at(-1);
+        const label = observationLabel(entry, point.period, lang);
+        const card = root.querySelector(`[data-card="${entry.id}"]`);
+        if (card) {
+          const { number, scale } = numberParts(entry, point.value, lang);
+          card.querySelector('strong').textContent = number;
+          card.querySelector('.stat-value span').textContent = [scale, displayUnit(entry, lang)].filter(Boolean).join(' ');
+          card.querySelector('[data-card-period]').textContent = label;
+          const year = keyFacts(entry, lang).find(fact => fact.id === 'year');
+          const change = card.querySelector('[data-card-change]');
+          if (change) change.textContent = year ? `${year.title}: ${year.value}` : '';
+        }
+        const row = root.querySelector(`[data-entry="${entry.id}"]`);
+        if (row) {
+          row.querySelector('[data-value]').textContent = amount(entry, point.value, lang);
+          const time = row.querySelector('time');
+          time.dateTime = observationDate(entry, point.period);
+          time.textContent = label;
+        }
+      });
+      const bars = chart && topicBars(chart, entries, lang);
+      if (!bars) return;
+      const list = root.querySelector('[data-bars]');
+      root.querySelector('[data-bars-period]').textContent = observationLabel(bars.rows[0].entry, bars.period, lang);
+      list.append(...bars.rows.map(row => {
+        const item = list.querySelector(`[data-bar="${row.id}"]`);
+        item.style.setProperty('--share', row.width + '%');
+        item.querySelector('.bar-value').textContent = `${amount(row.entry, row.value, lang)} ${displayUnit(row.entry, lang)}`;
+        return item;
+      }));
+    });
+  }
+</script>

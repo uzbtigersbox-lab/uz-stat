@@ -160,5 +160,5 @@ const territories = { karakalpakstan:'Republic of Karakalpakstan', 'tashkent-reg
 export const catalog = {...catalogData, entries:withCalculations(catalogData.entries.map(entry => localize(entry)))};
 export const regional = {
   ...regionData, indicators:regionData.indicators.map(entry => localize(entry, true)),
-  regions:regionData.regions.map(({id,name}) => ({id, name:{...name, en:territories[id] ?? id[0].toUpperCase() + id.slice(1)}})),
+  regions:regionData.regions.map(({id,name}) => ({id, name:{...name, ru:name.ru[0].toUpperCase() + name.ru.slice(1), en:territories[id] ?? id[0].toUpperCase() + id.slice(1)}})),
 };

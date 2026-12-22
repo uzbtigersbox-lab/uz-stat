@@ -1,0 +1,106 @@
+---
+import { catalogCopy } from '../catalog.mjs';
+import { copy } from '../content.mjs';
+import Icon from './Icon.astro';
+
+const { lang, home } = Astro.props;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+---
+<form class="home-search" action={home + 'catalog/'} role="search" data-home-search={lang} data-home={home} data-index={`${import.meta.env.BASE_URL}data/search-${lang}.json`}>
+  <Icon name="search" size={23} />
+  <input id="home-search" aria-label={catalogCopy[lang].search} type="search" name="q" autocomplete="off" placeholder={pick('Поиск показателей', 'Koʻrsatkich izlash', 'Search indicators')} />
+  <button type="submit">{copy[lang].searchButton}</button>
+  <ul id="search-suggestions" role="listbox" aria-label={pick('Подсказки поиска', 'Qidiruv takliflari', 'Search suggestions')} hidden></ul>
+</form>
+
+<script>
+  import { searchCatalog } from '../search.mjs';
+  const form = document.querySelector('[data-home-search]');
+  if (form instanceof HTMLFormElement) {
+    const { homeSearch:lang, home, index:address } = form.dataset;
+    const input = form.querySelector('input');
+    const list = form.querySelector('ul');
+    const kind = { topic:{ ru:'Тема', uz:'Mavzu', en:'Topic' }, region:{ ru:'Регион', uz:'Hudud', en:'Region' } };
+    let index, loading, active = -1;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', list.id);
+    input.setAttribute('aria-expanded', 'false');
+
+    function close() {
+      list.hidden = true;
+      active = -1;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+    function suggestions(query) {
+      const { entries, regions } = searchCatalog(index.entries, query, lang);
+      const word = query.toLowerCase();
+      return [
+        ...index.topics.filter(([, name]) => name.toLowerCase().startsWith(word)).slice(0, 1).map(([id, name]) => ({ href:`${home}topics/${id}/`, name, note:kind.topic[lang] })),
+        ...regions.slice(0, 2).map(id => ({ href:`${home}regions/${id}/`, name:index.regions.find(item => item[0] === id)[1], note:kind.region[lang] })),
+        ...entries.map(entry => ({ href:`${home}catalog/${entry.id}/`, name:entry.name, note:index.topics.find(([id]) => id === entry.category)[1] })),
+      ].slice(0, 6);
+    }
+    function render() {
+      const query = input.value.trim();
+      const found = index && query.length > 1 ? suggestions(query) : [];
+      if (!found.length) return close();
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
+      list.replaceChildren(...found.map((item, i) => {
+        const row = document.createElement('li');
+        row.id = 'suggestion-' + i;
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', 'false');
+        row.dataset.href = item.href;
+        const name = document.createElement('b'), note = document.createElement('small');
+        name.textContent = item.name;
+        note.textContent = item.note;
+        row.append(name, note);
+        return row;
+      }));
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+    function move(step) {
+      const rows = [...list.children];
+      active = (active + step + rows.length + 1) % (rows.length + 1);
+      // The extra position returns to the typed text.
+      rows.forEach((row, i) => row.setAttribute('aria-selected', String(i === active)));
+      if (rows[active]) input.setAttribute('aria-activedescendant', rows[active].id);
+      else {
+        active = -1;
+        input.removeAttribute('aria-activedescendant');
+      }
+    }
+    const load = () => loading ??= fetch(address).then(response => response.ok ? response.json() : null).catch(() => null).then(data => {
+      index = data;
+      if (document.activeElement === input) render();
+    });
+    input.addEventListener('focus', load);
+    input.addEventListener('input', () => { load(); render(); });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !list.hidden) {
+        event.preventDefault();
+        close();
+      } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !list.hidden) {
+        event.preventDefault();
+        move(event.key === 'ArrowDown' ? 1 : -1);
+      }
+    });
+    form.addEventListener('submit', event => {
+      const row = list.children[active];
+      if (!row || list.hidden) return;
+      event.preventDefault();
+      location.href = row.dataset.href;
+    });
+    // Keep focus in the field so the list stays open until the click arrives.
+    list.addEventListener('pointerdown', event => event.preventDefault());
+    list.addEventListener('click', event => {
+      const row = event.target.closest('li');
+      if (row) location.href = row.dataset.href;
+    });
+    input.addEventListener('blur', close);
+  }
+</script>

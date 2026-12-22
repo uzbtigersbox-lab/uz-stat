@@ -1,0 +1,323 @@
+---
+import { catalog } from '../snapshots.mjs';
+import { catalogCopy, latestObservationsByYear } from '../catalog.mjs';
+import { headline } from '../insights.mjs';
+import { byImportance } from '../topics.mjs';
+import { comparable, compareModel, compareSvg, maxSeries, presets } from '../compare.mjs';
+import Icon from './Icon.astro';
+import Layout from './Layout.astro';
+import '../styles/compare.css';
+
+const { lang } = Astro.props;
+const t = catalogCopy[lang];
+const base = import.meta.env.BASE_URL;
+const home = `${base}${lang === 'uz' ? '' : lang + '/'}`;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const entries = byImportance(catalog.entries.filter(comparable), lang).map(entry => {
+  const { id, title, unit, category, frequency, source, retrieved_at, source_updated_at, series } = entry;
+  // Currency series are called just "US dollar" in the data. Here they need their full name.
+  const name = id.startsWith('cbu-') ? headline(entry, lang) ?? title[lang] : title[lang];
+  return { id, category, frequency, retrieved_at, source_updated_at, title:{ [lang]:name }, unit, source:source.name[lang], series:latestObservationsByYear(series) };
+});
+const first = presets.find(item => item.id === 'trade').ids.map(id => entries.find(entry => entry.id === id));
+const start = compareModel(first);
+const { svg } = compareSvg(start, [1, 2], lang);
+const title = pick('Сравнить показатели', 'Koʻrsatkichlarni taqqoslash', 'Compare indicators');
+---
+<Layout lang={lang} page="compare" title={title}
+  description={pick('Поставьте на один график до четырёх показателей Узбекистана: зарплаты, курсы, экспорт, население и другие. Разные единицы сравниваются по изменению к общему году.', 'Oʻzbekistonning toʻrttagacha koʻrsatkichini bitta grafikda taqqoslang: ish haqi, kurslar, eksport, aholi va boshqalar. Turli birliklar umumiy yilga nisbatan oʻzgarish boʻyicha solishtiriladi.', 'Put up to four indicators for Uzbekistan on one chart: wages, exchange rates, exports, population and more. Different units are compared by change from a common year.')}>
+  <div class="compare" data-compare={lang} data-home={home}>
+    <header class="report-heading"><div><h1>{title}</h1>
+      <p>{pick('Выберите от двух до четырёх показателей и посмотрите, как они менялись вместе.', 'Ikkitadan toʻrttagacha koʻrsatkich tanlang va ular birga qanday oʻzgarganini koʻring.', 'Pick two to four indicators and see how they changed together.')}</p></div></header>
+    <div class="compare-presets" data-presets>
+      <h2>{pick('Готовые сравнения', 'Tayyor taqqoslashlar', 'Ready-made comparisons')}</h2>
+      <div class="topic-chips">{presets.map(item => <a href={`${home}compare/?s=${item.ids.join('.')}`} data-preset={item.ids.join('.')}>{item[lang]}</a>)}</div>
+    </div>
+    <section class="panel compare-panel" aria-label={title}>
+      <ul class="compare-legend" data-legend>
+        {start.lines.map(({ entry, points }, i) => <li class={`s${i + 1}`}><i aria-hidden="true">{i + 1}</i><a href={`${home}catalog/${entry.id}/`}>{entry.title[lang]}</a></li>)}
+      </ul>
+      <label class="compare-add" data-add hidden><span>{pick('Добавить показатель', 'Koʻrsatkich qoʻshish', 'Add an indicator')} <small data-limit></small></span>
+        <select>
+          <option value="">{pick('Выберите из списка', 'Roʻyxatdan tanlang', 'Choose from the list')}</option>
+          {Object.entries(t.categories).map(([id, name]) => {
+            const items = entries.filter(entry => entry.category === id);
+            return items.length > 0 && <optgroup label={name}>{items.map(entry => <option value={entry.id}>{entry.title[lang]}</option>)}</optgroup>;
+          })}
+        </select>
+      </label>
+      <div class="chart-tools" data-tools hidden>
+        <div class="chart-mode" data-modes role="group" aria-label={pick('Что показать на графике', 'Grafikda nimani koʻrsatish', 'What the chart shows')}>
+          <button type="button" data-mode="value">{pick('Значения', 'Qiymatlar', 'Values')}</button>
+          <button type="button" data-mode="index">{pick('Изменение, первый год = 100', 'Oʻzgarish, birinchi yil = 100', 'Change, first year = 100')}</button>
+        </div>
+        <label class="compare-year">{pick('С', 'Dan', 'From')} <select data-from></select></label>
+        <label class="compare-year">{pick('По', 'Gacha', 'To')} <select data-to></select></label>
+        <button type="button" class="tool-button" data-save-chart><Icon name="download" size={17}/>{pick('Картинка PNG', 'PNG rasm', 'PNG image')}</button>
+      </div>
+      <p class="compare-note" data-note></p>
+      <div class="compare-plot" data-plot><div data-drawing set:html={svg}></div><div class="chart-tip" aria-hidden="true" hidden></div></div>
+      <div class="chart-reader" data-reader hidden>
+        <label for="compare-year">{pick('Год на графике', 'Grafikdagi yil', 'Year on the chart')}</label>
+        <output for="compare-year"></output>
+        <input type="range" id="compare-year" min="0" step="1" />
+      </div>
+    </section>
+    <section class="panel compare-table">
+      <div class="panel-heading"><h2 id="compare-table-title">{pick('Значения по годам', 'Yillar boʻyicha qiymatlar', 'Values by year')}</h2>
+        <a class="tool-button" data-csv download hidden><Icon name="download" size={17}/>CSV</a></div>
+      <div class="table-wrap catalog-history" tabindex="0" role="region" aria-label={pick('Значения по годам', 'Yillar boʻyicha qiymatlar', 'Values by year')}><table><thead><tr><th scope="col">{t.year}</th>{start.lines.map(({ entry }) => <th scope="col">{entry.title[lang]}</th>)}</tr></thead><tbody></tbody></table></div>
+      <p class="region-attribution" data-sources></p>
+    </section>
+    <p class="status-note" data-fallback hidden>{t.fallback}</p>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(entries).replaceAll('<', '\\u003c')}></script>
+  </div>
+</Layout>
+
+<script>
+  import { applyPublishedEntries, fetchPublishedCatalog, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
+  import { amount, displayUnit } from '../display.mjs';
+  import { formatChange } from '../content.mjs';
+  import { comparedValue, compareModel, compareSvg, maxSeries } from '../compare.mjs';
+
+  const root = document.querySelector('[data-compare]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.compare;
+    const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+    const $ = name => root.querySelector(`[data-${name}]`);
+    const text = (tag, value, name = '') => {
+      const element = document.createElement(tag);
+      element.textContent = value;
+      if (name) element.className = name;
+      return element;
+    };
+    let entries = JSON.parse($('snapshot').textContent);
+    const find = id => entries.find(entry => entry.id === id);
+    const params = new URLSearchParams(location.search);
+    const legend = $('legend'), add = $('add'), select = add.querySelector('select'), plotBox = $('plot'), drawing = $('drawing');
+    const from = $('from'), to = $('to'), note = $('note'), reader = $('reader'), tip = plotBox.querySelector('.chart-tip');
+    const slider = reader.querySelector('input'), output = reader.querySelector('output');
+    // A series keeps its colour while others are added or removed.
+    let slots = Array(maxSeries).fill('');
+    const take = ids => { slots = Array.from({ length:maxSeries }, (_, i) => ids[i] ?? ''); };
+    const requested = [...new Set((params.get('s') ?? '').split('.'))].filter(find).slice(0, maxSeries);
+    take(requested.length ? requested : ['siat-exports', 'siat-imports']);
+    let mode = params.get('mode') === 'index' ? 'index' : 'value';
+    let start = Number(params.get('from')) || 0, end = Number(params.get('to')) || 0;
+    let model, plot, width = 0;
+    const used = () => slots.flatMap((id, i) => id ? [i + 1] : []);
+    const chosen = () => slots.filter(Boolean).map(find);
+
+    function showYear() {
+      const year = model.years[Number(slider.value)];
+      const x = plot.x(year);
+      const cursor = drawing.querySelector('.cursor');
+      cursor.setAttribute('x1', x);
+      cursor.setAttribute('x2', x);
+      const dots = drawing.querySelector('[data-dots]');
+      dots.replaceChildren();
+      const values = [];
+      model.lines.forEach(({ entry, points }, i) => {
+        const point = points.find(item => item.year === year);
+        const value = point ? comparedValue(entry, point.value, lang) : pick('нет данных', 'maʼlumot yoʻq', 'no data');
+        values.push(`${entry.title[lang]}: ${value}`);
+        legend.children[i].querySelector('.legend-value').textContent = value + (point && model.mode === 'index' && year !== model.base ? ` · ${formatChange(point.plotted - 100, lang)} %` : '');
+        if (!point) return;
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('class', `s${used()[i]} point`);
+        dot.setAttribute('cx', x);
+        dot.setAttribute('cy', plot.y(point.plotted));
+        dot.setAttribute('r', '5');
+        dots.append(dot);
+      });
+      output.textContent = String(year);
+      slider.setAttribute('aria-valuetext', `${year}. ${values.join('; ')}`);
+      root.querySelectorAll('tbody tr').forEach(row => {
+        if (row.dataset.year === String(year)) row.setAttribute('aria-current', 'true');
+        else row.removeAttribute('aria-current');
+      });
+      return { year, x };
+    }
+
+    function renderLegend() {
+      const count = chosen().length;
+      legend.replaceChildren(...chosen().map((entry, i) => {
+        const slot = used()[i];
+        const item = document.createElement('li');
+        item.className = 's' + slot;
+        const badge = text('i', slot);
+        badge.setAttribute('aria-hidden', 'true');
+        const link = text('a', entry.title[lang]);
+        link.href = `${root.dataset.home}catalog/${entry.id}/`;
+        item.append(badge, link, text('span', '', 'legend-value'));
+        if (count > 1) {
+          const remove = text('button', '×');
+          remove.type = 'button';
+          remove.dataset.remove = entry.id;
+          remove.setAttribute('aria-label', `${pick('Убрать', 'Olib tashlash', 'Remove')}: ${entry.title[lang]}`);
+          item.append(remove);
+        }
+        return item;
+      }));
+      select.value = '';
+      select.disabled = count === maxSeries;
+      $('limit').textContent = `${count} ${pick('из', '/', 'of')} ${maxSeries}`;
+      for (const option of select.options) option.disabled = slots.includes(option.value) && Boolean(option.value);
+      for (const link of root.querySelectorAll('[data-preset]')) {
+        if (link.dataset.preset === slots.filter(Boolean).join('.')) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+    }
+
+    function render() {
+      model = compareModel(chosen(), { from:start, to:end, mode });
+      renderLegend();
+      const drawable = model.lines.length > 0 && model.years.length > 1;
+      $('tools').hidden = !drawable;
+      reader.hidden = !drawable;
+      drawing.hidden = !drawable;
+      root.querySelector('.compare-table').hidden = !drawable;
+      if (!drawable) {
+        note.textContent = model.reason === 'no-base'
+          ? pick('У одного из показателей есть отрицательные или нулевые значения, поэтому сравнить их изменение нельзя. Выберите показатели в одинаковых единицах.', 'Koʻrsatkichlardan birida manfiy yoki nol qiymat bor, shuning uchun oʻzgarishni taqqoslab boʻlmaydi. Birligi bir xil koʻrsatkichlarni tanlang.', 'One of the series has negative or zero values, so relative change cannot be compared. Pick indicators with the same unit.')
+          : pick('У этих показателей нет хотя бы двух общих лет.', 'Bu koʻrsatkichlarda kamida ikkita umumiy yil yoʻq.', 'These indicators do not share at least two years.');
+        writeQuery();
+        return;
+      }
+      const unit = displayUnit(model.lines[0].entry, lang);
+      note.textContent = model.mode === 'index'
+        ? pick(`Значения ${model.base} года приняты за 100. Линия на отметке 150 означает рост в полтора раза.`, `${model.base}-yil qiymatlari 100 deb olingan. 150 belgisi bir yarim baravar oʻsishni bildiradi.`, `Values for ${model.base} are set to 100. A line at 150 means growth of 50%.`)
+        : pick(`Единица измерения: ${unit}`, `Oʻlchov birligi: ${unit}`, `Unit: ${unit}`);
+      $('modes').hidden = !(model.sameUnit && model.canIndex);
+      for (const button of $('modes').children) button.setAttribute('aria-pressed', String(button.dataset.mode === model.mode));
+      const options = years => years.map(year => new Option(String(year), String(year)));
+      from.replaceChildren(...options(model.all.filter(year => year < model.years.at(-1))));
+      to.replaceChildren(...options(model.all.filter(year => year > model.years[0])));
+      from.value = String(model.years[0]);
+      to.value = String(model.years.at(-1));
+      draw();
+      const maps = model.lines.map(line => new Map(line.points.map(point => [point.year, point])));
+      const head = root.querySelector('thead tr');
+      head.replaceChildren(head.firstElementChild, ...model.lines.map(({ entry }) => {
+        const cell = text('th', entry.title[lang]);
+        cell.scope = 'col';
+        cell.append(text('small', displayUnit(entry, lang)));
+        return cell;
+      }));
+      root.querySelector('tbody').replaceChildren(...[...model.years].reverse().map(year => {
+        const row = document.createElement('tr');
+        row.dataset.year = String(year);
+        const label = text('th', year);
+        label.scope = 'row';
+        row.append(label, ...model.lines.map(({ entry }, i) => text('td', maps[i].has(year) ? amount(entry, maps[i].get(year).value, lang) : '—')));
+        return row;
+      }));
+      slider.max = String(model.years.length - 1);
+      slider.value = slider.max;
+      showYear();
+      const quote = value => `"${String(value).replaceAll('"', '""')}"`;
+      setCsvDownload($('csv'), `uz-stat-compare-${lang}.csv`, [
+        ['year', ...model.lines.map(({ entry }) => quote(`${entry.title[lang]}, ${entry.unit[lang]}`))].join(','),
+        ...model.years.map(year => [year, ...maps.map(map => map.get(year)?.value ?? '')].join(',')),
+      ]);
+      $('csv').hidden = false;
+      $('sources').textContent = `${pick('Источники', 'Manbalar', 'Sources')}: ${[...new Set(model.lines.map(({ entry }) => entry.source))].join('; ')}. ${pick('Для месячных рядов взято последнее значение каждого года.', 'Oylik qatorlar uchun har yilning soʻnggi qiymati olingan.', 'Monthly series use the last value of each year.')}`;
+      writeQuery();
+    }
+
+    function draw() {
+      width = Math.round(plotBox.clientWidth);
+      const result = compareSvg(model, used(), lang, width || 900);
+      drawing.innerHTML = result.svg;
+      plot = result.plot;
+      tip.hidden = true;
+    }
+
+    function writeQuery() {
+      writeCatalogQuery({ s:slots.filter(Boolean).join('.'), mode:mode === 'index' ? mode : '', from:start || '', to:end || '' });
+    }
+
+    function readPlot(event) {
+      const svg = drawing.querySelector('svg');
+      const x = event.clientX - svg.getBoundingClientRect().left;
+      const index = model.years.reduce((best, year, i) => Math.abs(plot.x(year) - x) < Math.abs(plot.x(model.years[best]) - x) ? i : best, 0);
+      slider.value = String(index);
+      const { year, x:at } = showYear();
+      tip.replaceChildren(text('strong', year), ...model.lines.map((line, i) => {
+        const point = line.points.find(item => item.year === year);
+        const row = text('span', '', 's' + used()[i]);
+        row.append(text('i', used()[i]), text('b', point ? comparedValue(line.entry, point.value, lang) : '—'));
+        return row;
+      }));
+      tip.hidden = false;
+      const half = tip.offsetWidth / 2;
+      const side = at + half * 2 + 24 > plotBox.clientWidth ? at - half - 14 : at + half + 14;
+      tip.style.left = Math.min(Math.max(side, half), plotBox.clientWidth - half) + 'px';
+      tip.style.top = '4px';
+    }
+    drawing.addEventListener('pointermove', readPlot);
+    drawing.addEventListener('pointerdown', readPlot);
+    drawing.addEventListener('pointerleave', () => { tip.hidden = true; });
+    slider.addEventListener('input', showYear);
+    select.addEventListener('change', () => {
+      const free = slots.indexOf('');
+      if (!select.value || free < 0) return;
+      slots[free] = select.value;
+      start = end = 0;
+      render();
+    });
+    legend.addEventListener('click', event => {
+      const id = event.target.closest('[data-remove]')?.dataset.remove;
+      if (!id) return;
+      slots[slots.indexOf(id)] = '';
+      start = end = 0;
+      render();
+      select.focus();
+    });
+    $('presets').addEventListener('click', event => {
+      const link = event.target.closest('[data-preset]');
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      take(link.dataset.preset.split('.'));
+      start = end = 0;
+      mode = 'value';
+      render();
+    });
+    $('modes').addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      mode = button.dataset.mode;
+      render();
+    });
+    from.addEventListener('change', () => { start = Number(from.value); end = Number(to.value); render(); });
+    to.addEventListener('change', () => { start = Number(from.value); end = Number(to.value); render(); });
+    $('save-chart').addEventListener('click', async () => {
+      const { saveChart, imageChartWidth } = await import('../chart-image.mjs');
+      const holder = document.createElement('div');
+      holder.innerHTML = compareSvg(model, used(), lang, imageChartWidth).svg;
+      const svg = holder.firstElementChild;
+      svg.querySelector('.cursor').remove();
+      const color = slot => getComputedStyle(drawing.querySelector(`.badge.s${slot}`)).fill;
+      saveChart(svg, plotBox, {
+        title:model.lines.length > 2 ? pick('Сравнение показателей Узбекистана', 'Oʻzbekiston koʻrsatkichlari taqqoslamasi', 'Indicators for Uzbekistan compared') : model.lines.map(({ entry }) => entry.title[lang]).join(' · '),
+        subtitle:`${model.years[0]}–${model.years.at(-1)} · ${model.mode === 'index' ? `${model.base} = 100` : displayUnit(model.lines[0].entry, lang)}`,
+        legend:model.lines.map(({ entry }, i) => ({ label:`${used()[i]}. ${entry.title[lang]}`, color:color(used()[i]) })),
+        source:[...new Set(model.lines.map(({ entry }) => entry.source))].join('; '), filename:`uz-stat-compare-${lang}.png`,
+      });
+    });
+    new ResizeObserver(() => {
+      if (drawing.hidden || Math.abs(plotBox.clientWidth - width) < 2) return;
+      draw();
+      showYear();
+    }).observe(plotBox);
+    add.hidden = false;
+    render();
+    fetchPublishedCatalog('index').then(published => {
+      $('fallback').hidden = published.length > 0;
+      const next = applyPublishedEntries(entries, published, { annualIndex:true });
+      if (next.every((entry, i) => entry === entries[i])) return;
+      entries = next;
+      render();
+    });
+  }
+</script>

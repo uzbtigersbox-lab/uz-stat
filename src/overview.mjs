@@ -10,6 +10,12 @@ export const features = [
   { key: 'wage', id: 'siat-average-wage', icon:'wages', en:['Average monthly wage','UZS'], ru:['Средняя зарплата','сумов'], uz:['Oʻrtacha ish haqi','soʻm'] },
 ];
 export const currencies = ['USD','EUR','RUB','CNY','GBP','TRY','AED'];
+export const currencyNames = {
+  UZS:{ ru:'сум', uz:'soʻm', en:'soum' }, USD:{ ru:'доллар США', uz:'AQSH dollari', en:'US dollar' },
+  EUR:{ ru:'евро', uz:'yevro', en:'euro' }, RUB:{ ru:'рубль', uz:'rubl', en:'Russian ruble' },
+  CNY:{ ru:'юань', uz:'yuan', en:'Chinese yuan' }, GBP:{ ru:'фунт', uz:'funt sterling', en:'British pound' },
+  TRY:{ ru:'турецкая лира', uz:'turk lirasi', en:'Turkish lira' }, AED:{ ru:'дирхам ОАЭ', uz:'BAA dirhami', en:'UAE dirham' },
+};
 
 // Accumulated GDP resets in January. Only plot the same span of months each year.
 function sparkPoints(entry) {

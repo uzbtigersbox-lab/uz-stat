@@ -3,7 +3,8 @@ import { catalog as snapshot } from '../snapshots.mjs';
 import { regional } from '../snapshots.mjs';
 import { catalogCopy, getYears, latestObservationsByYear, searchTerms } from '../catalog.mjs';
 import { copy } from '../content.mjs';
-import { amount, displayUnit, observationDate, observationLabel } from '../display.mjs';
+import { byImportance } from '../topics.mjs';
+import IndicatorRow from './IndicatorRow.astro';
 import Icon from './Icon.astro';
 import FullNumbers from './FullNumbers.astro';
 import Layout from './Layout.astro';
@@ -12,10 +13,12 @@ const { lang } = Astro.props;
 const t = catalogCopy[lang];
 const shared = copy[lang];
 const base = import.meta.env.BASE_URL;
-const catalogPath = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
-const entries = [...snapshot.entries].sort((a, b) =>
-  Object.keys(t.categories).indexOf(a.category) - Object.keys(t.categories).indexOf(b.category) ||
-  a.title[lang].localeCompare(b.title[lang], lang));
+const home = `${base}${lang === 'uz' ? '' : lang + '/'}`;
+const catalogPath = `${home}catalog/`;
+const groups = Object.keys(t.categories)
+  .map(id => ({ id, name:t.categories[id], entries:byImportance(snapshot.entries.filter(entry => entry.category === id), lang) }))
+  .filter(group => group.entries.length);
+const entries = groups.flatMap(group => group.entries);
 const initial = entries.map(({ id, title, unit, category, source, frequency, cumulative, series, retrieved_at, source_updated_at }) => ({
   id, category, frequency, cumulative, retrieved_at, source_updated_at,
   title: { [lang]: title[lang] }, unit, source: { url: source.url },
@@ -30,18 +33,16 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     </header>
     <div class="catalog-controls" hidden>
       <label>{t.search}<span class="filter-search"><Icon name="search" size={18}/><input type="search" data-filter="search" placeholder={shared.searchHint} /></span></label>
-      <label>{t.category}
-        <select data-filter="category">
-          <option value="">{t.allCategories}</option>
-          {Object.entries(t.categories).map(([id, name]) => <option value={id}>{name}</option>)}
-        </select>
-      </label>
       <label>{t.year}
         <select data-filter="year">
           <option value="">{t.latest}</option>
           {getYears(initial).map(year => <option value={year}>{year}</option>)}
         </select>
       </label>
+    </div>
+    <div class="topic-chips" role="group" aria-label={t.category} hidden>
+      <button type="button" data-category="" aria-pressed="true">{t.allCategories}</button>
+      {groups.map(({ id, name }) => <button type="button" data-category={id} aria-pressed="false"><Icon name={id} size={17}/>{name}</button>)}
     </div>
     <div class="catalog-status">
       <p class="catalog-result" data-result aria-live="polite">{t.found(entries.length)}</p>
@@ -53,20 +54,13 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     <p class="status-note" data-nothing hidden>{{ru:'Такого показателя в каталоге пока нет. Выберите тему в фильтре или',uz:'Bunday koʻrsatkich katalogda hozircha yoʻq. Filtrdan mavzu tanlang yoki',en:'This indicator is not in the catalogue yet. Pick a topic in the filter or'}[lang]} <a href="https://t.me/obrashenia_idei_2612_bot" target="_blank" rel="noopener noreferrer">{{ru:'предложите добавить его',uz:'uni qoʻshishni taklif qiling',en:'suggest adding it'}[lang]}</a>.</p>
     <p class="status-note" data-unavailable role="status" hidden>{t.unavailable}</p>
     <table class="catalog-table catalog-list">
-      <thead><tr><th scope="col">{t.indicator}</th><th scope="col">{shared.value}</th><th scope="col">{shared.period}</th></tr></thead>
-      <tbody>
-        {entries.map(entry => {
-          const point = entry.series.at(-1);
-          return <tr data-entry={entry.id} data-topic={entry.category}>
-            <th scope="row"><Icon name={entry.category}/>
-              <a href={`${catalogPath}${entry.id}/`}>{entry.title[lang]}</a>
-              <small>{t.categories[entry.category]} · {entry.source.name[lang]}</small>
-            </th>
-            <td><strong data-value>{amount(entry, point.value, lang)}</strong><small class:list={{percent:displayUnit(entry,lang) === '%'}}>{displayUnit(entry, lang)}</small></td>
-            <td><time data-period datetime={observationDate(entry, point.period)}>{observationLabel(entry, point.period, lang)}</time></td>
-          </tr>;
-        })}
-      </tbody>
+      <thead><tr><th scope="col">{t.indicator}</th><th scope="col">{{ru:'Динамика',uz:'Dinamika',en:'Trend'}[lang]}</th><th scope="col">{shared.value}</th><th scope="col">{shared.period}</th></tr></thead>
+      <tbody data-results hidden></tbody>
+      {groups.map(group => <tbody data-group={group.id}>
+        <tr class="group-row"><th colspan="4" scope="rowgroup"><div><h2>{group.name}</h2><a href={`${home}topics/${group.id}/`}>{{ru:'Обзор темы',uz:'Mavzu sharhi',en:'Topic overview'}[lang]} →</a></div></th></tr>
+        {group.entries.map(entry => <IndicatorRow entry={entry} lang={lang} href={`${catalogPath}${entry.id}/`} />)}
+        <tr class="more-row" hidden><td colspan="4"><button type="button" data-more></button></td></tr>
+      </tbody>)}
     </table>
     <p class="region-attribution">{lang === 'en' ? 'CSV files keep the original units. Check the unit column.' : lang === 'ru' ? 'В CSV значения сохранены в единицах источника. Проверьте столбец unit.' : 'CSV faylida asl oʻlchov birliklari saqlangan. Ular unit ustunida berilgan.'}</p>
     <p class="status-note" data-fallback hidden>{t.fallback}</p>
@@ -85,7 +79,10 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     const copy = catalogCopy[lang];
     const controls = root.querySelector('.catalog-controls');
     const search = root.querySelector('[data-filter="search"]');
-    const category = root.querySelector('[data-filter="category"]');
+    const chips = [...root.querySelectorAll('[data-category]')];
+    let topic = '';
+    const preview = 5;
+    const expanded = new Set();
     const year = root.querySelector('[data-filter="year"]');
     const result = root.querySelector('[data-result]');
     const reset = root.querySelector('[data-reset]');
@@ -98,7 +95,11 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
         time: element.querySelector('[data-period]'), value: element.querySelector('[data-value]'),
       }];
     }));
-    const body = root.querySelector('tbody');
+    const results = root.querySelector('[data-results]');
+    const groups = [...root.querySelectorAll('[data-group]')].map(element => ({
+      element, id:element.dataset.group, more:element.querySelector('.more-row'), rows:[...element.querySelectorAll('[data-entry]')],
+    }));
+    const moreText = count => ({ ru:`Показать ещё ${count}`, uz:`Yana ${count} ta koʻrsatish`, en:`Show ${count} more` }[lang]);
     const notes = Object.fromEntries(['approximate','places','nothing'].map(name => [name, root.querySelector(`[data-${name}]`)]));
     let order = '';
     let entries = JSON.parse(root.querySelector('[data-snapshot]').textContent);
@@ -113,7 +114,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     let requestedYear = params.get('year') ?? '';
     search.value = params.get('q') ?? '';
     const topicParam = params.get('topic');
-    category.value = Object.hasOwn(copy.categories, topicParam) ? topicParam : '';
+    if (Object.hasOwn(copy.categories, topicParam)) topic = topicParam;
 
     function setYearOptions(preferred) {
       const years = getYears(entries);
@@ -124,7 +125,6 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     function render() {
       const selected = [];
       const selectedYear = year.value;
-      const topic = category.value;
       const found = searchCatalog(entries, search.value, lang);
       const matches = new Set(found.entries);
       const context = new URLSearchParams();
@@ -133,11 +133,15 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       if (topic) context.set('topic', topic);
       if (selectedYear) context.set('year', selectedYear);
       const suffix = context.size ? '?' + context : '';
-      // The best match comes first. Without a query, keep the order by topic.
+      // Search results form one list with the best match first. Otherwise rows stay under their topics.
       const sorted = found.active ? found.entries : entries;
-      const sequence = sorted.map(entry => entry.id).join();
-      if (sequence !== order && (order || found.active)) body.append(...sorted.map(entry => rows.get(entry.id).element));
+      const sequence = found.active ? sorted.map(entry => entry.id).join() : '';
+      if (sequence !== order) {
+        for (const group of groups) for (const row of group.rows) group.element.insertBefore(row, group.more);
+        if (found.active) results.append(...sorted.map(entry => rows.get(entry.id).element));
+      }
       order = sequence;
+      results.hidden = !found.active;
       for (const entry of [...sorted, ...entries.filter(item => !matches.has(item))]) {
         const row = rows.get(entry.id);
         const point = selectedYear
@@ -160,6 +164,17 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
           row.suffix = suffix;
         }
       }
+      for (const group of groups) {
+        const available = group.rows.filter(row => !row.hidden);
+        group.element.hidden = found.active || !available.length;
+        const rest = topic || expanded.has(group.id) ? 0 : available.length - preview;
+        // A button for one more line would take as much room as the line itself.
+        group.more.hidden = found.active || rest < 2;
+        if (group.more.hidden) continue;
+        for (const row of available.slice(preview)) row.hidden = true;
+        group.more.querySelector('button').textContent = moreText(rest);
+      }
+      for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.category === topic));
       const count = selected.length;
       csv.hidden = !count;
       if (count) setCsvDownload(csv, `uz-stat-${lang}-${selectedYear || 'latest'}.csv`, selectionCsv(selected, lang));
@@ -175,23 +190,35 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     function update() {
       unavailable.hidden = true;
       render();
-      writeCatalogQuery({ q: search.value, topic: category.value, year: year.value });
+      writeCatalogQuery({ q: search.value, topic, year: year.value });
     }
 
     setYearOptions(requestedYear);
     controls.hidden = false;
+    chips[0].parentElement.hidden = false;
+    render();
     if (params.size) {
-      render();
-      writeCatalogQuery({ q: search.value, topic: category.value, year: requestedYear });
+      writeCatalogQuery({ q: search.value, topic, year: requestedYear });
     }
     search.addEventListener('input', update);
-    category.addEventListener('change', update);
+    chips[0].parentElement.addEventListener('click', event => {
+      const chip = event.target.closest('button');
+      if (!chip) return;
+      topic = chip.dataset.category;
+      update();
+    });
+    for (const group of groups) group.more.querySelector('button').addEventListener('click', () => {
+      const next = group.rows.find(row => row.hidden && rows.get(row.dataset.entry).point);
+      expanded.add(group.id);
+      render();
+      next?.querySelector('a').focus();
+    });
     year.addEventListener('change', () => {
       requestedYear = year.value;
       update();
     });
     reset.addEventListener('click', () => {
-      search.value = category.value = year.value = requestedYear = '';
+      search.value = topic = year.value = requestedYear = '';
       search.focus();
       update();
     });
@@ -206,7 +233,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       if (year.value !== requestedYear) {
         requestedYear = year.value;
         unavailable.hidden = false;
-        writeCatalogQuery({ q: search.value, topic: category.value, year: requestedYear });
+        writeCatalogQuery({ q: search.value, topic, year: requestedYear });
       }
     });
   }

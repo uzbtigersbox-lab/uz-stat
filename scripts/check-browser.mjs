@@ -30,7 +30,7 @@ try {
   for (const locale of ['', 'ru/', 'en/']) {
     const en = locale === 'en/';
     const go = path => page.goto(origin + base + locale + path);
-    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
+    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'topics/wages/', 'topics/prices/', 'topics/population/', 'compare/', 'compare/?s=siat-average-wage.cbu-usd.siat-exports.siat-births', 'catalog/cbu-usd/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -174,7 +174,7 @@ try {
     assert.equal(await lastIndex(), matchingIndex);
     assert.equal(await page.locator('.catalog-history tbody tr').count(), allRows);
     await page.locator('[data-history-year]').selectOption('2025');
-    assert.ok(await page.locator('.chart-mode').isHidden());
+    assert.ok(await page.locator('[data-modes]').isHidden());
     await go('regions/?indicator=average-wage&year=2025&compare=2024');
     await page.locator('[data-current=comparison]').waitFor();
     assert.equal(await page.locator('tbody tr small').count(),14);
@@ -230,6 +230,72 @@ try {
     assert.match((await page.locator('[data-facts]').innerText()).replace(/[\s,]/g,''), /2126818600000000/);
     await go('catalog/calc-natural-increase/');
     assert.equal(await page.locator('[data-related]').count(),2);
+    // Suggestions in the home page search
+    await go('');
+    await page.locator('#home-search').pressSequentially(en ? 'infl' : 'инфл');
+    await page.locator('#search-suggestions li').first().waitFor();
+    await page.locator('#home-search').press('Escape');
+    assert.ok(await page.locator('#search-suggestions').isHidden());
+    await page.locator('#home-search').press('End');
+    await page.locator('#home-search').pressSequentially(en ? 'a' : 'я');
+    await page.locator('#search-suggestions li').first().waitFor();
+    await page.locator('#home-search').press('ArrowDown');
+    assert.equal(await page.locator('#search-suggestions [aria-selected=true]').count(), 1);
+    await page.locator('#home-search').press('Enter');
+    await page.waitForURL('**/catalog/siat-inflation/');
+    // Currency converter
+    await go('catalog/cbu-usd/');
+    const usd = JSON.parse(await page.locator('[data-rates]').textContent()).USD.value;
+    const converted = () => page.locator('[data-result] strong').textContent().then(text => Number(en ? text.replaceAll(',', '') : text.replace(/\s/g, '').replace(',', '.')));
+    await page.locator('[data-amount]').fill('250');
+    assert.ok(Math.abs(await converted() - 250 * usd) < .01);
+    await page.locator('[data-swap]').click();
+    await page.locator('[data-amount]').fill('1 000 000');
+    assert.ok(Math.abs(await converted() - 1e6 / usd) < .01);
+    await page.locator('[data-amount]').fill('abc');
+    assert.equal(await page.locator('[data-amount]').getAttribute('aria-invalid'), 'true');
+    // Chart period and image
+    const allPoints = Number(await page.locator('#observation').getAttribute('max'));
+    await page.locator('[data-range="1"]').click();
+    assert.ok(Number(await page.locator('#observation').getAttribute('max')) < allPoints);
+    await page.locator('.trend').hover({ position:{ x:200, y:80 } });
+    assert.ok(await page.locator('.chart-tip').isVisible());
+    const [image] = await Promise.all([page.waitForEvent('download'), page.locator('[data-save-chart]').click()]);
+    assert.match(image.suggestedFilename(), /^cbu-usd-(ru|uz|en)\.png$/);
+    // Catalogue groups
+    await go('catalog/');
+    const listed = () => page.locator('[data-entry]:visible').count();
+    const short = await listed();
+    assert.ok(short < 80);
+    await page.locator('[data-group=population] [data-more]').click();
+    assert.equal(await page.locator('[data-group=population] [data-entry]:visible').count(), 18);
+    await page.locator('[data-category=wages]').click();
+    assert.equal(await listed(), 19);
+    assert.equal(new URL(page.url()).searchParams.get('topic'), 'wages');
+    await page.locator('[data-category=""]').click();
+    assert.equal(await listed(), short + 13);
+    // Topic page
+    await go('topics/wages/');
+    assert.equal(await page.locator('[data-bar]').count(), 20);
+    assert.equal(await page.locator('[data-card]').count(), 4);
+    // Comparison
+    await go('compare/');
+    await page.locator('[data-remove]').first().waitFor();
+    assert.equal(await page.locator('[data-legend] li').count(), 2);
+    await page.locator('[data-add] select').selectOption('cbu-usd');
+    assert.equal(await page.locator('[data-legend] li').count(), 3);
+    assert.equal(new URL(page.url()).searchParams.get('s'), 'siat-exports.siat-imports.cbu-usd');
+    await page.locator('[data-remove=siat-exports]').click();
+    // Colours stay with their series after another one is removed.
+    assert.deepEqual(await page.locator('[data-legend] i').allTextContents(), ['2', '3']);
+    await page.reload();
+    await page.locator('[data-remove=cbu-usd]').waitFor();
+    assert.equal(await page.locator('.compare-plot polyline').count(), 2);
+    await page.locator('[data-add] select').selectOption('siat-trade-balance');
+    assert.ok(await page.locator('[data-drawing]').isHidden());
+    await page.locator('[data-preset]').first().click();
+    assert.ok(await page.locator('[data-drawing]').isVisible());
+    assert.ok(await page.locator('.compare-table tbody tr').count() > 5);
     await go('sports/');
     await page.locator('[data-filter=q]').fill('4x100');
     assert.equal(await page.locator('[data-athlete]:visible').count(), 4);

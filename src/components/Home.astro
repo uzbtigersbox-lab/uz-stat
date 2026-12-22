@@ -7,7 +7,10 @@ import { breakdowns, breakdownValues, currencies, features, rate, summary } from
 import { amount } from '../display.mjs';
 import People from './People.astro';
 import { topics as portraits, portraitCopy, portraitSeries } from '../portrait.mjs';
+import Converter from './Converter.astro';
+import HomeSearch from './HomeSearch.astro';
 import Layout from './Layout.astro';
+import { presets } from '../compare.mjs';
 import RegionMap from './RegionMap.astro';
 import Icon from './Icon.astro';
 import '../styles/home.css';
@@ -61,11 +64,7 @@ const data = {
       <div class="hero-copy">
         <p><img src={base+'flags/uz.svg'} width="24" height="16" alt=""/>{en ? 'Independent open data portal' : ru ? 'Независимый портал открытых данных' : 'Mustaqil ochiq maʼlumotlar portali'}</p>
         <h1>{t.title}</h1>
-        <form class="home-search" action={home+'catalog/'} role="search">
-          <Icon name="search" size={23} />
-          <input id="home-search" aria-label={catalogCopy[lang].search} type="search" name="q" placeholder={en ? 'Search indicators' : ru ? 'Поиск показателей' : 'Koʻrsatkich izlash'} />
-          <button type="submit">{t.searchButton}</button>
-        </form>
+        <HomeSearch lang={lang} home={home} />
         <nav class="quick-links" aria-label={t.indicators}>
           <span>{en ? 'Popular searches' : ru ? 'Часто ищут' : 'Koʻp izlanadi'}</span>
           {indicators.map((entry,i) => <a href={home+'catalog/'+entry.id+'/'}>{quick[i]}</a>)}
@@ -165,6 +164,7 @@ const data = {
           <a class="share-more" href={home+'catalog/'+group.link+'/'}>{more} <span aria-hidden="true">→</span></a>
         </section>;
       })}
+      <Converter lang={lang} />
     </div>
     <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\\u003c')}></script>
   </div>
@@ -174,10 +174,15 @@ const data = {
       <a href={home+'catalog/'}><Icon name="grid" size={17}/>{t.catalog}</a>
     </div>
     <ul>
-      {topics.map(topic => <li><a href={home+'catalog/?topic='+topic.id}><Icon name={topic.id}/>{topic.label}<span>{topic.count}</span></a></li>)}
+      {topics.map(topic => <li data-topic={topic.id}><a href={home+'topics/'+topic.id+'/'}><Icon name={topic.id}/>{topic.label}<span>{topic.count}</span></a></li>)}
       <li><a href={home+'sports/'}><Icon name="sports"/>{t.archive}<span>{athletes.length}</span></a></li>
     </ul>
   </section>
+  <nav class="panel home-compare" aria-labelledby="compare-title">
+    <div class="panel-heading"><h2 id="compare-title">{en ? 'Compare indicators on one chart' : ru ? 'Сравните показатели на одном графике' : 'Koʻrsatkichlarni bitta grafikda taqqoslang'}</h2>
+      <a href={home+'compare/'}><Icon name="compare" size={17}/>{en ? 'Build your own' : ru ? 'Собрать своё сравнение' : 'Oʻzingiz tuzing'}</a></div>
+    <ul class="topic-tags">{presets.map(item => <li><a href={home+'compare/?s='+item.ids.join('.')}>{item[lang]}</a></li>)}</ul>
+  </nav>
   <section class="source-panel" id="sources">
     <h2>{t.sources}</h2>
     <p>{t.sourceIntro}</p>
@@ -243,6 +248,7 @@ const data = {
         panel.querySelectorAll('strong').forEach((el,j) => el.textContent = chart.labels[j]);
       });
       const quotes = applyPublishedEntries(built.fx, published);
+      document.dispatchEvent(new CustomEvent('rates', { detail:quotes }));
       section.querySelectorAll('[data-fx]').forEach((row, i) => {
         const { value, delta, date, previous } = rate(quotes[i],lang);
         row.querySelector('[data-quote]').textContent = value;

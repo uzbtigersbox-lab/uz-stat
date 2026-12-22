@@ -1,7 +1,10 @@
+import { readAmount, convert } from '../src/converter.mjs';
+import { topicBars, topicPages } from '../src/topics.mjs';
+import { comparable, compareModel, compareSvg, presets } from '../src/compare.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalog, regional } from '../src/snapshots.mjs';
-import { applyPublishedEntries, catalogCopy, isPeriod, normalizeSearch, searchTerms, selectionCsv } from '../src/catalog.mjs';
+import { applyPublishedEntries, catalogCopy, isPeriod, latestObservationsByYear, normalizeSearch, searchTerms, selectionCsv } from '../src/catalog.mjs';
 import { applyRegionalSnapshot, compareRegions, regionalComparisonCsv } from '../src/regions.mjs';
 import { amount, numberParts, displayUnit, observationDate, observationLabel } from '../src/display.mjs';
 import { annualChange } from '../src/year-comparison.mjs';
@@ -11,7 +14,7 @@ import { comparableTrend, chartGeometry } from '../src/trend.mjs';
 import { findRegions, searchCatalog } from '../src/search.mjs';
 import { headline, keyFacts, pageDescription, pageTitle } from '../src/insights.mjs';
 import { regionProfile } from '../src/regions.mjs';
-import { scaleTicks } from '../src/trend.mjs';
+import { miniTrend, recentPoints, scaleTicks, trendRanges } from '../src/trend.mjs';
 import paths from '../src/region-paths.json' with {type:'json'};
 
 const get = id => catalog.entries.find(item => item.id === id);
@@ -212,10 +215,13 @@ test('chart gridlines are round, evenly spaced and cover the data', () => {
     const ticks = scaleTicks(low, high);
     assert.ok(ticks[0] >= high - 1e-6 && ticks.at(-1) <= low + 1e-6 && ticks.length <= 6, entry.id + ' ' + ticks);
     for (const lang of ['ru','uz','en']) {
-      const { groups, left, right, top, bottom, years } = chartGeometry(comparableTrend(entry), lang);
+      const { groups, left, right, top, bottom } = chartGeometry(comparableTrend(entry), lang);
       assert.ok(groups.flat().every(([x, y]) => x >= left - .01 && x <= right + .01 && y >= top - .01 && y <= bottom + .01), entry.id);
-      assert.ok(right - left > 180, entry.id);
-      assert.ok(years.length <= 8);
+      for (const width of [280, 620, 900]) {
+        const chart = chartGeometry(comparableTrend(entry), lang, width);
+        assert.ok(chart.right - chart.left > width * .55, entry.id);
+        assert.ok(chart.years.every((tick, i) => !i || tick.x - chart.years[i - 1].x > 38), entry.id);
+      }
     }
   }
 });
@@ -228,4 +234,69 @@ test('region profiles match the ranking and national shares', () => {
   }
   const shares = regional.regions.map(({ id }) => regionProfile(id, regional.indicators, catalog.entries).find(row => row.metric.id === 'population').share);
   assert.ok(Math.abs(shares.reduce((sum, value) => sum + value) - 100) < .01);
+});
+
+test('currency converter reads local number formats and converts through soums', () => {
+  for (const [text, value] of [['1 000,50', 1000.5], ['1,000.50', 1000.5], ['1.000,5', 1000.5], ['100', 100], ['12,5', 12.5], ['1,000', 1000], ['0', 0]]) assert.equal(readAmount(text), value, text);
+  for (const text of ['', 'abc', '-5', '1e9', '1.2.3']) assert.equal(readAmount(text), null, text);
+  const rates = { USD:{ value:12000 }, RUB:{ value:150 } };
+  assert.equal(convert(100, 'USD', 'UZS', rates), 1_200_000);
+  assert.equal(convert(1, 'USD', 'RUB', rates), 80);
+  assert.equal(convert(12000, 'UZS', 'USD', rates), 1);
+});
+
+test('topic pages cover every category with existing series', () => {
+  assert.deepEqual(Object.keys(topicPages).sort(), [...new Set(catalog.entries.map(entry => entry.category))].sort());
+  const ids = new Set(catalog.entries.map(entry => entry.id));
+  for (const [id, topic] of Object.entries(topicPages)) {
+    assert.equal(new Set(topic.lead).size, 4, id);
+    assert.ok(topic.lead.every(key => ids.has(key)), id);
+    for (const lang of ['ru', 'uz', 'en']) {
+      assert.ok(topic.intro[lang]);
+      if (!topic.chart) continue;
+      const bars = topicBars(topic.chart, catalog.entries, lang);
+      assert.equal(bars.rows.length, topic.chart.ids.length + (topic.chart.total ? 1 : 0), id);
+      assert.ok(bars.rows.every(row => row.name && row.width >= 0 && row.width <= 100), id);
+    }
+  }
+  const wages = topicBars(topicPages.wages.chart, catalog.entries, 'en').rows;
+  assert.equal(wages.length, 20);
+  assert.ok(wages.every((row, i) => !i || row.value <= wages[i - 1].value));
+});
+
+test('comparison uses real values for one unit and an index for different units', () => {
+  const annual = id => { const entry = catalog.entries.find(item => item.id === id); return { ...entry, series:latestObservationsByYear(entry.series) }; };
+  const trade = compareModel([annual('siat-exports'), annual('siat-imports')]);
+  assert.equal(trade.mode, 'value');
+  assert.equal(compareModel([annual('siat-exports'), annual('siat-imports')], { mode:'index' }).mode, 'index');
+  const mixed = compareModel([annual('siat-average-wage'), annual('cbu-usd')]);
+  assert.equal(mixed.mode, 'index');
+  for (const { points } of mixed.lines) assert.equal(points.find(point => point.year === mixed.base).plotted, 100);
+  // A balance below zero has no meaningful index against another unit.
+  const balance = compareModel([annual('siat-trade-balance'), annual('cbu-usd')]);
+  assert.equal(balance.reason, 'no-base');
+  assert.equal(balance.lines.length, 0);
+  assert.equal(compareModel([{ unit:{ ru:'%' }, series:[{ period:'1990', value:1 }] }, { unit:{ ru:'%' }, series:[{ period:'2020', value:1 }] }]).reason, 'no-common');
+  const ids = new Set(catalog.entries.filter(comparable).map(entry => entry.id));
+  for (const preset of presets) {
+    assert.ok(preset.ids.every(id => ids.has(id)), preset.id);
+    for (const lang of ['ru', 'uz', 'en']) for (const width of [290, 900]) {
+      const { svg, plot } = compareSvg(compareModel(preset.ids.map(annual)), preset.ids.map((_, i) => i + 1), lang, width);
+      assert.doesNotMatch(svg, /NaN|undefined|Infinity/, preset.id);
+      assert.ok(plot.right > plot.left + width * .6, preset.id);
+    }
+  }
+});
+
+test('chart periods and small trend lines stay within the data', () => {
+  for (const entry of catalog.entries) {
+    assert.doesNotMatch(miniTrend(entry), /NaN|Infinity/, entry.id);
+    const ranges = trendRanges(entry.series);
+    assert.equal(ranges.at(-1), 0);
+    for (const years of ranges.slice(0, -1)) {
+      const points = recentPoints(entry.series, years);
+      assert.ok(points.length > 2 && points.length < entry.series.length, entry.id);
+      assert.equal(points.at(-1), entry.series.at(-1));
+    }
+  }
 });

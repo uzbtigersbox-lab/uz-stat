@@ -65,11 +65,11 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
         </a>
         <nav id="main-menu" class="section-links" aria-label={t.navigation}>
           <a href={home[lang]} aria-current={!page ? 'page' : undefined}>{t.home}</a>
-          <a href={home[lang] + 'catalog/'} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{lang === 'en' ? 'Catalogue' : lang === 'ru' ? 'Каталог' : 'Katalog'}</a>
+          <a href={home[lang] + 'catalog/'} aria-current={/^(catalog|topics)/.test(page) ? 'page' : undefined}>{lang === 'en' ? 'Catalogue' : lang === 'ru' ? 'Каталог' : 'Katalog'}</a>
+          <a href={home[lang] + 'compare/'} aria-current={page === 'compare' ? 'page' : undefined}>{{ru:'Сравнить',uz:'Taqqoslash',en:'Compare'}[lang]}</a>
           <a href={home[lang] + 'people/'} aria-current={page === 'people' ? 'page' : undefined}>{lang === 'ru' ? '100 человек' : lang === 'en' ? '100 people' : '100 kishi'}</a>
           <a href={home[lang] + 'regions/'} aria-current={page.startsWith('regions') ? 'page' : undefined}>{t.regions}</a>
           <a href={home[lang] + 'sports/'} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
-          <a href={home[lang] + 'sources/'} aria-current={page === 'sources' ? 'page' : undefined}>{t.sources}</a>
         </nav>
         <div class="tools">
           <details class="languages">
@@ -89,7 +89,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
       </div>
     </header>
     <main id="main" class="container"><slot /></main>
-    {['', 'people'].includes(page) || /^(catalog|regions)/.test(page) ? <Reports lang={lang} home={home[lang]} feedback={feedback} /> : null}
+    {['', 'people'].includes(page) || /^(catalog|topics|compare|regions)/.test(page) ? <Reports lang={lang} home={home[lang]} feedback={feedback} /> : null}
     <footer class="footer"><div class="container">
       <a class="brand" href={home[lang]}><img src={base + 'favicon.svg'} width="32" height="32" alt="" />{projectName}</a>
       <p>{t.disclaimer}</p>

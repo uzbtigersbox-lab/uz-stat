@@ -1,0 +1,73 @@
+---
+import { catalog } from '../snapshots.mjs';
+import { currencies, currencyNames } from '../overview.mjs';
+import { formatPeriod } from '../content.mjs';
+import { convert, convertedAmount } from '../converter.mjs';
+import Icon from './Icon.astro';
+
+const { lang, currency = 'USD', compact = false } = Astro.props;
+const rates = Object.fromEntries(currencies.map(code => {
+  const point = catalog.entries.find(entry => entry.id === 'cbu-' + code.toLowerCase()).series.at(-1);
+  return [code, { value:point.value, period:point.period }];
+}));
+const start = currency === 'RUB' ? 1000 : 100;
+const text = {
+  ru:{ title:'Конвертер валют', amount:'Сумма', from:'Из', to:'В', swap:'Поменять валюты местами', note:'По курсу Центрального банка на', disclaimer:'Курс обмена в банках отличается.' },
+  uz:{ title:'Valyuta konvertori', amount:'Miqdor', from:'Dan', to:'Ga', swap:'Valyutalarni almashtirish', note:'Markaziy bank kursi boʻyicha,', disclaimer:'Banklardagi ayirboshlash kursi farq qiladi.' },
+  en:{ title:'Currency converter', amount:'Amount', from:'From', to:'To', swap:'Swap currencies', note:'At the Central Bank rate for', disclaimer:'Banks use their own exchange rates.' },
+}[lang];
+const options = ['UZS', ...currencies];
+---
+<section class:list={['converter', { panel:!compact }]} data-converter={lang} aria-labelledby="converter-title">
+  <h2 id="converter-title">{text.title}</h2>
+  <div class="converter-fields" hidden>
+    <label class="converter-amount">{text.amount}<input type="text" inputmode="decimal" autocomplete="off" maxlength="18" value={start} data-amount /></label>
+    <label>{text.from}<select data-from>{options.map(code => <option value={code} selected={code === currency}>{code} · {currencyNames[code][lang]}</option>)}</select></label>
+    <button type="button" class="converter-swap" data-swap aria-label={text.swap} title={text.swap}><Icon name="swap" size={19}/></button>
+    <label>{text.to}<select data-to>{options.map(code => <option value={code}>{code} · {currencyNames[code][lang]}</option>)}</select></label>
+  </div>
+  <p class="converter-result" data-result aria-live="polite">{convertedAmount(start, lang)} {currency} = <strong>{convertedAmount(convert(start, currency, 'UZS', rates), lang)}</strong> UZS</p>
+  <p class="converter-note">{text.note} <time data-date datetime={rates[currency].period}>{formatPeriod(rates[currency].period, lang)}</time>. {text.disclaimer}</p>
+  <script is:inline type="application/json" data-rates set:html={JSON.stringify(rates)}></script>
+</section>
+
+<script>
+  import { convert, convertedAmount, readAmount } from '../converter.mjs';
+  import { formatPeriod } from '../content.mjs';
+  const root = document.querySelector('[data-converter]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.converter;
+    const rates = JSON.parse(root.querySelector('[data-rates]').textContent);
+    const [field, from, to, result, date] = ['amount', 'from', 'to', 'result', 'date'].map(name => root.querySelector(`[data-${name}]`));
+    function render() {
+      const value = readAmount(field.value);
+      field.setAttribute('aria-invalid', String(value === null));
+      if (value === null) {
+        result.textContent = { ru:'Введите число, например 100', uz:'Son kiriting, masalan 100', en:'Enter a number, for example 100' }[lang];
+        return;
+      }
+      const strong = document.createElement('strong');
+      strong.textContent = convertedAmount(convert(value, from.value, to.value, rates), lang);
+      result.replaceChildren(`${convertedAmount(value, lang)} ${from.value} = `, strong, ` ${to.value}`);
+      const used = [from.value, to.value].filter(code => code !== 'UZS').map(code => rates[code].period).sort()[0] ?? rates.USD.period;
+      date.dateTime = used;
+      date.textContent = formatPeriod(used, lang);
+    }
+    field.addEventListener('input', render);
+    from.addEventListener('change', render);
+    to.addEventListener('change', render);
+    root.querySelector('[data-swap]').addEventListener('click', () => {
+      [from.value, to.value] = [to.value, from.value];
+      render();
+    });
+    // Pages with fresher Central Bank rates pass them on.
+    document.addEventListener('rates', event => {
+      for (const { id, series } of event.detail) {
+        const code = id.slice(4).toUpperCase(), point = series.at(-1);
+        if (rates[code] && point.period >= rates[code].period) rates[code] = point;
+      }
+      render();
+    });
+    root.querySelector('.converter-fields').hidden = false;
+  }
+</script>
