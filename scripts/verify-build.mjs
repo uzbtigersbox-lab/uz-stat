@@ -13,6 +13,8 @@ let checkedLinks = 0;
 // Inspect the quoted attributes emitted by Astro, skipping scripts' JSON and JS bodies.
 for (const file of files) {
   if (!file.endsWith('.html')) continue;
+  // Google Search Console ownership files are plain text, not site pages.
+  if (/^google[0-9a-f]+\.html$/.test(file)) continue;
   const markup = read(file).replace(/<!--[^]*?-->/g, '').replace(/(<script\b[^>]*>)[^]*?<\/script>/gi, '$1');
   if (file.startsWith('en/')) {
     const text = markup.replace(/<nav aria-label="Language">[^]*?<\/nav>/g, '').replace(/<[^>]+>/g, ' ');
