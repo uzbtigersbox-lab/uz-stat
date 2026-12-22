@@ -52,7 +52,7 @@ const schema = Astro.site && { '@context':'https://schema.org', '@type':'Breadcr
         <h1>{name}</h1>
         <p>{text('Все региональные показатели, место среди 14 территорий и сравнение со страной.', 'Barcha hududiy koʻrsatkichlar, 14 hudud orasidagi oʻrni va mamlakat bilan taqqoslash.', 'All regional indicators, rank among the 14 areas and comparison with the country.')}</p>
       </div>
-      <a class="catalog-csv" href={`${home}regions/?region=${region.id}`}><Icon name="region" size={18}/>{copy[lang].compareRegions}</a>
+      <a class="catalog-csv" href={`${home}versus/?a=${region.id}&b=${region.id === 'tashkent-city' ? 'samarkand' : 'tashkent-city'}`}><Icon name="region" size={18}/>{text('Сравнить с другим регионом', 'Boshqa hudud bilan taqqoslash', 'Compare with another region')}</a>
     </header>
     <div class="profile-cards">
       {cards.map(row => <a class="panel" href={link(row)}>

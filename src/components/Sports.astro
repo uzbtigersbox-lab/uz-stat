@@ -60,7 +60,7 @@ const filterData = alphabetical.map(athlete => ({
       </div>
       <p class="region-attribution">{t.coverage}</p>
     </details>
-    <div class="sports-filters catalog-controls" hidden>
+    <div class="sports-filters catalog-controls" data-js>
       <label>{t.search}<span class="filter-search"><Icon name="search" size={18}/><input type="search" data-filter="q" /></span></label>
       <label>{t.edition}<select data-filter="edition"><option value="">{t.all}</option>
         {editions.map(edition => <option value={editionKey(edition)}>{editionName(edition, lang)}</option>)}

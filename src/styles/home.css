@@ -184,7 +184,6 @@
 .home-search li b { font-weight:570 }
 .home-search li small { color:#5d6e88; font-size:.8rem }
 /* Live estimates and tools */
-.visually-hidden { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .live { position:relative; z-index:3; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr); gap:1rem clamp(1.5rem,4vw,3.5rem); align-items:center; margin-top:-1.6rem; padding:clamp(1.15rem,2.4vw,1.8rem); border-radius:1.25rem; background:var(--surface); border:1px solid var(--line); box-shadow:0 12px 38px #0a245c1f }
 .live h2,.live h3 { display:flex; align-items:center; gap:.55rem; font-size:.95rem; font-weight:600; letter-spacing:-.01em; color:var(--secondary) }
 .live h2 i { width:.6rem; height:.6rem; border-radius:50%; background:light-dark(#00977f,#3cdcc4) }
@@ -225,3 +224,5 @@
 .converter-quick li { display:flex; justify-content:space-between; gap:1rem; padding:.5rem 0; border-top:1px solid var(--line); font-size:.94rem; font-variant-numeric:tabular-nums }
 .converter-quick span { color:var(--muted) }
 .converter-quick b { font-weight:600 }
+/* Sections below the first screen are laid out when they come close. */
+.dash,.breakdowns,.home-topics,.home-compare,.source-panel { content-visibility:auto; contain-intrinsic-size:auto 34rem }

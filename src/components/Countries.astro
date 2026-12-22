@@ -36,7 +36,7 @@ const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
     <header class="report-heading"><div><h1>{title}</h1>
       <p>{pick('Соседи, несколько крупных экономик и весь мир по 15 показателям Всемирного банка. Для всех стран использована одна методика.', 'Qoʻshnilar, bir nechta yirik iqtisodiyot va butun dunyo Jahon bankining 15 koʻrsatkichi boʻyicha. Barcha mamlakatlar uchun yagona uslub qoʻllangan.', 'Neighbours, several large economies and the world on 15 World Bank indicators. The same method is used for every country.')}</p></div></header>
     <section class="panel">
-      <div class="comparison-controls country-controls" data-controls hidden>
+      <div class="comparison-controls country-controls" data-controls data-js>
         <label>{t.indicator}<select data-indicator>{countryIndicators.map(item => <option value={item.id}>{item.title[lang]}</option>)}</select></label>
         <label>{t.year}<select data-year>{years.map(year => <option value={year}>{year}</option>)}</select></label>
       </div>
@@ -54,14 +54,14 @@ const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
     </section>
     <section class="panel country-history" aria-labelledby="history-title">
       <div class="panel-heading"><h2 id="history-title">{pick('Как менялся показатель', 'Koʻrsatkich qanday oʻzgargan', 'How it changed over time')}</h2>
-        <button type="button" class="tool-button" data-save-chart hidden><Icon name="download" size={17}/>{pick('Картинка PNG', 'PNG rasm', 'PNG image')}</button></div>
+        <button type="button" class="tool-button" data-save-chart data-js><Icon name="download" size={17}/>{pick('Картинка PNG', 'PNG rasm', 'PNG image')}</button></div>
       <p class="compare-note">{pick('Выберите до трёх стран для сравнения с Узбекистаном.', 'Oʻzbekiston bilan taqqoslash uchun uchtagacha mamlakat tanlang.', 'Pick up to three countries to compare with Uzbekistan.')} {pick('Единица', 'Birlik', 'Unit')}: <span data-unit>{displayUnit(indicator, lang)}</span>.</p>
-      <div class="topic-chips" role="group" aria-label={pick('Страны на графике', 'Grafikdagi mamlakatlar', 'Countries on the chart')} data-countries-choice hidden>
+      <div class="topic-chips" role="group" aria-label={pick('Страны на графике', 'Grafikdagi mamlakatlar', 'Countries on the chart')} data-countries-choice data-js>
         {countries.filter(item => item.id !== 'uzb').map(item => <button type="button" data-country={item.id} aria-pressed={String(chosen.includes(item.id))}>{item.name[lang]}</button>)}
       </div>
       <ul class="compare-legend" data-legend>{chosen.map((id, i) => <li class={`s${i + 1}`}><i aria-hidden="true">{i + 1}</i><b>{countries.find(item => item.id === id).name[lang]}</b><span class="legend-value"></span></li>)}</ul>
       <div class="compare-plot" data-plot><div data-drawing set:html={svg}></div></div>
-      <div class="chart-reader" data-reader hidden>
+      <div class="chart-reader" data-reader data-js>
         <label for="country-year">{pick('Год на графике', 'Grafikdagi yil', 'Year on the chart')}</label><output for="country-year"></output>
         <input type="range" id="country-year" min="0" step="1" />
       </div>

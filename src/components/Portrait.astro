@@ -23,7 +23,7 @@ const {first,last} = choosePeriods(portraitSeries(topic,entries));
 <Layout lang={lang} page="people" title={t.title[lang]} description={t.intro[lang]}>
   <section class="portrait" data-portrait={lang} data-home={home}>
     <header class="report-heading"><div><h1>{t.title[lang]}</h1><p>{t.intro[lang]}</p></div></header>
-    <nav class="portrait-topics" aria-label={catalogCopy[lang].category} hidden>
+    <nav class="portrait-topics" aria-label={catalogCopy[lang].category} data-js>
       {topics.map(item => <button type="button" data-topic={item.id} aria-pressed={topic === item}>{item.title[lang]}</button>)}
     </nav>
     <label class="portrait-area" hidden>{copy[lang].regions}
@@ -46,7 +46,7 @@ const {first,last} = choosePeriods(portraitSeries(topic,entries));
     </div>
     <section class="portrait-diff panel" aria-live="polite" aria-atomic="true">
       <div class="panel-heading"><h2>{t.change[lang]} <span>{first.year} → {last.year}</span></h2>
-        <a data-export download hidden>{copy[lang].download} ↓</a>
+        <a data-export download data-js>{copy[lang].download} ↓</a>
       </div>
       <div data-changes>
         {topic.labels.map((name,i) => <div class="people-key" data-group={i}><span>{name[lang]}</span>

@@ -2,14 +2,14 @@
 import { catalog, regional } from '../snapshots.mjs';
 import { annualGaps, catalogCopy, getYears } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
-import { amount, numberParts, displayUnit, observationDate, observationLabel, sourceUnitNote } from '../display.mjs';
+import { amount, isLarge, numberParts, displayUnit, observationDate, observationLabel, sourceUnitNote } from '../display.mjs';
 import Icon from './Icon.astro';
 import FullNumbers from './FullNumbers.astro';
 import Layout from './Layout.astro';
 import Trend from './Trend.astro';
 import Converter from './Converter.astro';
 import { comparable } from '../compare.mjs';
-import { comparableTrend } from '../trend.mjs';
+import { comparableTrend, trendRanges, yearsText } from '../trend.mjs';
 import { datasetSchema, headline as heading, keyFacts, pageDescription, pageTitle } from '../insights.mjs';
 import { compareRegions } from '../regions.mjs';
 
@@ -23,6 +23,7 @@ const currency = entry.id.startsWith('cbu-') ? entry.id.slice(4).toUpperCase() :
 const latest = entry.series.at(-1);
 const gaps = annualGaps(entry.series);
 const trend = comparableTrend(entry);
+const ranges = trendRanges(trend.series);
 const headline = numberParts(entry, latest.value, lang);
 const related = catalog.entries.filter(item =>
   item.inputs?.some(input => input.id === entry.id) ||
@@ -78,23 +79,23 @@ const schema = Astro.site && [datasetSchema(entry, lang, absolute(`${catalogPath
           <p class="catalog-latest"><span data-latest-label>{t.latestFigure}</span> · <time data-latest-period datetime={observationDate(entry, latest.period)}>{observationLabel(entry, latest.period, lang)}</time></p>
           <strong data-latest-value>{headline.number}</strong><span data-unit>{[headline.scale, displayUnit(entry, lang)].filter(Boolean).join(' ')}</span>
         </div>
-        <FullNumbers lang={lang} />
+        <FullNumbers lang={lang} late={entry.series.some(point => isLarge(entry, point.value))} />
         </div>
         <div class="chart-tools">
-        <div class="chart-mode" data-ranges role="group" aria-label={{ru:'Период на графике',uz:'Grafikdagi davr',en:'Chart period'}[lang]} hidden></div>
-        {entry.cumulative && <div class="chart-mode" data-modes role="group" aria-label={shared.chartTitle} hidden>
+        <div class="chart-mode" data-ranges role="group" aria-label={{ru:'Период на графике',uz:'Grafikdagi davr',en:'Chart period'}[lang]} hidden={ranges.length < 2} data-js>{ranges.map(count => <button type="button" data-range={count} aria-pressed={String(!count)}>{count ? yearsText(count, lang) : t.allYears}</button>)}</div>
+        {entry.cumulative && <div class="chart-mode" data-modes role="group" aria-label={shared.chartTitle} data-js>
           <button type="button" data-mode="matching" aria-pressed="true">{lang === 'ru' ? 'Тот же период по годам' : lang === 'en' ? 'Same period each year' : 'Har yili bir xil davr'}</button>
           <button type="button" data-mode="all" aria-pressed="false">{lang === 'ru' ? 'Все периоды' : lang === 'en' ? 'All periods' : 'Barcha davrlar'}</button>
         </div>}
-        <button type="button" class="tool-button" data-save-chart hidden><Icon name="download" size={17}/>{{ru:'Картинка PNG',uz:'PNG rasm',en:'PNG image'}[lang]}</button>
+        <button type="button" class="tool-button" data-save-chart data-js><Icon name="download" size={17}/>{{ru:'Картинка PNG',uz:'PNG rasm',en:'PNG image'}[lang]}</button>
         </div>
         <div data-built-chart>
           <Trend indicator={trend} lang={lang} />
           <p class="chart-tip" aria-hidden="true" hidden><span></span><strong></strong></p>
         </div>
-        <div class="chart-reader" hidden>
+        <div class="chart-reader" data-js>
           <label for="observation">{t.explore}</label>
-          <output for="observation"></output>
+          <output for="observation">{observationLabel(entry, latest.period, lang)}</output>
           <input type="range" id="observation" min="0" step="1" />
         </div>
       </div>
@@ -124,7 +125,7 @@ const schema = Astro.site && [datasetSchema(entry, lang, absolute(`${catalogPath
         <a class="source-links catalog-csv" data-csv href={`${base}data/catalog/${entry.id}.csv`} download><Icon name="download" size={18}/>{shared.download}</a>
       </div>
       <div class="indicator-side">
-      <section class="year-comparison" aria-labelledby="comparison-heading" data-comparison hidden>
+      <section class="year-comparison" aria-labelledby="comparison-heading" data-comparison data-js>
         <h2 id="comparison-heading">{t.compareYears}</h2>
         <div class="comparison-controls">
           <label class="indicator-year">{entry.id === 'siat-quarterly-population' ? (lang === 'en' ? 'Year of quarter' : lang === 'ru' ? 'Год квартала' : 'Chorak yili') : t.year} <select data-history-year>
@@ -183,7 +184,7 @@ const schema = Astro.site && [datasetSchema(entry, lang, absolute(`${catalogPath
   import { annualGaps, applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { formatChange, formatPeriod } from '../content.mjs';
   import { amount, isLarge, numberParts, displayUnit, observationDate, observationLabel, percentagePoints } from '../display.mjs';
-  import { chartGeometry, comparableTrend, recentPoints, trendRanges, updateTrend } from '../trend.mjs';
+  import { chartGeometry, comparableTrend, recentPoints, trendRanges, updateTrend, yearsText } from '../trend.mjs';
   import { compareYears } from '../year-comparison.mjs';
   import { keyFacts } from '../insights.mjs';
 
@@ -286,10 +287,6 @@ const schema = Astro.site && [datasetSchema(entry, lang, absolute(`${catalogPath
         line.setAttribute('y1',cy);
       }
     }
-    const yearsText = count => ({
-      ru:`${count} ${{ one:'год', few:'года' }[new Intl.PluralRules('ru').select(count)] ?? 'лет'}`,
-      uz:`${count} yil`, en:count === 1 ? '1 year' : `${count} years`,
-    }[lang]);
     function drawRanges(series) {
       const options = trendRanges(series);
       if (!options.includes(range)) range = 0;
@@ -299,7 +296,7 @@ const schema = Astro.site && [datasetSchema(entry, lang, absolute(`${catalogPath
         button.type = 'button';
         button.dataset.range = String(count);
         button.setAttribute('aria-pressed', String(count === range));
-        button.textContent = count ? yearsText(count) : t.allYears;
+        button.textContent = count ? yearsText(count, lang) : t.allYears;
         return button;
       }));
     }

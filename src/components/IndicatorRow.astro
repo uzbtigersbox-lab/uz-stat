@@ -5,12 +5,12 @@ import { miniTrend } from '../trend.mjs';
 import Icon from './Icon.astro';
 
 // One line of an indicator list. Used by the catalogue and topic pages.
-const { entry, lang, href, topic = true } = Astro.props;
+const { entry, lang, href, topic = true, late = false } = Astro.props;
 const point = entry.series.at(-1);
 const line = miniTrend(entry);
 const unit = displayUnit(entry, lang);
 ---
-<tr data-entry={entry.id} data-topic={entry.category}>
+<tr data-entry={entry.id} data-topic={entry.category} data-late={late ? '' : undefined}>
   <th scope="row"><Icon name={entry.category}/>
     <a href={href}>{entry.title[lang]}</a>
     <small>{topic && <span class="row-topic">{catalogCopy[lang].categories[entry.category]} · </span>}{entry.source.name[lang]}</small>

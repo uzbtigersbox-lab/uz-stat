@@ -143,6 +143,11 @@ export function trendRanges(series) {
   return useful.length ? [...useful, 0] : [0];
 }
 
+export const yearsText = (count, lang) => ({
+  ru:`${count} ${{ one:'год', few:'года' }[new Intl.PluralRules('ru').select(count)] ?? 'лет'}`,
+  uz:`${count} yil`, en:count === 1 ? '1 year' : `${count} years`,
+}[lang]);
+
 export function recentPoints(series, years) {
   if (!years) return series;
   const last = series.at(-1).period;

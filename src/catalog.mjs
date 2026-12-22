@@ -215,3 +215,7 @@ export function selectionCsv(rows, lang) {
     [entry.id, quote(entry.title[lang]), point.period, point.value, quote(entry.unit[lang]),
       quote(entry.source.url), entry.retrieved_at].join(','))];
 }
+
+// A topic in the catalogue starts with its most useful indicators. The rest open with a button.
+export const preview = 5;
+export const moreText = (count, lang) => ({ ru:`Показать ещё ${count}`, uz:`Yana ${count} ta koʻrsatish`, en:`Show ${count} more` }[lang]);

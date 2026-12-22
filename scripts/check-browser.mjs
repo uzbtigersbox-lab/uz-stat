@@ -1,18 +1,52 @@
 // Exercise the built HTML in CI, serving only local assets. No live data or preview server.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const base = (process.env.SITE_BASE_PATH || '/').replace(/\/?$/, '/');
 const origin = 'https://statistics.test';
 const root = resolve('dist') + sep;
-const types = { '.html':'text/html', '.css':'text/css', '.js':'application/javascript', '.svg':'image/svg+xml', '.woff2':'font/woff2' };
+const types = { '.html':'text/html', '.css':'text/css', '.js':'application/javascript', '.svg':'image/svg+xml', '.webmanifest':'application/manifest+json', '.png':'image/png', '.woff2':'font/woff2' };
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' });
+
+// The service worker needs a real address, so this part uses a local server and then turns it off.
+async function checkOffline() {
+  const server = createServer(async (request, response) => {
+    const { pathname } = new URL(request.url, 'http://localhost');
+    const file = resolve(root, pathname.slice(base.length), pathname.endsWith('/') ? 'index.html' : '');
+    const body = pathname.startsWith(base) && file.startsWith(root) ? await readFile(file).catch(() => null) : null;
+    response.writeHead(body ? 200 : 404, { 'Content-Type':types[extname(file)] || 'application/json' }).end(body);
+  });
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage(), home = `http://127.0.0.1:${server.address().port}${base}ru/`;
+    page.setDefaultTimeout(6000);
+    await page.route(url => url.hostname !== '127.0.0.1', route => route.abort());
+    await page.goto(home);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.goto(home + 'money/');
+    await page.waitForFunction(async () => (await (await caches.open('pages-v1')).keys()).length > 0);
+    server.closeAllConnections();
+    await new Promise(done => server.close(done));
+    await page.goto(home + 'money/?from=home');
+    await page.locator('[data-salary]:enabled').fill('10000000');
+    assert.equal((await page.locator('[data-net]').textContent()).replace(/\D/g, ''), '8800000');
+    await page.goto(home + 'visitors/');
+    assert.ok(await page.locator('h1').textContent().then(text => text.includes('Нет подключения')));
+    assert.equal(await page.locator('li a').getAttribute('href'), base + 'ru/money/');
+  } finally {
+    await context.close();
+    server.close();
+  }
+}
 try {
   // Each language has its own page and storage, so the three can run at the same time.
   await Promise.all(['', 'ru/', 'en/'].map(async locale => {
-    const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+    const page = await browser.newPage({ viewport: { width: 360, height: 780 }, serviceWorkers:'block' });
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.setDefaultTimeout(6000);
@@ -31,7 +65,12 @@ try {
     });
     const en = locale === 'en/';
     const go = path => page.goto(origin + base + locale + path);
-    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'topics/wages/', 'topics/prices/', 'topics/population/', 'me/', 'money/', 'visitors/', 'draw/', 'countries/', 'countries/?indicator=remittances&s=rus.tur.chn', 'compare/', 'compare/?s=siat-average-wage.cbu-usd.siat-exports.siat-births', 'catalog/cbu-usd/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
+    const follow = async open => {
+      const from = page.url();
+      await open();
+      await page.waitForURL(url => url.href !== from, { waitUntil:'load' });
+    };
+    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'topics/wages/', 'topics/prices/', 'topics/population/', 'me/', 'money/', 'visitors/', 'draw/', 'versus/?a=navoi&b=surkhandarya', 'countries/', 'countries/?indicator=remittances&s=rus.tur.chn', 'compare/', 'compare/?s=siat-average-wage.cbu-usd.siat-exports.siat-births', 'catalog/cbu-usd/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -57,7 +96,7 @@ try {
     await go('');
     await page.setViewportSize({width:390,height:825});
     await page.locator('.menu-toggle').click();
-    assert.equal(await page.locator('.section-links a:visible').count(),11);
+    assert.equal(await page.locator('.section-links a:visible').count(),12);
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('.section-links').isHidden());
     await page.locator('.languages summary').click();
@@ -74,7 +113,7 @@ try {
       assert.equal(shares.reduce((sum,value) => sum + Math.round(parseFloat(value.replace(',','.')) * 100),0), 10000);
     }
     assert.equal(await page.locator('.portrait-link i').count(),100);
-    await page.locator('.portrait-link').click();
+    await follow(() => page.locator('.portrait-link').click());
     assert.equal(await page.locator('.portrait-pair i').count(),200);
     await page.locator('[data-topic=internet]').click();
     const years = page.locator('.portrait-pair select');
@@ -112,8 +151,7 @@ try {
     assert.equal(await page.locator('[data-map-value]').textContent(), value);
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('.map-tip').isHidden());
-    await page.locator('[data-compare-regions]').click();
-    await page.locator('[data-filter=indicator]').waitFor();
+    await follow(() => page.locator('[data-compare-regions]').click());
     assert.equal(await page.locator('[data-filter=indicator]').inputValue(),'average-wage');
     assert.equal(await page.locator('[data-area-select]').inputValue(),'navoi');
     assert.equal(await page.locator('[data-map-value]').textContent(),value);
@@ -127,7 +165,7 @@ try {
     const count = async selector => Number((await page.locator(selector).textContent()).replace(/[\s,]/g,''));
     assert.equal(await count('#population strong'), Math.round(population.series.at(-1).value * 1000));
     assert.match(await page.locator('[data-map-unit]').textContent(), en ? /people · 1 January/ : locale ? /человек · 1 января/ : /kishi · \d+-yil 1-yanvar/);
-    await page.locator('#population').click();
+    await follow(() => page.locator('#population').click());
     await page.locator('[data-history-year]').selectOption('2025');
     await page.locator('[data-compare-year]').selectOption('2024');
     const december = year => population.series.find(point => point.period === year + '-12').value;
@@ -137,12 +175,12 @@ try {
     assert.equal(difference, '+' + Math.round((december(2025) - december(2024)) * 1000) + (en ? 'people' : locale ? 'человек' : 'kishi'));
     await go('');
     await page.locator('#home-search').fill(en ? 'USD exchange' : 'курс USD');
-    await page.locator('#home-search').press('Enter');
+    await follow(() => page.locator('#home-search').press('Enter'));
     await page.locator('[data-filter=search]').waitFor();
     assert.ok(await page.locator('[data-entry=cbu-usd]').isVisible());
     await page.locator('[data-filter=search]').fill(en ? 'inflation' : 'инфляция');
     await page.locator('[data-filter=year]').selectOption('2025');
-    await page.locator('[data-entry=siat-inflation] a').click();
+    await follow(() => page.locator('[data-entry=siat-inflation] a').click());
     await page.locator('[data-compare-year]').selectOption('2024');
     assert.ok(await page.locator('[data-difference]').isVisible());
     assert.equal(new URL(await page.locator('[data-catalog-back]').getAttribute('href')).searchParams.get('q'), en ? 'inflation' : 'инфляция');
@@ -181,7 +219,7 @@ try {
     assert.equal(await page.locator('tbody tr small').count(),14);
     await page.locator('[data-area-select]').selectOption('navoi');
     await page.locator('.languages summary').click();
-    await page.locator(en ? '.languages a[lang=ru]' : '.languages a[lang=en]').click();
+    await follow(() => page.locator(en ? '.languages a[lang=ru]' : '.languages a[lang=en]').click());
     await page.locator('[data-current=comparison]').waitFor();
     assert.equal(await page.locator('[data-area-select]').inputValue(),'navoi');
     assert.equal(await page.locator('[data-filter=indicator]').inputValue(),'average-wage');
@@ -193,7 +231,7 @@ try {
     assert.equal(await count('[data-latest-value]'), dollars('2025'));
     assert.ok((await page.locator('[data-difference]').textContent()).replace(/[\s,]/g,'').includes(String(dollars('2025') - dollars('2024'))));
     await page.locator('.languages summary').click();
-    await page.locator(en ? '.languages a[lang=ru]' : '.languages a[lang=en]').click();
+    await follow(() => page.locator(en ? '.languages a[lang=ru]' : '.languages a[lang=en]').click());
     await page.locator('[data-comparison-values]').waitFor();
     assert.equal(await page.locator('[data-history-year]').inputValue(), '2025');
     assert.equal(await page.locator('[data-compare-year]').inputValue(), '2024');
@@ -221,7 +259,7 @@ try {
     await page.locator('[data-place=samarkand]').click();
     assert.equal(await page.locator('.profile-table tbody tr').count(), 21);
     assert.equal(await page.locator('.profile-cards a').count(), 4);
-    await page.locator('.profile-cards a').nth(1).click();
+    await follow(() => page.locator('.profile-cards a').nth(1).click());
     await page.locator('[data-area-select]').waitFor();
     assert.equal(await page.locator('[data-area-select]').inputValue(), 'samarkand');
     assert.match(await page.locator('[data-profile]').getAttribute('href'), /regions\/samarkand\/$/);
@@ -242,7 +280,7 @@ try {
     await page.locator('#search-suggestions li').first().waitFor();
     await page.locator('#home-search').press('ArrowDown');
     assert.equal(await page.locator('#search-suggestions [aria-selected=true]').count(), 1);
-    await page.locator('#home-search').press('Enter');
+    await follow(() => page.locator('#home-search').press('Enter'));
     await page.waitForURL('**/catalog/siat-inflation/');
     // Currency converter
     await go('catalog/cbu-usd/');
@@ -313,7 +351,7 @@ try {
     // The menu keeps extra pages under one button on wide screens
     await go('');
     await page.locator('.more-links summary').click();
-    assert.equal(await page.locator('.more-links a:visible').count(), 4);
+    assert.equal(await page.locator('.more-links a:visible').count(), 5);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.more-links a:visible').count(), 0);
     // Suggestions stay above the live panel
@@ -388,12 +426,37 @@ try {
     assert.equal(await page.locator('[data-summary] li').count(), 6);
     await page.locator('[data-again]').click();
     assert.ok(await page.locator('[data-check]').isDisabled());
+    // A choice made before the page script arrives still counts.
+    let release;
+    const held = new Promise(done => { release = done; });
+    const scripts = url => url.pathname.startsWith(base + '_astro/') && url.pathname.endsWith('.js');
+    const wait = async route => { await held; await route.fallback(); };
+    await page.route(scripts, wait);
+    await page.goto(origin + base + locale + 'versus/', { waitUntil:'commit' });
+    await page.locator('[data-side=a]').selectOption('navoi');
+    await page.locator('[data-swap]').click();
+    assert.equal(new URL(page.url()).search, '');
+    release();
+    await page.waitForLoadState();
+    await page.unroute(scripts, wait);
+    assert.equal(new URL(page.url()).searchParams.get('b'), 'navoi');
+    // Two regions. Choosing the region of the other side swaps them.
+    await go('versus/?a=navoi&b=surkhandarya');
+    assert.equal(await page.locator('[data-row]').count(), 14);
+    assert.equal((await page.locator('[data-score]').textContent()).replace(/\s/g, ''), '9:0');
+    await page.locator('[data-side=a]').selectOption('surkhandarya');
+    assert.equal(new URL(page.url()).search, '?a=surkhandarya&b=navoi');
+    assert.equal((await page.locator('[data-score]').textContent()).replace(/\s/g, ''), '0:9');
+    assert.match(await page.locator('[data-link=b]').getAttribute('href'), /regions\/navoi\/$/);
+    await go('versus/?a=nowhere&b=constructor');
+    assert.equal(await page.locator('[data-side=a]').inputValue(), 'tashkent-city');
     await go('sports/');
     await page.locator('[data-filter=q]').fill('4x100');
     assert.equal(await page.locator('[data-athlete]:visible').count(), 4);
     assert.equal(await page.locator('[data-total]').textContent(), '1');
     assert.deepEqual(errors, []);
   }));
+  await checkOffline();
   console.log('Verified mobile and desktop layouts, offline fallback, search, charts, personal pages, regional and team results.');
 } finally {
   await browser.close();

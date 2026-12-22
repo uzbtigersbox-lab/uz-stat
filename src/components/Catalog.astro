@@ -3,6 +3,7 @@ import { catalog as snapshot } from '../snapshots.mjs';
 import { regional } from '../snapshots.mjs';
 import { catalogCopy, getYears, latestObservationsByYear, searchTerms } from '../catalog.mjs';
 import { copy } from '../content.mjs';
+import { moreText, preview } from '../catalog.mjs';
 import { byImportance } from '../topics.mjs';
 import IndicatorRow from './IndicatorRow.astro';
 import Icon from './Icon.astro';
@@ -31,7 +32,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     <header class="report-heading"><div><h1>{t.title}</h1><p>{t.description}</p></div>
       <a class="catalog-csv" data-export href={`${base}data/catalog-${lang}.csv`} download><Icon name="download" size={18}/>{t.download}</a>
     </header>
-    <div class="catalog-controls" hidden>
+    <div class="catalog-controls" data-js>
       <label>{t.search}<span class="filter-search"><Icon name="search" size={18}/><input type="search" data-filter="search" placeholder={shared.searchHint} /></span></label>
       <label>{t.year}
         <select data-filter="year">
@@ -40,13 +41,13 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
         </select>
       </label>
     </div>
-    <div class="topic-chips" role="group" aria-label={t.category} hidden>
+    <div class="topic-chips" role="group" aria-label={t.category} data-js>
       <button type="button" data-category="" aria-pressed="true">{t.allCategories}</button>
       {groups.map(({ id, name }) => <button type="button" data-category={id} aria-pressed="false"><Icon name={id} size={17}/>{name}</button>)}
     </div>
     <div class="catalog-status">
       <p class="catalog-result" data-result aria-live="polite">{t.found(entries.length)}</p>
-      <FullNumbers lang={lang} />
+      <FullNumbers lang={lang} late />
       <button type="button" class="catalog-reset" data-reset hidden>{t.reset}</button>
     </div>
     <p class="status-note" data-approximate role="status" hidden>{{ru:'Точных совпадений нет. Показаны похожие показатели.',uz:'Aniq moslik topilmadi. Oʻxshash koʻrsatkichlar berilgan.',en:'No exact matches. Showing similar indicators.'}[lang]}</p>
@@ -58,8 +59,8 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       <tbody data-results hidden></tbody>
       {groups.map(group => <tbody data-group={group.id}>
         <tr class="group-row"><th colspan="4" scope="rowgroup"><div><h2>{group.name}</h2><a href={`${home}topics/${group.id}/`}>{{ru:'Обзор темы',uz:'Mavzu sharhi',en:'Topic overview'}[lang]} →</a></div></th></tr>
-        {group.entries.map(entry => <IndicatorRow entry={entry} lang={lang} href={`${catalogPath}${entry.id}/`} />)}
-        <tr class="more-row" hidden><td colspan="4"><button type="button" data-more></button></td></tr>
+        {group.entries.map((entry, i) => <IndicatorRow entry={entry} lang={lang} href={`${catalogPath}${entry.id}/`} late={i >= preview && group.entries.length - preview > 1} />)}
+        <tr class="more-row" data-js hidden={group.entries.length - preview < 2}><td colspan="4"><button type="button" data-more>{moreText(group.entries.length - preview, lang)}</button></td></tr>
       </tbody>)}
     </table>
     <p class="region-attribution">{lang === 'en' ? 'CSV files keep the original units. Check the unit column.' : lang === 'ru' ? 'В CSV значения сохранены в единицах источника. Проверьте столбец unit.' : 'CSV faylida asl oʻlchov birliklari saqlangan. Ular unit ustunida berilgan.'}</p>
@@ -70,18 +71,16 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
 
 <script>
   import { searchCatalog } from '../search.mjs';
-  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, selectionCsv, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
+  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, moreText, preview, selectionCsv, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { amount, observationDate, observationLabel } from '../display.mjs';
 
   const root = document.querySelector('[data-catalog]');
   if (root instanceof HTMLElement) {
     const lang = root.dataset.lang;
     const copy = catalogCopy[lang];
-    const controls = root.querySelector('.catalog-controls');
     const search = root.querySelector('[data-filter="search"]');
     const chips = [...root.querySelectorAll('[data-category]')];
     let topic = '';
-    const preview = 5;
     const expanded = new Set();
     const year = root.querySelector('[data-filter="year"]');
     const result = root.querySelector('[data-result]');
@@ -99,7 +98,6 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     const groups = [...root.querySelectorAll('[data-group]')].map(element => ({
       element, id:element.dataset.group, more:element.querySelector('.more-row'), rows:[...element.querySelectorAll('[data-entry]')],
     }));
-    const moreText = count => ({ ru:`Показать ещё ${count}`, uz:`Yana ${count} ta koʻrsatish`, en:`Show ${count} more` }[lang]);
     const notes = Object.fromEntries(['approximate','places','nothing'].map(name => [name, root.querySelector(`[data-${name}]`)]));
     let order = '';
     let entries = JSON.parse(root.querySelector('[data-snapshot]').textContent);
@@ -112,7 +110,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       render();
     });
     let requestedYear = params.get('year') ?? '';
-    search.value = params.get('q') ?? '';
+    search.value = params.get('q') ?? search.value;
     const topicParam = params.get('topic');
     if (Object.hasOwn(copy.categories, topicParam)) topic = topicParam;
 
@@ -172,7 +170,7 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
         group.more.hidden = found.active || rest < 2;
         if (group.more.hidden) continue;
         for (const row of available.slice(preview)) row.hidden = true;
-        group.more.querySelector('button').textContent = moreText(rest);
+        group.more.querySelector('button').textContent = moreText(rest, lang);
       }
       for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.category === topic));
       const count = selected.length;
@@ -194,9 +192,9 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
     }
 
     setYearOptions(requestedYear);
-    controls.hidden = false;
-    chips[0].parentElement.hidden = false;
     render();
+    // From here on the script decides which rows are visible.
+    root.classList.add('ready');
     if (params.size) {
       writeCatalogQuery({ q: search.value, topic, year: requestedYear });
     }

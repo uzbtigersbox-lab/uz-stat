@@ -98,19 +98,27 @@ export const numberLocale = {
   uz: 'ru-RU',
   ru: 'ru-RU',
 };
-const formats = Object.fromEntries(Object.entries({ en:'en-GB', uz: 'uz-Latn-UZ', ru: 'ru-RU' }).map(([lang, locale]) => [lang, {
-  value: new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2 }),
-  change: new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
-  month: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }),
-  day: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: lang === 'en' ? 'short' : '2-digit', day: lang === 'en' ? 'numeric' : '2-digit' }),
-}]));
+const locales = { en:'en-GB', uz:'uz-Latn-UZ', ru:'ru-RU' };
+const makers = {
+  value:lang => new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2 }),
+  change:lang => new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
+  month:lang => new Intl.DateTimeFormat(locales[lang], { timeZone: 'UTC', year: 'numeric', month: 'long' }),
+  day:lang => new Intl.DateTimeFormat(locales[lang], { timeZone: 'UTC', year: 'numeric', month: lang === 'en' ? 'short' : '2-digit', day: lang === 'en' ? 'numeric' : '2-digit' }),
+};
+// Formatters are slow to create on phones, so each one is made on first use.
+const made = new Map();
+function formatter(kind, lang) {
+  const key = kind + (Object.hasOwn(locales, lang) ? lang : 'ru');
+  if (!made.has(key)) made.set(key, makers[kind](key.slice(kind.length)));
+  return made.get(key);
+}
 
 export function formatValue(value, lang) {
-  return (formats[lang] ?? formats.ru).value.format(value);
+  return formatter('value', lang).format(value);
 }
 
 export function formatChange(value, lang) {
-  return (formats[lang] ?? formats.ru).change.format(value);
+  return formatter('change', lang).format(value);
 }
 
 export function formatPeriod(period, lang) {
@@ -122,8 +130,7 @@ export function formatPeriod(period, lang) {
     return year + '-yil ' + label;
   }
   const date = new Date(`${period.length === 7 ? `${period}-01` : period}T00:00:00Z`);
-  const format = formats[lang] ?? formats.ru;
-  return (period.length === 7 ? format.month : format.day).format(date);
+  return formatter(period.length === 7 ? 'month' : 'day', lang).format(date);
 }
 
 export function formatObservationPeriod(period, lang, frequency) {

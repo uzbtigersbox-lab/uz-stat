@@ -37,7 +37,7 @@ const title = pick('Сравнить показатели', 'Koʻrsatkichlarni t
       <ul class="compare-legend" data-legend>
         {start.lines.map(({ entry, points }, i) => <li class={`s${i + 1}`}><i aria-hidden="true">{i + 1}</i><a href={`${home}catalog/${entry.id}/`}>{entry.title[lang]}</a></li>)}
       </ul>
-      <label class="compare-add" data-add hidden><span>{pick('Добавить показатель', 'Koʻrsatkich qoʻshish', 'Add an indicator')} <small data-limit></small></span>
+      <label class="compare-add" data-add data-js><span>{pick('Добавить показатель', 'Koʻrsatkich qoʻshish', 'Add an indicator')} <small data-limit></small></span>
         <select>
           <option value="">{pick('Выберите из списка', 'Roʻyxatdan tanlang', 'Choose from the list')}</option>
           {Object.entries(t.categories).map(([id, name]) => {
@@ -46,7 +46,7 @@ const title = pick('Сравнить показатели', 'Koʻrsatkichlarni t
           })}
         </select>
       </label>
-      <div class="chart-tools" data-tools hidden>
+      <div class="chart-tools" data-tools data-js>
         <div class="chart-mode" data-modes role="group" aria-label={pick('Что показать на графике', 'Grafikda nimani koʻrsatish', 'What the chart shows')}>
           <button type="button" data-mode="value">{pick('Значения', 'Qiymatlar', 'Values')}</button>
           <button type="button" data-mode="index">{pick('Изменение, первый год = 100', 'Oʻzgarish, birinchi yil = 100', 'Change, first year = 100')}</button>
@@ -57,7 +57,7 @@ const title = pick('Сравнить показатели', 'Koʻrsatkichlarni t
       </div>
       <p class="compare-note" data-note></p>
       <div class="compare-plot" data-plot><div data-drawing set:html={svg}></div><div class="chart-tip" aria-hidden="true" hidden></div></div>
-      <div class="chart-reader" data-reader hidden>
+      <div class="chart-reader" data-reader data-js>
         <label for="compare-year">{pick('Год на графике', 'Grafikdagi yil', 'Year on the chart')}</label>
         <output for="compare-year"></output>
         <input type="range" id="compare-year" min="0" step="1" />
@@ -65,7 +65,7 @@ const title = pick('Сравнить показатели', 'Koʻrsatkichlarni t
     </section>
     <section class="panel compare-table">
       <div class="panel-heading"><h2 id="compare-table-title">{pick('Значения по годам', 'Yillar boʻyicha qiymatlar', 'Values by year')}</h2>
-        <a class="tool-button" data-csv download hidden><Icon name="download" size={17}/>CSV</a></div>
+        <a class="tool-button" data-csv download data-js><Icon name="download" size={17}/>CSV</a></div>
       <div class="table-wrap catalog-history" tabindex="0" role="region" aria-label={pick('Значения по годам', 'Yillar boʻyicha qiymatlar', 'Values by year')}><table><thead><tr><th scope="col">{t.year}</th>{start.lines.map(({ entry }) => <th scope="col">{entry.title[lang]}</th>)}</tr></thead><tbody></tbody></table></div>
       <p class="region-attribution" data-sources></p>
     </section>

@@ -29,7 +29,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
       <p>{view.description}</p>
     </header>
     <div class="region-panel">
-      <div class="region-controls" hidden>
+      <div class="region-controls" data-js>
         <label>{view.indicator}
           <select data-filter="indicator">
             {indicators.map(item => <option value={item.id}>{item.title[lang]}</option>)}

@@ -1,6 +1,7 @@
 ---
 import { copy, projectName } from '../content.mjs';
 import { sportCopy } from '../sports.mjs';
+import { hasPreview } from '../preview.mjs';
 import Icon from './Icon.astro';
 import Reports from './Reports.astro';
 import '../styles/site.css';
@@ -10,6 +11,7 @@ const t = copy[lang];
 const feedback = 'https://t.me/obrashenia_idei_2612_bot';
 const base = import.meta.env.BASE_URL;
 const home = { uz: base, ru: `${base}ru/`, en: `${base}en/` };
+const own = hasPreview(page);
 const suffix = page ? `${page}/` : '';
 const mainLinks = [
   { path:'me', match:/^me$/, ru:'Вы в цифрах', uz:'Siz raqamlarda', en:'You in numbers' },
@@ -20,6 +22,7 @@ const mainLinks = [
   { path:'countries', match:/^countries$/, ru:'Страны', uz:'Mamlakatlar', en:'Countries' },
 ];
 const moreLinks = [
+  { path:'versus', match:/^versus$/, ru:'Два региона рядом', uz:'Ikki hudud yonma-yon', en:'Two regions side by side' },
   { path:'draw', match:/^draw$/, ru:'Нарисуйте график', uz:'Grafikni chizing', en:'Draw the chart' },
   { path:'people', match:/^people$/, ru:'100 человек', uz:'100 kishi', en:'100 people' },
   { path:'compare', match:/^compare$/, ru:'Сравнить показатели', uz:'Koʻrsatkichlarni taqqoslash', en:'Compare indicators' },
@@ -43,10 +46,10 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
     {Astro.site && (
       <>
         <meta property="og:url" content={new URL(route[lang], Astro.site)} />
-        <meta property="og:image" content={new URL(`${base}og-${lang}.jpg`, Astro.site)} />
+        <meta property="og:image" content={new URL(base + (own ? `og/${lang}/${page}.jpg` : `og-${lang}.jpg`), Astro.site)} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={`${projectName} · ${t.title}`} />
+        <meta property="og:image:alt" content={`${projectName} · ${own ? title : t.title}`} />
         <meta property="og:site_name" content={projectName} />
         <meta property="og:locale" content={lang === 'en' ? 'en_GB' : lang === 'ru' ? 'ru_RU' : 'uz_UZ'} />
         <link rel="alternate" hreflang="x-default" href={new URL(route.uz, Astro.site)} />
@@ -56,11 +59,37 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
         <link rel="alternate" hreflang="ru" href={new URL(route.ru, Astro.site)} />
       </>
     )}
+    <link rel="manifest" href={`${base}app-${lang}.webmanifest`} />
+    <link rel="apple-touch-icon" href={`${base}icons/apple-touch-icon.png`} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     {schema && [schema].flat().map(item => <script is:inline type="application/ld+json" set:html={JSON.stringify(item).replaceAll('<', '\\u003c')}></script>)}
     <title>{title} · {projectName}</title>
     <script is:inline>
       document.documentElement.classList.add('interactive');
+      // Controls are visible before the page script is ready. Early choices are kept and repeated once it is.
+      {
+        const early = [];
+        const keep = event => {
+          const control = event.target.closest?.(event.type === 'click' ? 'main button' : 'main select, main input');
+          if (!control) return;
+          if (event.type === 'click') early.push(() => control.click());
+          else {
+            const { value, checked } = control, { type } = event;
+            early.push(() => {
+              if (value !== undefined && control.type !== 'file') control.value = value;
+              if (checked !== undefined) control.checked = checked;
+              control.dispatchEvent(new Event(type, { bubbles:true }));
+            });
+          }
+        };
+        const kinds = ['click', 'input', 'change'];
+        for (const kind of kinds) document.addEventListener(kind, keep, true);
+        // Module scripts run just before this event.
+        document.addEventListener('DOMContentLoaded', () => {
+          for (const kind of kinds) document.removeEventListener(kind, keep, true);
+          for (const repeat of early) repeat();
+        }, { once:true });
+      }
       try {
         const saved = localStorage.getItem('uz-stat-theme');
         if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
@@ -69,7 +98,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
     <link rel="stylesheet" href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/stats.css'} />
     <script is:inline defer src={import.meta.env.BASE_URL.replace(/\/$/, '') + '/stats.js'}></script>
   </head>
-  <body>
+  <body data-base={base}>
     <a class="skip-link" href="#main">{t.skip}</a>
     <header class="masthead">
       <div class="container masthead-inner">
@@ -111,9 +140,24 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
       <a href={home[lang] + 'sources/'}>{t.sourcesPage}</a>
       <a href={home[lang] + 'privacy/'} data-privacy>{{ru:'Конфиденциальность',uz:'Maxfiylik',en:'Privacy'}[lang]}</a>
       <a href={feedback} target="_blank" rel="noopener noreferrer">{lang === 'ru' ? 'Предложения и проблемы' : lang === 'uz' ? 'Taklif va muammolar' : 'Feedback and issues'} · Telegram</a>
+      <button type="button" class="install" data-install hidden>{{ru:'Установить на телефон или компьютер',uz:'Telefon yoki kompyuterga oʻrnatish',en:'Install on your device'}[lang]}</button>
       </nav>
     </div></footer>
     <script>
+      // Opened pages stay available without a connection.
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        const base = document.body.dataset.base;
+        addEventListener('load', () => navigator.serviceWorker.register(`${base}sw.js`, { scope:base }).catch(() => {}));
+      }
+      const install = document.querySelector<HTMLButtonElement>('[data-install]')!;
+      addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        install.hidden = false;
+        install.onclick = () => {
+          install.hidden = true;
+          (event as Event & { prompt: () => void }).prompt();
+        };
+      });
       const menu = document.querySelector<HTMLButtonElement>('.menu-toggle')!;
       const languages = document.querySelector<HTMLDetailsElement>('.languages')!;
       languages.addEventListener('toggle', () => {

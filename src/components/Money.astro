@@ -59,7 +59,7 @@ const month = pick('в месяц', 'oyiga', 'per month');
       <div class="calculator-form">
         <h2 id="prices-title">{pick('Ваша личная инфляция', 'Shaxsiy inflyatsiyangiz', 'Your personal inflation')}</h2>
         <p class="muted">{pick('Впишите, сколько тратите за месяц. Сейчас здесь пример.', 'Bir oyda qancha sarflashingizni yozing. Hozir bu yerda misol turibdi.', 'Enter what you spend in a month. The figures below are an example.')}</p>
-        <div class="topic-chips" data-samples hidden>
+        <div class="topic-chips" data-samples data-js>
           {Object.keys(samples).map(id => <button type="button" data-sample={id} aria-pressed={String(id === 'family')}>{sampleNames[id]}</button>)}
           <button type="button" data-sample="">{pick('Очистить', 'Tozalash', 'Clear')}</button>
         </div>

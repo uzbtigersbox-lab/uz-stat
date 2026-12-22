@@ -1,7 +1,8 @@
 ---
-const { lang } = Astro.props;
+// `late` keeps the place of a switch that the page script always turns on.
+const { lang, late = false } = Astro.props;
 const text = {ru:'Показать полные числа', uz:'Sonlarni toʻliq koʻrsatish', en:'Show full numbers'};
 ---
-<label class="number-choice" hidden>
+<label class="number-choice" hidden={!late} data-js={late ? '' : undefined}>
   <input type="checkbox" data-full-numbers />{text[lang]}
 </label>

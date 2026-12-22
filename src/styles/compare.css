@@ -11,7 +11,7 @@
 .compare-presets a:hover { border-color:var(--accent); color:var(--accent); text-decoration:none }
 .compare-presets a[aria-current] { background:var(--blue); border-color:var(--blue); color:white }
 .compare-legend { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem }
-.compare-legend li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.1rem .7rem; padding:.6rem .5rem .6rem .8rem; border:1px solid var(--line); border-radius:.75rem }
+.compare-legend li { min-height:3.75rem; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.1rem .7rem; padding:.6rem .5rem .6rem .8rem; border:1px solid var(--line); border-radius:.75rem }
 .compare-legend i,.chart-tip i { display:grid; place-items:center; width:1.35rem; height:1.35rem; border-radius:50%; background:var(--series); color:light-dark(white,#0b1830); font-style:normal; font-size:.75rem; font-weight:700 }
 .compare-legend i { grid-row:1/3 }
 .compare-legend a { color:var(--ink); font-size:.93rem; font-weight:600; line-height:1.35; align-self:end }
@@ -24,6 +24,10 @@
 .compare-year select { width:6.2rem; min-height:2.6rem; padding-block:.35rem; font-size:.88rem; font-variant-numeric:tabular-nums }
 .compare-note { margin-top:1rem; color:var(--muted); font-size:.9rem }
 .compare-plot { position:relative; margin-top:.8rem }
+/* The drawing is made for the real width by the script. Its height is known in advance. */
+.interactive .compare-plot { container-type:inline-size }
+.interactive .compare-plot svg { height:360px }
+@container (width < 480px) { .interactive .compare-plot svg { height:240px } }
 .compare-plot svg { display:block; width:100%; cursor:crosshair; touch-action:pan-y }
 .compare-plot text { fill:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums }
 .compare-plot line { stroke:var(--edge); stroke-dasharray:3 3 }
