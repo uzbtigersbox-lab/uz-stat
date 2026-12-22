@@ -56,3 +56,13 @@ jobs:
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Refresh official statistics"
           git -C "$publish_dir" push origin HEAD:refs/heads/statistics-data
+      # Optional. Rebuilds the site so that the HTML itself carries the new figures.
+      - name: Rebuild the published site
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo '::notice::RENDER_DEPLOY_HOOK is not set. The site shows new figures through the live feed only.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 30 --retry 3 --request POST --output /dev/null "$DEPLOY_HOOK"

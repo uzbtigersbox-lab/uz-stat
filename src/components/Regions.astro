@@ -19,10 +19,11 @@ const rows = compareRegions(regions, latest.values, lang);
 const base = import.meta.env.BASE_URL;
 const csvDirectory = `${base}data/regions/`;
 const catalogDirectory = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
+const profiles = `${base}${lang === 'uz' ? '' : lang + '/'}regions/`;
 const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
 ---
-<Layout lang={lang} title={view.title} description={view.description} page="regions">
-  <section class="regions" data-language={lang} data-csv-directory={csvDirectory} data-catalog-directory={catalogDirectory}>
+<Layout lang={lang} title={{ru:'Регионы Узбекистана: сравнение областей по 21 показателю',uz:'Oʻzbekiston hududlari: viloyatlarni taqqoslash',en:'Regions of Uzbekistan compared'}[lang].replace('21', indicators.length)} description={view.description} page="regions">
+  <section class="regions" data-language={lang} data-csv-directory={csvDirectory} data-catalog-directory={catalogDirectory} data-profiles={profiles}>
     <header class="regions-intro">
       <h1>{view.title}</h1>
       <p>{view.description}</p>
@@ -70,8 +71,8 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
       <table class="region-table" aria-labelledby="region-metric">
         <thead><tr><th scope="col">{view.region}</th><th scope="col">{t.value} · <span data-current="unit">{displayUnit(metric, lang)}</span></th></tr></thead>
         <tbody>
-          {rows.map(({ name, value, width }) => (
-            <tr><th scope="row">{name}</th><td><div class="region-cell"><span class="region-bar" style={`--bar-width:${width}%`} aria-hidden="true"></span><span>{amount(metric, value, lang)}</span></div></td></tr>
+          {rows.map(({ id, name, value, width }) => (
+            <tr><th scope="row"><a href={`${profiles}${id}/`}>{name}</a></th><td><div class="region-cell"><span class="region-bar" style={`--bar-width:${width}%`} aria-hidden="true"></span><span>{amount(metric, value, lang)}</span></div></td></tr>
           ))}
         </tbody>
       </table>
@@ -121,7 +122,7 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
     const built = JSON.parse(data.textContent);
     const { regions } = built;
     let { indicators } = built;
-    const { language, csvDirectory, catalogDirectory } = page.dataset;
+    const { language, csvDirectory, catalogDirectory, profiles } = page.dataset;
     const controls = page.querySelector('.region-controls');
     const indicator = page.querySelector('[data-filter="indicator"]');
     const year = page.querySelector('[data-filter="year"]');
@@ -170,7 +171,10 @@ const serialized = JSON.stringify(snapshot).replaceAll('<', '\\u003c');
         row.dataset.record = id;
         const heading = document.createElement('th');
         heading.scope = 'row';
-        heading.textContent = name;
+        const profile = document.createElement('a');
+        profile.href = `${profiles}${id}/`;
+        profile.textContent = name;
+        heading.append(profile);
         const cell = document.createElement('td');
         const content = document.createElement('div');
         content.className = 'region-cell';

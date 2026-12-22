@@ -48,6 +48,9 @@
 .kpi .delta { display:inline-flex; align-items:center; padding:.14rem .44rem; background:color-mix(in srgb,#10bb8b 11%,var(--surface)); border-radius:.38rem }
 .delta[data-negative=true] { --delta:light-dark(#c43c48,#ffa1a8) }
 .kpi .delta[data-negative=true] { background:color-mix(in srgb,#ee4b57 10%,var(--surface)) }
+.kpi#inflation .delta,.quotes .delta { --delta:var(--secondary); background:var(--muted-surface) }
+.quotes .delta { background:none }
+.delta-note a { text-decoration:underline }
 .spark { display:block; margin:auto 0 0; height:3.45rem; color:var(--key); width:100%; overflow:visible }
 .spark-years { display:flex; justify-content:space-between; margin:.24rem 0 .8rem; font-size:.74rem; color:var(--muted); font-variant-numeric:tabular-nums }
 .delta-note { font-size:.8rem; margin:.65rem 0 0 }

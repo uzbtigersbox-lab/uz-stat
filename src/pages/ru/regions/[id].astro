@@ -1,0 +1,10 @@
+---
+import { regional } from '../../../snapshots.mjs';
+import RegionProfile from '../../../components/RegionProfile.astro';
+
+export function getStaticPaths() {
+  return regional.regions.map(region => ({ params: { id: region.id }, props: { region } }));
+}
+const { region } = Astro.props;
+---
+<RegionProfile region={region} lang="ru" />

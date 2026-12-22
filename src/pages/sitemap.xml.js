@@ -1,13 +1,16 @@
-import { catalog } from '../snapshots.mjs';
-import { athletes } from '../sports-data.mjs';
+import { catalog, regional } from '../snapshots.mjs';
+import { athletes, checkedAt } from '../sports-data.mjs';
 
 export function GET({ site }) {
-  const routes = ['', 'catalog/', 'people/', 'regions/', 'sports/', 'sources/',
-    ...catalog.entries.map(({ id }) => `catalog/${id}/`),
-    ...athletes.map(({ id }) => `sports/${id}/`)];
-  const links = site ? ['', 'ru/', 'en/'].flatMap(locale => routes.map(route => {
+  const latest = catalog.entries.map(entry => entry.retrieved_at).sort().at(-1);
+  const regions = regional.indicators.map(entry => entry.retrieved_at).sort().at(-1);
+  const routes = [['', latest], ['catalog/', latest], ['people/', latest], ['regions/', regions], ['sports/', checkedAt], ['sources/'], ['privacy/'],
+    ...catalog.entries.map(({ id, retrieved_at }) => [`catalog/${id}/`, retrieved_at]),
+    ...regional.regions.map(({ id }) => [`regions/${id}/`, regions]),
+    ...athletes.map(({ id }) => [`sports/${id}/`, checkedAt])];
+  const links = site ? ['', 'ru/', 'en/'].flatMap(locale => routes.map(([route, modified]) => {
     const url = new URL(import.meta.env.BASE_URL + locale + route, site);
-    return `<url><loc>${url.href.replaceAll('&', '&amp;')}</loc></url>`;
+    return `<url><loc>${url.href.replaceAll('&', '&amp;')}</loc>${modified ? `<lastmod>${modified}</lastmod>` : ''}</url>`;
   })) : [];
   return new Response(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

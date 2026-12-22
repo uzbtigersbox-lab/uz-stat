@@ -144,7 +144,7 @@ export const definitions = [
   {
     dataset: 4689, rowCode: '1', id: 'inflation', category: 'prices', unit: percent,
     monthly: true, indexToChange: true,
-    title: { uz: 'Isteʼmol narxlarining yillik oʻzgarishi', ru: 'Изменение потребительских цен год к году' },
+    title: { uz: 'Inflyatsiya: isteʼmol narxlarining yillik oʻzgarishi', ru: 'Инфляция: рост потребительских цен год к году' },
   },
   {
     dataset: 4689, rowCode: '1.02', id: 'food-inflation', category: 'prices', unit: percent,

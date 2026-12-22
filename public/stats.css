@@ -1,10 +1,13 @@
 .aud-card,.aud-settings{font:14px/1.45 system-ui,sans-serif!important}
-.aud-card{position:fixed;z-index:1500;inset:auto 16px 16px auto;width:min(410px,calc(100vw - 32px));max-height:60vh;overflow:auto;box-sizing:border-box;background:#fff;color:#17263b;padding:17px;border-radius:16px;border:1px solid #cbd5e1;box-shadow:0 6px 28px #11224026;text-align:start}
+.aud-card{position:fixed;z-index:1500;inset:auto 16px 16px auto;width:min(410px,calc(100vw - 32px));max-height:60vh;overflow:auto;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#17263b);padding:14px 16px;border-radius:16px;border:1px solid var(--edge,#cbd5e1);box-shadow:0 6px 28px #11224026;text-align:start}
 .aud-card[hidden]{display:none!important}
-.aud-card p{margin:0 0 12px;font:inherit!important;color:inherit!important}
-.aud-card button,.aud-settings{border:1px solid #8b9bb5;border-radius:9px;color:#153b64;background:#f0f6ff;cursor:pointer;padding:9px 13px;min-height:42px;font:inherit;margin:3px}
+.aud-card a{color:var(--accent,#115acb);text-decoration:underline}
+.aud-card p{margin:0 0 8px;font:inherit!important;color:inherit!important}
+.aud-card button,.aud-settings{border:1px solid var(--edge,#8b9bb5);border-radius:9px;color:var(--accent,#153b64);background:var(--accent-bg,#f0f6ff);cursor:pointer;padding:8px 13px;min-height:40px;font:inherit;margin:3px}
 .aud-card button:disabled,.aud-settings:disabled{opacity:.55;cursor:default}
 .aud-settings{display:block;margin:8px auto}
 .aud-pre{position:relative;text-align:center}
 .aud-pre .aud-card{inset:12px 12px auto auto}
 @media print{.aud-settings,.aud-card,.aud-pre{display:none!important}}
+
+@media(max-width:30rem){.aud-card{inset:auto 8px 8px;width:auto;font-size:13px!important}}

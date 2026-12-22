@@ -7,7 +7,8 @@ export function regionMap(container) {
   const select = root.querySelector('[data-area-select]');
   const areas = root.querySelectorAll('[data-area]');
   const key = root.querySelectorAll('.map-key b');
-  const link = root.querySelector('.map-link');
+  const link = root.querySelector('[data-compare-regions]');
+  const profile = root.querySelector('[data-profile]');
   const requested = new URLSearchParams(location.search).get('region');
   if ([...select.options].some(option => option.value === requested)) select.value = requested;
   const plot = root.querySelector('.map-plot');
@@ -33,6 +34,7 @@ export function regionMap(container) {
     const all = Object.values(values);
     const rank = 1 + all.filter(value => value > values[id]).length;
     root.querySelector('[data-map-rank]').textContent = regionCopy[lang].rank(rank, all.length);
+    profile.href = `${profile.dataset.base}${id}/`;
     if (link) {
       const url = new URL(link.href);
       url.searchParams.set('region',id);

@@ -1,5 +1,6 @@
 ---
 import { catalog as snapshot } from '../snapshots.mjs';
+import { regional } from '../snapshots.mjs';
 import { catalogCopy, getYears, latestObservationsByYear, searchTerms } from '../catalog.mjs';
 import { copy } from '../content.mjs';
 import { amount, displayUnit, observationDate, observationLabel } from '../display.mjs';
@@ -47,6 +48,9 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       <FullNumbers lang={lang} />
       <button type="button" class="catalog-reset" data-reset hidden>{t.reset}</button>
     </div>
+    <p class="status-note" data-approximate role="status" hidden>{{ru:'Точных совпадений нет. Показаны похожие показатели.',uz:'Aniq moslik topilmadi. Oʻxshash koʻrsatkichlar berilgan.',en:'No exact matches. Showing similar indicators.'}[lang]}</p>
+    <p class="status-note" data-places hidden>{{ru:'Статистика по территории',uz:'Hudud statistikasi',en:'Statistics by area'}[lang]} · <span>{regional.regions.map(({ id, name }) => <a data-place={id} href={catalogPath.replace(/catalog\/$/, 'regions/') + id + '/'}>{name[lang]}</a>)}</span></p>
+    <p class="status-note" data-nothing hidden>{{ru:'Такого показателя в каталоге пока нет. Выберите тему в фильтре или',uz:'Bunday koʻrsatkich katalogda hozircha yoʻq. Filtrdan mavzu tanlang yoki',en:'This indicator is not in the catalogue yet. Pick a topic in the filter or'}[lang]} <a href="https://t.me/obrashenia_idei_2612_bot" target="_blank" rel="noopener noreferrer">{{ru:'предложите добавить его',uz:'uni qoʻshishni taklif qiling',en:'suggest adding it'}[lang]}</a>.</p>
     <p class="status-note" data-unavailable role="status" hidden>{t.unavailable}</p>
     <table class="catalog-table catalog-list">
       <thead><tr><th scope="col">{t.indicator}</th><th scope="col">{shared.value}</th><th scope="col">{shared.period}</th></tr></thead>
@@ -71,7 +75,8 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
 </Layout>
 
 <script>
-  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, normalizeSearch, selectionCsv, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
+  import { searchCatalog } from '../search.mjs';
+  import { applyPublishedEntries, catalogCopy, fetchPublishedCatalog, getYears, selectionCsv, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { amount, observationDate, observationLabel } from '../display.mjs';
 
   const root = document.querySelector('[data-catalog]');
@@ -93,6 +98,9 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
         time: element.querySelector('[data-period]'), value: element.querySelector('[data-value]'),
       }];
     }));
+    const body = root.querySelector('tbody');
+    const notes = Object.fromEntries(['approximate','places','nothing'].map(name => [name, root.querySelector(`[data-${name}]`)]));
+    let order = '';
     let entries = JSON.parse(root.querySelector('[data-snapshot]').textContent);
     const params = new URLSearchParams(location.search);
     const full = root.querySelector('[data-full-numbers]');
@@ -117,21 +125,26 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       const selected = [];
       const selectedYear = year.value;
       const topic = category.value;
-      const words = normalizeSearch(search.value).split(/\s+/);
+      const found = searchCatalog(entries, search.value, lang);
+      const matches = new Set(found.entries);
       const context = new URLSearchParams();
       if (full.checked) context.set('full', '1');
       if (search.value) context.set('q', search.value);
       if (topic) context.set('topic', topic);
       if (selectedYear) context.set('year', selectedYear);
       const suffix = context.size ? '?' + context : '';
-      for (const entry of entries) {
+      // The best match comes first. Without a query, keep the order by topic.
+      const sorted = found.active ? found.entries : entries;
+      const sequence = sorted.map(entry => entry.id).join();
+      if (sequence !== order && (order || found.active)) body.append(...sorted.map(entry => rows.get(entry.id).element));
+      order = sequence;
+      for (const entry of [...sorted, ...entries.filter(item => !matches.has(item))]) {
         const row = rows.get(entry.id);
         const point = selectedYear
           ? entry.series.find(value => value.period.startsWith(selectedYear))
           : entry.series.at(-1);
         const matchingTopic = !topic || entry.category === topic;
-        const matchingSearch = words.every(word => entry.searchText.includes(word));
-        const visible = Boolean(point && matchingTopic && matchingSearch);
+        const visible = Boolean(point && matchingTopic && matches.has(entry));
         if (row.element.hidden === visible) row.element.hidden = !visible;
         if (!visible) continue;
         selected.push({ entry, point });
@@ -152,6 +165,10 @@ const initial = entries.map(({ id, title, unit, category, source, frequency, cum
       if (count) setCsvDownload(csv, `uz-stat-${lang}-${selectedYear || 'latest'}.csv`, selectionCsv(selected, lang));
       const text = count ? copy.found(count) : copy.noResults;
       if (result.textContent !== text) result.textContent = text;
+      notes.approximate.hidden = !(found.approximate && count);
+      notes.places.hidden = !found.regions.length;
+      for (const link of notes.places.querySelectorAll('a')) link.hidden = !found.regions.includes(link.dataset.place);
+      notes.nothing.hidden = Boolean(count || found.regions.length || !search.value || topic || selectedYear);
       reset.hidden = !(search.value || topic || selectedYear);
     }
 

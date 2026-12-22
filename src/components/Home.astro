@@ -4,6 +4,7 @@ import { athletes } from '../sports-data.mjs';
 import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
 import { breakdowns, breakdownValues, currencies, features, rate, summary } from '../overview.mjs';
+import { amount } from '../display.mjs';
 import People from './People.astro';
 import { topics as portraits, portraitCopy, portraitSeries } from '../portrait.mjs';
 import Layout from './Layout.astro';
@@ -41,6 +42,11 @@ const ages = age.ids.map(id => {
   return {id, retrieved_at, source_updated_at, series:series.slice(-1)};
 });
 const current = portraitSeries(age,ages).at(-1);
+const growth = getEntry('siat-real-gdp-growth');
+const growthPoint = growth.series.at(-1);
+const schema = Astro.site && { '@context':'https://schema.org', '@type':'WebSite', name:'OʻzStatistika', inLanguage:lang,
+  url:new URL(home, Astro.site).href, description:t.description,
+  potentialAction:{ '@type':'SearchAction', target:{ '@type':'EntryPoint', urlTemplate:new URL(home + 'catalog/', Astro.site).href + '?q={search_term_string}' }, 'query-input':'required name=search_term_string' } };
 const data = {
   ages,
   pairs,
@@ -48,12 +54,12 @@ const data = {
   regional:{regions:regional.regions, indicators:metrics.map(([id])=>regional.indicators.find(entry=>entry.id===id))},
 };
 ---
-<Layout lang={lang} title={t.title} description={t.description}>
+<Layout lang={lang} title={{ru:'Статистика Узбекистана: население, ВВП, инфляция, зарплаты',uz:'Oʻzbekiston statistikasi: aholi, YaIM, inflyatsiya, ish haqi',en:'Uzbekistan statistics: population, GDP, inflation, wages'}[lang]} description={{ru:`Статистика Узбекистана в графиках и таблицах: ${snapshot.entries.length} показателей, 14 территорий, курсы валют. Данные Национального комитета по статистике, Центрального и Всемирного банков.`,uz:`Oʻzbekiston statistikasi grafik va jadvallarda: ${snapshot.entries.length} koʻrsatkich, 14 hudud, valyuta kurslari. Milliy statistika qoʻmitasi, Markaziy bank va Jahon banki maʼlumotlari.`,en:`Uzbekistan statistics in charts and tables: ${snapshot.entries.length} indicators, 14 regions and exchange rates. Data from the National Statistics Committee, the Central Bank and the World Bank.`}[lang]} schema={schema}>
   <header class="hero">
     <div class="container hero-inner">
       <img class="city" alt="" src={base+'samarkand.svg'} width="820" height="350" fetchpriority="high"/>
       <div class="hero-copy">
-        <p><img src={base+'flags/uz.svg'} width="24" height="16" alt=""/>{en ? 'Open statistics portal' : ru ? 'Портал открытой статистики' : 'Ochiq statistika portali'}</p>
+        <p><img src={base+'flags/uz.svg'} width="24" height="16" alt=""/>{en ? 'Independent open data portal' : ru ? 'Независимый портал открытых данных' : 'Mustaqil ochiq maʼlumotlar portali'}</p>
         <h1>{t.title}</h1>
         <form class="home-search" action={home+'catalog/'} role="search">
           <Icon name="search" size={23} />
@@ -104,7 +110,7 @@ const data = {
           );
         })}
       </div>
-      <p class="delta-note">{en ? 'Changes are year on year. Inflation changes are shown in percentage points.' : ru ? 'Изменения за год. Инфляция сравнивается в процентных пунктах (п. п.).' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan. Inflyatsiya farqi foiz bandlarida berilgan.'}</p>
+      <p class="delta-note">{en ? 'Changes are year on year. Inflation changes are shown in percentage points.' : ru ? 'Изменения за год. Инфляция сравнивается в процентных пунктах (п. п.).' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan. Inflyatsiya farqi foiz bandlarida berilgan.'} {en ? 'GDP at current prices also grows with prices. Real growth in' : ru ? 'ВВП в текущих ценах растёт и из-за подорожания. Реальный рост за' : 'Joriy narxlardagi YaIM narxlar hisobiga ham oshadi. Real oʻsish,'} {growthPoint.period}{en ? ':' : ru ? ' год:' : '-yil:'} <a href={home+'catalog/siat-real-gdp-growth/'}>{amount(growth, growthPoint.value, lang)} %</a></p>
     </section>
     <a href={home+'people/'} class="portrait-link panel">
       <div>
@@ -160,7 +166,7 @@ const data = {
         </section>;
       })}
     </div>
-    <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\u003c')}></script>
+    <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\\u003c')}></script>
   </div>
   <section class="home-topics" aria-labelledby="topics-title">
     <div class="section-heading">
@@ -254,7 +260,7 @@ const data = {
     function show() {
       const metric = metrics.find(item => item.id === select.value);
       updateMap(metric);
-      const link = section.querySelector('.map-link');
+      const link = section.querySelector('[data-compare-regions]');
       const url = new URL(link.href);
       url.searchParams.set('indicator',metric.id);
       link.href = url;

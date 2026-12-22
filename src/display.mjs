@@ -26,8 +26,8 @@ function fullValue(entry, value) {
 }
 
 // Keep counts like the population readable in full. Scale long values only for display.
+// GDP in soums stays in trillions, the unit used in local news and official reports.
 const prefixes = [
-  [1e15, {ru:'квадриллиона', uz:'kvadrillion', en:'quadrillion'}],
   [1e12, {ru:'трлн', uz:'trln', en:'trillion'}],
   [1e9, {ru:'млрд', uz:'mlrd', en:'billion'}],
   [1e6, {ru:'млн', uz:'mln', en:'million'}],
@@ -44,14 +44,7 @@ export function numberParts(entry, value, lang, signed = false) {
   if (entry.fullNumbers || !isLarge(entry, value)) return {number:format(number, lang), scale:''};
   // Promote if rounding would otherwise produce e.g. 1,000 billion.
   const [factor, labels] = prefixes.find(([limit]) => Math.abs(number) >= limit * 0.999995);
-  const scaled = number / factor;
-  let scale = labels[lang];
-  if (lang === 'ru' && factor === 1e15) {
-    const form = plurals.select(Math.round(Math.abs(scaled) * 100) / 100);
-    if (form === 'one') scale = 'квадриллион';
-    if (form === 'many') scale = 'квадриллионов';
-  }
-  return {number:format(scaled, lang), scale};
+  return {number:format(number / factor, lang), scale:labels[lang]};
 }
 
 export function amount(entry, value, lang, signed = false) {

@@ -107,3 +107,22 @@ export function applyRegionalSnapshot(built, published) {
     return { ...indicator, retrieved_at: update.retrieved_at, series: unchanged ? indicator.series : update.series };
   });
 }
+
+const additive = new Set(['чел.', 'тыс. чел.', 'млн долларов США']);
+
+// Every indicator for one area, with its rank, the national figure and the change from the previous year.
+export function regionProfile(id, indicators, national) {
+  return indicators.map(metric => {
+    const point = metric.series.at(-1);
+    const value = point.values[id];
+    const country = national.find(entry => entry.id === 'siat-' + metric.id)?.series.find(row => row.period === point.period)?.value;
+    const previous = metric.series.find(row => row.period === String(Number(point.period) - 1));
+    return {
+      metric, period:point.period, value, country,
+      rank:1 + Object.values(point.values).filter(other => other > value).length,
+      additive:additive.has(metric.unit.ru),
+      share:additive.has(metric.unit.ru) && country > 0 ? value / country * 100 : null,
+      previous:previous && { period:previous.period, value:previous.values[id] },
+    };
+  });
+}

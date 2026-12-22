@@ -30,7 +30,7 @@ try {
   for (const locale of ['', 'ru/', 'en/']) {
     const en = locale === 'en/';
     const go = path => page.goto(origin + base + locale + path);
-    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
+    for (const path of ['', 'people/', 'catalog/', 'catalog/siat-quarterly-gdp-ytd/', 'catalog/siat-quarterly-population/', 'catalog/siat-trade-turnover/', 'regions/?indicator=trade-turnover', 'regions/', 'regions/tashkent-city/', 'regions/karakalpakstan/', 'catalog/wdi-account/', 'catalog/cbu-usd/', 'privacy/', 'sports/', 'sports/para-doniyor-saliev/', 'sources/']) {
       await go(path);
       await page.locator('.theme-toggle').waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -111,7 +111,7 @@ try {
     assert.equal(await page.locator('[data-map-value]').textContent(), value);
     await page.keyboard.press('Escape');
     assert.ok(await page.locator('.map-tip').isHidden());
-    await page.locator('.map-link').click();
+    await page.locator('[data-compare-regions]').click();
     await page.locator('[data-filter=indicator]').waitFor();
     assert.equal(await page.locator('[data-filter=indicator]').inputValue(),'average-wage');
     assert.equal(await page.locator('[data-area-select]').inputValue(),'navoi');
@@ -206,6 +206,28 @@ try {
     await go('regions/?indicator=trade-turnover&year=2025');
     await page.locator('[data-full-numbers]').check();
     assert.ok(await count('.region-cell span:last-child >> nth=0') > 1e8);
+    await go('catalog/');
+    const firstRow = page.locator('[data-entry]:visible').first();
+    for (const [query, id, approximate] of en ? [['teacher salary','siat-wage-education',false],['inflaton','siat-inflation',true]]
+      : [['зарплата учителей','siat-wage-education',false],['инфлция','siat-inflation',true],['kambagʻallik','siat-poverty-rate',false]]) {
+      await page.locator('[data-filter=search]').fill(query);
+      assert.equal(await firstRow.getAttribute('data-entry'), id);
+      assert.equal(await page.locator('[data-approximate]').isVisible(), approximate);
+    }
+    await page.locator('[data-filter=search]').fill('космодром');
+    assert.ok(await page.locator('[data-nothing]').isVisible());
+    await page.locator('[data-filter=search]').fill('Samarkand');
+    await page.locator('[data-place=samarkand]').click();
+    assert.equal(await page.locator('.profile-table tbody tr').count(), 21);
+    assert.equal(await page.locator('.profile-cards a').count(), 4);
+    await page.locator('.profile-cards a').nth(1).click();
+    await page.locator('[data-area-select]').waitFor();
+    assert.equal(await page.locator('[data-area-select]').inputValue(), 'samarkand');
+    assert.match(await page.locator('[data-profile]').getAttribute('href'), /regions\/samarkand\/$/);
+    await go('catalog/siat-gdp/');
+    assert.equal(await page.locator('[data-facts] > div').count(), 4);
+    await page.locator('[data-full-numbers]').check();
+    assert.match((await page.locator('[data-facts]').innerText()).replace(/[\s,]/g,''), /2126818600000000/);
     await go('catalog/calc-natural-increase/');
     assert.equal(await page.locator('[data-related]').count(),2);
     await go('sports/');

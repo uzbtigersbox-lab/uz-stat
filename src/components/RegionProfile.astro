@@ -1,0 +1,107 @@
+---
+import { catalog, regional } from '../snapshots.mjs';
+import { catalogCopy } from '../catalog.mjs';
+import { copy, formatPeriod, formatValue } from '../content.mjs';
+import { amount, displayUnit, observationLabel } from '../display.mjs';
+import { change } from '../insights.mjs';
+import { regionCopy, regionProfile } from '../regions.mjs';
+import paths from '../region-paths.json';
+import Icon from './Icon.astro';
+import Layout from './Layout.astro';
+
+const { region, lang } = Astro.props;
+const text = (ru, uz, en) => ({ ru, uz, en })[lang];
+const home = import.meta.env.BASE_URL + (lang === 'uz' ? '' : lang + '/');
+const view = regionCopy[lang];
+const name = region.name[lang][0].toUpperCase() + region.name[lang].slice(1);
+const rows = regionProfile(region.id, regional.indicators, catalog.entries);
+const get = id => rows.find(row => row.metric.id === id);
+const figure = row => `${amount(row.metric, row.value, lang)} ${displayUnit(row.metric, lang)}`;
+const cards = ['population', 'average-wage', 'gdp-per-capita', 'unemployment'].map(get);
+const titles = {
+  population:text('Население', 'Aholi soni', 'Population'), 'average-wage':text('Средняя зарплата', 'Oʻrtacha ish haqi', 'Average wage'),
+  'gdp-per-capita':text('ВРП на душу населения', 'Aholi jon boshiga YAHM', 'GRP per person'), unemployment:text('Безработица', 'Ishsizlik', 'Unemployment'),
+};
+const total = regional.regions.length;
+const place = row => text(`${row.rank}-е место из ${total}`, `${total} hudud orasida ${row.rank}-oʻrin`, `${row.rank} of ${total}`);
+// Totals mostly follow the size of the population, so only rates and averages are compared here.
+const rated = rows.filter(row => !row.additive || row.metric.id === 'population');
+const notable = [
+  [text('Среди самых высоких значений', 'Eng yuqori qiymatlar qatorida', 'Among the highest'), rated.filter(row => row.rank <= 3).sort((a, b) => a.rank - b.rank)],
+  [text('Среди самых низких значений', 'Eng past qiymatlar qatorida', 'Among the lowest'), rated.filter(row => row.rank > total - 3).sort((a, b) => b.rank - a.rank)],
+].filter(([, items]) => items.length) as [string, typeof rows][];
+const link = row => `${home}regions/?indicator=${row.metric.id}&region=${region.id}`;
+const retrieved = regional.indicators.map(metric => metric.retrieved_at).sort()[0];
+const pick = get('population'), wage = get('average-wage');
+const title = text(`${name}: население, зарплаты, экономика`, `${name}: aholi, ish haqi, iqtisodiyot`, `${name}: population, wages, economy`);
+const description = text(
+  `${name}, Узбекистан. Население: ${figure(pick)} (${observationLabel(pick.metric, pick.period, lang)}). Средняя зарплата: ${figure(wage)} (${wage.period}). ${rows.length} показатель с местом среди 14 территорий.`,
+  `${name}, Oʻzbekiston. Aholi soni: ${figure(pick)} (${observationLabel(pick.metric, pick.period, lang)}). Oʻrtacha ish haqi: ${figure(wage)} (${wage.period}). ${rows.length} ta koʻrsatkich va 14 hudud orasidagi oʻrni.`,
+  `${name}, Uzbekistan. Population: ${figure(pick)} (${observationLabel(pick.metric, pick.period, lang)}). Average wage: ${figure(wage)} (${wage.period}). ${rows.length} indicators ranked among 14 areas.`);
+const absolute = path => new URL(path, Astro.site).href;
+const schema = Astro.site && { '@context':'https://schema.org', '@type':'BreadcrumbList', itemListElement:[
+  { '@type':'ListItem', position:1, name:view.title, item:absolute(`${home}regions/`) },
+  { '@type':'ListItem', position:2, name, item:absolute(`${home}regions/${region.id}/`) },
+] };
+---
+<Layout lang={lang} title={title} description={description} schema={schema} page={`regions/${region.id}`}>
+  <section class="region-profile">
+    <header class="report-heading">
+      <div>
+        <a href={`${home}regions/`}>{view.title}</a>
+        <h1>{name}</h1>
+        <p>{text('Все региональные показатели, место среди 14 территорий и сравнение со страной.', 'Barcha hududiy koʻrsatkichlar, 14 hudud orasidagi oʻrni va mamlakat bilan taqqoslash.', 'All regional indicators, rank among the 14 areas and comparison with the country.')}</p>
+      </div>
+      <a class="catalog-csv" href={`${home}regions/?region=${region.id}`}><Icon name="region" size={18}/>{copy[lang].compareRegions}</a>
+    </header>
+    <div class="profile-cards">
+      {cards.map(row => <a class="panel" href={link(row)}>
+        <h2>{titles[row.metric.id]}</h2>
+        <strong>{amount(row.metric, row.value, lang)}</strong>
+        <small>{displayUnit(row.metric, lang)} · {observationLabel(row.metric, row.period, lang)}</small>
+        <small>{text('По величине', 'Qiymat boʻyicha', 'By value')}: {place(row)}</small>
+      </a>)}
+    </div>
+    <div class="profile-overview">
+      <section class="panel">
+        <h2>{text('Чем выделяется', 'Nimasi bilan ajralib turadi', 'What stands out')}</h2>
+        {notable.length ? notable.map(([label, items]) => <div class="region-notable"><h3>{label}</h3><ul>
+          {items.map(row => <li><span><a href={link(row)}>{row.metric.title[lang]}</a><small>{figure(row)}</small></span><b>{row.rank} / {total}</b></li>)}
+        </ul></div>) : <p>{text('По средним показателям и долям регион не входит ни в первую, ни в последнюю тройку.', 'Oʻrtacha koʻrsatkichlar va ulushlar boʻyicha hudud birinchi yoki oxirgi uchlikka kirmaydi.', 'The region is not among the top or bottom three for any rate or average.')}</p>}
+        <p class="region-attribution">{text('Первое место означает самое большое значение. Для безработицы, бедности и смертности большое значение не является достижением.', 'Birinchi oʻrin eng katta qiymatni bildiradi. Ishsizlik, kambagʻallik va oʻlim uchun katta qiymat yutuq emas.', 'First place means the largest value. For unemployment, poverty and deaths, a large value is not an achievement.')}</p>
+      </section>
+      <div class="panel map-plot">
+        <svg viewBox="-2 0 697 456" role="img" aria-label={text(`${name} на карте Узбекистана`, `${name} Oʻzbekiston xaritasida`, `${name} on the map of Uzbekistan`)}>
+          {Object.keys(paths).map(id => <g data-area style={`--level:${id === region.id ? 100 : 0}%`}>
+            <path d={paths[id]} fill-rule="evenodd" />
+            {id === 'tashkent-city' && <circle cx="534" cy="230" r="9"/>}
+          </g>)}
+        </svg>
+      </div>
+    </div>
+    <section class="panel profile-table">
+      <h2>{text('Все показатели', 'Barcha koʻrsatkichlar', 'All indicators')}</h2>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th scope="col">{view.indicator}</th><th scope="col">{copy[lang].value}</th><th scope="col">{text('Место по величине', 'Qiymat boʻyicha oʻrni', 'Rank by value')}</th>
+          <th scope="col">{text('Узбекистан', 'Oʻzbekiston', 'Uzbekistan')}</th><th scope="col">{text('За год', 'Bir yilda', 'Over one year')}</th>
+        </tr></thead>
+        <tbody>
+          {rows.map(row => <tr>
+            <th scope="row"><a href={link(row)}>{row.metric.title[lang]}</a><small>{displayUnit(row.metric, lang)} · {observationLabel(row.metric, row.period, lang)}</small></th>
+            <td data-label={copy[lang].value}><strong>{amount(row.metric, row.value, lang)}</strong></td>
+            <td data-label={text('Место по величине', 'Qiymat boʻyicha oʻrni', 'Rank by value')}>{row.rank} / {total}</td>
+            <td data-label={text('Узбекистан', 'Oʻzbekiston', 'Uzbekistan')}>{row.country === undefined ? '—' : amount(row.metric, row.country, lang)}
+              {row.share !== null && <small>{text('доля', 'ulushi', 'share')} {formatValue(row.share, lang)} %</small>}</td>
+            <td data-label={text('За год', 'Bir yilda', 'Over one year')}>{row.previous && row.previous.value > 0 ? change(row.metric, row, row.previous, lang) : '—'}</td>
+          </tr>)}
+        </tbody>
+      </table></div>
+      <p class="region-attribution">{copy[lang].source} · <a href="https://siat.stat.uz/">{regional.indicators[0].source.name[lang]}</a> · {copy[lang].retrieved} · <time datetime={retrieved}>{formatPeriod(retrieved, lang)}</time></p>
+    </section>
+    <nav class="panel profile-list" aria-label={copy[lang].regions}>
+      <h2>{text('Другие территории', 'Boshqa hududlar', 'Other areas')}</h2>
+      <ul>{regional.regions.map(item => <li><a href={`${home}regions/${item.id}/`} aria-current={item.id === region.id ? 'page' : undefined}>{item.name[lang][0].toUpperCase() + item.name[lang].slice(1)}</a></li>)}</ul>
+    </nav>
+  </section>
+</Layout>
