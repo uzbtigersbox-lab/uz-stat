@@ -58,10 +58,12 @@ const share = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : '';
     const update = () => {
       const current = new URL(location.pathname, location.origin);
       const params = new URLSearchParams(location.search);
-      for (const key of ['indicator','year','compare','order','full','topic','region','from','to']) {
+      for (const key of ['indicator','year','compare','order','full','topic','region','from','to','mode']) {
         const value = params.get(key);
         if (value && /^[a-z0-9_-]{1,64}$/i.test(value)) current.searchParams.set(key, value);
       }
+      const series = params.get('s');
+      if (series && /^[a-z0-9.-]{1,240}$/.test(series)) current.searchParams.set('s', series);
       share.href = 'https://t.me/share/url?url=' + encodeURIComponent(current.href);
     };
     share.addEventListener('click', update);

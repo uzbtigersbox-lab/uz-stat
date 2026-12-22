@@ -4,9 +4,15 @@ import { athletes } from '../sports-data.mjs';
 import { catalogCopy } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
 import { breakdowns, breakdownValues, currencies, features, rate, summary } from '../overview.mjs';
+import { amount } from '../display.mjs';
 import People from './People.astro';
 import { topics as portraits, portraitCopy, portraitSeries } from '../portrait.mjs';
+import Converter from './Converter.astro';
+import HomeSearch from './HomeSearch.astro';
+import Live from './Live.astro';
+import HomeTools from './HomeTools.astro';
 import Layout from './Layout.astro';
+import { presets } from '../compare.mjs';
 import RegionMap from './RegionMap.astro';
 import Icon from './Icon.astro';
 import '../styles/home.css';
@@ -41,6 +47,11 @@ const ages = age.ids.map(id => {
   return {id, retrieved_at, source_updated_at, series:series.slice(-1)};
 });
 const current = portraitSeries(age,ages).at(-1);
+const growth = getEntry('siat-real-gdp-growth');
+const growthPoint = growth.series.at(-1);
+const schema = Astro.site && { '@context':'https://schema.org', '@type':'WebSite', name:'OʻzStatistika', inLanguage:lang,
+  url:new URL(home, Astro.site).href, description:t.description,
+  potentialAction:{ '@type':'SearchAction', target:{ '@type':'EntryPoint', urlTemplate:new URL(home + 'catalog/', Astro.site).href + '?q={search_term_string}' }, 'query-input':'required name=search_term_string' } };
 const data = {
   ages,
   pairs,
@@ -48,18 +59,14 @@ const data = {
   regional:{regions:regional.regions, indicators:metrics.map(([id])=>regional.indicators.find(entry=>entry.id===id))},
 };
 ---
-<Layout lang={lang} title={t.title} description={t.description}>
+<Layout lang={lang} title={{ru:'Статистика Узбекистана: население, ВВП, инфляция, зарплаты',uz:'Oʻzbekiston statistikasi: aholi, YaIM, inflyatsiya, ish haqi',en:'Uzbekistan statistics: population, GDP, inflation, wages'}[lang]} description={{ru:`Статистика Узбекистана в графиках и таблицах: ${snapshot.entries.length} показателей, 14 территорий, курсы валют. Данные Национального комитета по статистике, Центрального и Всемирного банков.`,uz:`Oʻzbekiston statistikasi grafik va jadvallarda: ${snapshot.entries.length} koʻrsatkich, 14 hudud, valyuta kurslari. Milliy statistika qoʻmitasi, Markaziy bank va Jahon banki maʼlumotlari.`,en:`Uzbekistan statistics in charts and tables: ${snapshot.entries.length} indicators, 14 regions and exchange rates. Data from the National Statistics Committee, the Central Bank and the World Bank.`}[lang]} schema={schema}>
   <header class="hero">
     <div class="container hero-inner">
       <img class="city" alt="" src={base+'samarkand.svg'} width="820" height="350" fetchpriority="high"/>
       <div class="hero-copy">
-        <p><img src={base+'flags/uz.svg'} width="24" height="16" alt=""/>{en ? 'Open statistics portal' : ru ? 'Портал открытой статистики' : 'Ochiq statistika portali'}</p>
+        <p><img src={base+'flags/uz.svg'} width="24" height="16" alt=""/>{en ? 'Independent open data portal' : ru ? 'Независимый портал открытых данных' : 'Mustaqil ochiq maʼlumotlar portali'}</p>
         <h1>{t.title}</h1>
-        <form class="home-search" action={home+'catalog/'} role="search">
-          <Icon name="search" size={23} />
-          <input id="home-search" aria-label={catalogCopy[lang].search} type="search" name="q" placeholder={en ? 'Search indicators' : ru ? 'Поиск показателей' : 'Koʻrsatkich izlash'} />
-          <button type="submit">{t.searchButton}</button>
-        </form>
+        <HomeSearch lang={lang} home={home} />
         <nav class="quick-links" aria-label={t.indicators}>
           <span>{en ? 'Popular searches' : ru ? 'Часто ищут' : 'Koʻp izlanadi'}</span>
           {indicators.map((entry,i) => <a href={home+'catalog/'+entry.id+'/'}>{quick[i]}</a>)}
@@ -67,6 +74,8 @@ const data = {
       </div>
     </div>
   </header>
+  <Live lang={lang} />
+  <HomeTools lang={lang} home={home} />
   <div data-highlights={lang}>
     <section class="indicators" id="indicators" aria-labelledby="indicators-title">
       <div class="section-heading">
@@ -104,7 +113,7 @@ const data = {
           );
         })}
       </div>
-      <p class="delta-note">{en ? 'Changes are year on year. Inflation changes are shown in percentage points.' : ru ? 'Изменения за год. Инфляция сравнивается в процентных пунктах (п. п.).' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan. Inflyatsiya farqi foiz bandlarida berilgan.'}</p>
+      <p class="delta-note">{en ? 'Changes are year on year. Inflation changes are shown in percentage points.' : ru ? 'Изменения за год. Инфляция сравнивается в процентных пунктах (п. п.).' : 'Oʻzgarish oʻtgan yilning shu davriga nisbatan. Inflyatsiya farqi foiz bandlarida berilgan.'} {en ? 'GDP at current prices also grows with prices. Real growth in' : ru ? 'ВВП в текущих ценах растёт и из-за подорожания. Реальный рост за' : 'Joriy narxlardagi YaIM narxlar hisobiga ham oshadi. Real oʻsish,'} {growthPoint.period}{en ? ':' : ru ? ' год:' : '-yil:'} <a href={home+'catalog/siat-real-gdp-growth/'}>{amount(growth, growthPoint.value, lang)} %</a></p>
     </section>
     <a href={home+'people/'} class="portrait-link panel">
       <div>
@@ -159,8 +168,9 @@ const data = {
           <a class="share-more" href={home+'catalog/'+group.link+'/'}>{more} <span aria-hidden="true">→</span></a>
         </section>;
       })}
+      <Converter lang={lang} />
     </div>
-    <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\u003c')}></script>
+    <script is:inline type="application/json" data-home-snapshot set:html={JSON.stringify(data).replaceAll('<', '\\u003c')}></script>
   </div>
   <section class="home-topics" aria-labelledby="topics-title">
     <div class="section-heading">
@@ -168,10 +178,16 @@ const data = {
       <a href={home+'catalog/'}><Icon name="grid" size={17}/>{t.catalog}</a>
     </div>
     <ul>
-      {topics.map(topic => <li><a href={home+'catalog/?topic='+topic.id}><Icon name={topic.id}/>{topic.label}<span>{topic.count}</span></a></li>)}
+      {topics.map(topic => <li data-topic={topic.id}><a href={home+'topics/'+topic.id+'/'}><Icon name={topic.id}/>{topic.label}<span>{topic.count}</span></a></li>)}
       <li><a href={home+'sports/'}><Icon name="sports"/>{t.archive}<span>{athletes.length}</span></a></li>
     </ul>
   </section>
+  <nav class="panel home-compare" aria-labelledby="compare-title">
+    <div class="panel-heading"><h2 id="compare-title">{en ? 'Compare indicators on one chart' : ru ? 'Сравните показатели на одном графике' : 'Koʻrsatkichlarni bitta grafikda taqqoslang'}</h2>
+      <a href={home+'compare/'}><Icon name="compare" size={17}/>{en ? 'Build your own' : ru ? 'Собрать своё сравнение' : 'Oʻzingiz tuzing'}</a></div>
+    <ul class="topic-tags">{presets.map(item => <li><a href={home+'compare/?s='+item.ids.join('.')}>{item[lang]}</a></li>)}
+      <li><a href={home+'countries/'}>{en ? 'Uzbekistan and other countries' : ru ? 'Узбекистан и другие страны' : 'Oʻzbekiston va boshqa mamlakatlar'}</a></li></ul>
+  </nav>
   <section class="source-panel" id="sources">
     <h2>{t.sources}</h2>
     <p>{t.sourceIntro}</p>
@@ -208,6 +224,7 @@ const data = {
         });
       }
       const entries = applyPublishedEntries(built.indicators, published);
+      if (entries[0] !== built.indicators[0]) document.dispatchEvent(new CustomEvent('population', { detail:entries[0].series }));
       const lastCheck = entries.map(entry => entry.retrieved_at).sort()[0];
       date.dateTime = lastCheck;
       date.textContent = formatPeriod(lastCheck, lang);
@@ -237,6 +254,7 @@ const data = {
         panel.querySelectorAll('strong').forEach((el,j) => el.textContent = chart.labels[j]);
       });
       const quotes = applyPublishedEntries(built.fx, published);
+      document.dispatchEvent(new CustomEvent('rates', { detail:quotes }));
       section.querySelectorAll('[data-fx]').forEach((row, i) => {
         const { value, delta, date, previous } = rate(quotes[i],lang);
         row.querySelector('[data-quote]').textContent = value;
@@ -254,7 +272,7 @@ const data = {
     function show() {
       const metric = metrics.find(item => item.id === select.value);
       updateMap(metric);
-      const link = section.querySelector('.map-link');
+      const link = section.querySelector('[data-compare-regions]');
       const url = new URL(link.href);
       url.searchParams.set('indicator',metric.id);
       link.href = url;

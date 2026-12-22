@@ -1,0 +1,234 @@
+---
+import life from '../../data/life.json' with { type:'json' };
+import { catalog } from '../snapshots.mjs';
+import { copy, formatPeriod, formatValue } from '../content.mjs';
+import { currencies, currencyNames } from '../overview.mjs';
+import { guestCountries } from '../life.mjs';
+import { holidays, uzbekCyrillic, uzbekNumber } from '../uzbek.mjs';
+import { convertedAmount } from '../converter.mjs';
+import Icon from './Icon.astro';
+import Layout from './Layout.astro';
+import '../styles/personal.css';
+
+const { lang } = Astro.props;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
+const get = id => catalog.entries.find(entry => entry.id === id);
+const fx = currencies.map(code => {
+  const { id, retrieved_at, series } = get('cbu-' + code.toLowerCase());
+  return { id, retrieved_at, series:series.slice(-1) };
+});
+const start = lang === 'ru' ? 'RUB' : 'USD';
+const rate = fx.find(entry => entry.id === 'cbu-' + start.toLowerCase()).series[0];
+const notes = [1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000];
+const f = value => formatValue(value, lang);
+const price = 85_000;
+const collator = new Intl.Collator(lang);
+const countries = [...guestCountries].sort((a, b) => collator.compare(a.name[lang], b.name[lang]));
+const trips = get('siat-inbound-tourist-trips').series;
+const latestTrips = trips.at(-1);
+const topTrips = Math.max(...trips.map(point => point.value));
+const digits = Array.from({ length:10 }, (_, i) => i + 1).concat([20, 30, 40, 50, 60, 70, 80, 90, 100, 1000]);
+const say = text => lang === 'ru' ? uzbekCyrillic(text) : '';
+const phrases = [
+  ['Assalomu alaykum', 'Здравствуйте', 'Hello'], ['Rahmat', 'Спасибо', 'Thank you'], ['Iltimos', 'Пожалуйста, при просьбе', 'Please'],
+  ['Ha / Yoʻq', 'Да / Нет', 'Yes / No'], ['Qancha turadi?', 'Сколько стоит?', 'How much is it?'], ['Qimmat', 'Дорого', 'Expensive'],
+  ['… qayerda?', 'Где находится …?', 'Where is …?'], ['Hisobni bering', 'Дайте счёт', 'The bill, please'], ['Suv', 'Вода', 'Water'], ['Kechirasiz', 'Извините', 'Excuse me, sorry'],
+];
+const phones = [
+  ['112', pick('Единый номер экстренных служб', 'Favqulodda xizmatlarning yagona raqami', 'Single emergency number')],
+  ['101', pick('Пожарные', 'Oʻt oʻchirish xizmati', 'Fire service')], ['102', pick('Милиция', 'Militsiya', 'Police')],
+  ['103', pick('Скорая помощь', 'Tez tibbiy yordam', 'Ambulance')], ['1173', pick('Линия помощи туристам', 'Turistlarga yordam liniyasi', 'Tourist helpline')],
+];
+const day = date => new Intl.DateTimeFormat({ ru:'ru-RU', uz:'uz-Latn-UZ', en:'en-GB' }[lang], { day:'numeric', month:'long', timeZone:'UTC' }).format(new Date(`2026-${date}T00:00:00Z`));
+const data = { fx, notes, world:life.world, countries:countries.map(({ id, name }) => ({ id, name:name[lang] })) };
+const title = pick('Гостям Узбекистана', 'Oʻzbekiston mehmonlariga', 'For visitors to Uzbekistan');
+---
+<Layout lang={lang} page="visitors" title={title} description={pick('Узбекистан для туристов и новых жителей: сколько это в моей валюте, как прочитать цену по-узбекски, сравнение с вашей страной, праздники и экстренные номера.', 'Oʻzbekiston sayyohlar va yangi kelganlar uchun: narx sizning valyutangizda qancha, narxni oʻzbekcha qanday oʻqish, mamlakatingiz bilan taqqoslash, bayramlar va favqulodda raqamlar.', 'Uzbekistan for tourists and newcomers: prices in your own currency, how to say them in Uzbek, a comparison with your country, public holidays and emergency numbers.')}>
+  <div class="visitors" data-visitors={lang}>
+    <header class="report-heading"><div><h1>{title}</h1>
+      <p>{pick('Цены в вашей валюте, числа по-узбекски и сравнение с вашей страной. Всё на свежих официальных данных.', 'Narxlar sizning valyutangizda, sonlar oʻzbekcha va mamlakatingiz bilan taqqoslash. Hammasi yangi rasmiy maʼlumotlar asosida.', 'Prices in your currency, numbers in Uzbek and a comparison with your country, all on fresh official data.')}</p>
+      <nav class="page-jumps" aria-label={pick('Разделы страницы', 'Sahifa boʻlimlari', 'Sections of the page')}>
+        <a href="#price">{pick('Понять цену', 'Narxni tushunish', 'Understand a price')}</a><a href="#compare">{pick('Сравнить со своей страной', 'Oʻz mamlakatingiz bilan taqqoslash', 'Compare with your country')}</a><a href="#words">{pick('Слова и числа', 'Soʻzlar va sonlar', 'Words and numbers')}</a><a href="#know">{pick('Телефоны и праздники', 'Telefonlar va bayramlar', 'Phones and holidays')}</a>
+      </nav></div></header>
+
+    <section class="panel price-reader calculator" id="price" aria-labelledby="price-title">
+      <div class="calculator-form">
+        <h2 id="price-title">{pick('Вам назвали цену', 'Sizga narx aytishdi', 'Someone names a price')}</h2>
+        <p class="muted">{pick('Введите её в сумах. Покажем, сколько это в вашей валюте и как это звучит по-узбекски.', 'Uni soʻmda kiriting. Valyutangizda qancha ekanini va oʻzbekcha qanday aytilishini koʻrsatamiz.', 'Enter it in soums. You will see it in your currency and in Uzbek words.')}</p>
+        <div class="fields">
+          <label>{pick('Цена в сумах', 'Narx, soʻm', 'Price in soums')}<input type="text" inputmode="numeric" autocomplete="off" maxlength="15" data-price value={f(price)} disabled /></label>
+          <label>{pick('Ваша валюта', 'Valyutangiz', 'Your currency')}<select data-currency disabled>{currencies.map(code => <option value={code} selected={code === start}>{code} · {currencyNames[code][lang]}</option>)}</select></label>
+        </div>
+        <div class="price-answer" aria-live="polite">
+          <strong data-converted>≈ {convertedAmount(price / rate.value, lang)} {start}</strong>
+          <p lang="uz-Latn" data-words>{uzbekNumber(price)} soʻm</p>
+          {lang === 'ru' && <small data-cyrillic>{uzbekCyrillic(uzbekNumber(price))} сўм</small>}
+          <p class="one-unit" data-one>1 {start} = {f(rate.value)} {pick('сумов', 'soʻm', 'soums')}</p>
+        </div>
+      </div>
+      <div class="calculator-result">
+        <h3>{pick('Банкноты в вашей валюте', 'Banknotlar valyutangizda', 'Banknotes in your currency')}</h3>
+        <ul class="banknotes" data-notes>
+          {notes.map(value => <li><b>{f(value)}</b><span>{convertedAmount(value / rate.value, lang)} {start}</span></li>)}
+        </ul>
+        <p class="fine">{pick('По курсу Центрального банка на', 'Markaziy bank kursi boʻyicha,', 'At the Central Bank rate for')} <time data-rate-date datetime={rate.period}>{formatPeriod(rate.period, lang)}</time>. {pick('Обменный пункт даст немного другую сумму.', 'Ayirboshlash shoxobchasi biroz boshqa summa beradi.', 'An exchange office will give a slightly different amount.')}</p>
+      </div>
+    </section>
+
+    <section class="panel" id="compare" aria-labelledby="compare-title">
+      <div class="panel-heading">
+        <h2 id="compare-title">{pick('Узбекистан и ваша страна', 'Oʻzbekiston va sizning mamlakatingiz', 'Uzbekistan and your country')}</h2>
+        <select data-country aria-label={pick('Ваша страна', 'Mamlakatingiz', 'Your country')} disabled>{countries.map(country => <option value={country.id} selected={country.id === { ru:'rus', uz:'kaz', en:'gbr' }[lang]}>{country.name[lang]}</option>)}</select>
+      </div>
+      <p class="headline-price" data-price-level aria-live="polite"></p>
+      <dl class="duel" data-duel></dl>
+      <p class="fine">{pick('Уровень цен посчитан по ВВП в долларах и по паритету покупательной способности. Он описывает всю экономику, поэтому гостиница или билет могут отличаться сильнее. Данные Всемирного банка.', 'Narxlar darajasi YaIMning dollardagi va xarid qobiliyati pariteti boʻyicha qiymatidan hisoblangan. U butun iqtisodiyotni tasvirlaydi, shuning uchun mehmonxona yoki chipta narxi koʻproq farq qilishi mumkin. Jahon banki maʼlumotlari.', 'The price level is worked out from GDP in dollars and at purchasing power parity. It describes the whole economy, so a hotel or a ticket may differ more. World Bank data.')}</p>
+    </section>
+
+    <section class="panel" id="words" aria-labelledby="words-title">
+      <h2 id="words-title">{pick('Числа и слова, которые пригодятся на базаре', 'Bozorda kerak boʻladigan sonlar va soʻzlar', 'Numbers and words for the bazaar')}</h2>
+      <ul class="digits">
+        {digits.map(value => <li><b>{f(value)}</b><span lang="uz-Latn">{uzbekNumber(value)}</span>{lang === 'ru' && <small>{say(uzbekNumber(value))}</small>}</li>)}
+      </ul>
+      <ul class="phrases">
+        {phrases.map(([uz, ru, en]) => <li><b lang="uz-Latn">{uz}</b>{lang === 'ru' && <small>{say(uz)}</small>}<span>{pick(ru, `${ru} · ${en}`, en)}</span></li>)}
+      </ul>
+    </section>
+
+    <div class="know" id="know">
+      <section class="panel" aria-labelledby="phones-title">
+        <h2 id="phones-title">{pick('Важные телефоны', 'Muhim telefonlar', 'Important phone numbers')}</h2>
+        <ul class="phones">{phones.map(([number, name]) => <li><a href={'tel:' + number}>{number}</a><span>{name}</span></li>)}</ul>
+        <p class="fine">{pick('По данным', 'Manba:', 'According to')} <a href="https://gov.uz/en/iiv/pages/contacts">gov.uz</a> {pick('и', 'va', 'and')} <a href="https://www.gov.uk/foreign-travel-advice/uzbekistan/getting-help">gov.uk</a>.</p>
+      </section>
+      <section class="panel" aria-labelledby="facts-title">
+        <h2 id="facts-title">{pick('Коротко о стране', 'Mamlakat haqida qisqacha', 'The country in brief')}</h2>
+        <ul class="brief">
+          <li><b>{pick('Время', 'Vaqt', 'Time')}</b><span>UTC+5 · <time data-clock></time></span></li>
+          <li><b>{pick('Деньги', 'Pul birligi', 'Money')}</b><span>{pick('узбекский сум, UZS', 'oʻzbek soʻmi, UZS', 'Uzbek soum, UZS')}</span></li>
+          <li><b>{pick('Розетки', 'Rozetka', 'Sockets')}</b><span>{pick('типы C и F, 220 В', 'C va F turi, 220 V', 'types C and F, 220 V')}</span></li>
+          <li><b>{pick('Интернетом пользуются', 'Internetdan foydalanadi', 'Internet users')}</b><span>{f(Math.round(life.world.uzb.internet[1]))} % {pick('жителей', 'aholi', 'of residents')}, {life.world.uzb.internet[0]}</span></li>
+          <li><b>{pick('Столица', 'Poytaxt', 'Capital')}</b><span><a href={home + 'regions/tashkent-city/'}>{pick('Ташкент', 'Toshkent', 'Tashkent')}</a></span></li>
+        </ul>
+      </section>
+      <section class="panel" aria-labelledby="holidays-title">
+        <h2 id="holidays-title">{pick('Праздники и выходные', 'Bayramlar va dam olish kunlari', 'Public holidays')}</h2>
+        <p class="next-holiday" data-next-holiday hidden></p>
+        <ul class="holidays">{holidays.map(item => <li><b>{day(item.date)}</b><span>{item.name[lang]}</span></li>)}</ul>
+        <p class="fine">{pick('Выходными бывают и первые дни Рамазан хайита и Курбан хайита. Их даты каждый год сдвигаются, и их объявляют отдельно.', 'Ramazon hayiti va Qurbon hayitining birinchi kunlari ham dam olish kuni. Ularning sanasi har yili oʻzgaradi va alohida eʼlon qilinadi.', 'The first days of Ramazon Hayit (Eid al-Fitr) and Qurbon Hayit (Eid al-Adha) are also days off. Their dates move every year and are announced separately.')}</p>
+      </section>
+    </div>
+
+    <section class="panel guests" aria-labelledby="guests-title">
+      <div class="panel-heading"><h2 id="guests-title">{pick('Вы в большой компании', 'Siz yolgʻiz emassiz', 'You are in good company')}</h2><a href={home + 'catalog/siat-inbound-tourist-trips/'}>{pick('Подробнее', 'Batafsil', 'More')} →</a></div>
+      <p>{pick(`За ${latestTrips.period} год иностранцы совершили ${f(Math.round(latestTrips.value / 100) / 10)} млн туристических поездок в Узбекистан, в ${trips[0].period} году их было ${f(Math.round(trips[0].value / 100) / 10)} млн.`, `${latestTrips.period}-yilda chet elliklar Oʻzbekistonga ${f(Math.round(latestTrips.value / 100) / 10)} mln sayyohlik safari qildi, ${trips[0].period}-yilda bu son ${f(Math.round(trips[0].value / 100) / 10)} mln edi.`, `Foreign visitors made ${f(Math.round(latestTrips.value / 100) / 10)} million tourist trips to Uzbekistan in ${latestTrips.period}, up from ${f(Math.round(trips[0].value / 100) / 10)} million in ${trips[0].period}.`)}</p>
+      <ol class="power" aria-label={pick('Поездки по годам, млн', 'Yillar boʻyicha safarlar, mln', 'Trips by year, million')}>
+        {trips.map((point, i) => <li class:list={{ minor:(trips.length - 1 - i) % 2 }}><span>{f(Math.round(point.value / 100) / 10)}</span><i style={`--share:${Math.round(point.value / topTrips * 100)}%`}></i><small>{point.period}</small></li>)}
+      </ol>
+    </section>
+    <p class="region-attribution">{copy[lang].source} · <a href="https://cbu.uz/">{pick('Центральный банк', 'Markaziy bank', 'Central Bank')}</a> · <a href={get('siat-inbound-tourist-trips').source.url}>SIAT</a> · <a href="https://databank.worldbank.org/source/world-development-indicators">{pick('Всемирный банк', 'Jahon banki', 'World Bank')}</a></p>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(data)}></script>
+  </div>
+</Layout>
+
+<script>
+  import { applyPublishedEntries, fetchPublishedCatalog } from '../catalog.mjs';
+  import { formatPeriod, formatValue } from '../content.mjs';
+  import { convertedAmount, readAmount } from '../converter.mjs';
+  import { nextHoliday, uzbekCyrillic, uzbekNumber } from '../uzbek.mjs';
+  import { russian } from '../story.mjs';
+
+  const root = document.querySelector('[data-visitors]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.visitors;
+    const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+    const $ = name => root.querySelector(`[data-${name}]`);
+    const { notes, world, countries, ...built } = JSON.parse($('snapshot').textContent);
+    let fx = built.fx;
+    const field = $('price'), currency = $('currency'), country = $('country');
+    const f = value => formatValue(value, lang);
+    const tenth = value => f(Math.round(value * 10) / 10);
+    const millions = value => value >= 1e9 ? `${tenth(value / 1e9)} ${pick('млрд', 'mlrd', 'billion')}` : `${tenth(value / 1e6)} ${pick('млн', 'mln', 'million')}`;
+
+    function renderPrice() {
+      const value = readAmount(field.value), point = fx.find(entry => entry.id === 'cbu-' + currency.value.toLowerCase()).series.at(-1);
+      field.setAttribute('aria-invalid', String(value === null));
+      const price = value === null ? null : Math.round(value);
+      $('converted').textContent = price === null ? pick('Введите число', 'Son kiriting', 'Enter a number') : `≈ ${convertedAmount(price / point.value, lang)} ${currency.value}`;
+      const words = price === null ? '' : uzbekNumber(price);
+      $('words').textContent = words && words + ' soʻm';
+      if ($('cyrillic')) $('cyrillic').textContent = words && uzbekCyrillic(words) + ' сўм';
+      $('one').textContent = `1 ${currency.value} = ${f(point.value)} ${pick('сумов', 'soʻm', 'soums')}`;
+      root.querySelectorAll('[data-notes] span').forEach((item, i) => { item.textContent = `${convertedAmount(notes[i] / point.value, lang)} ${currency.value}`; });
+      $('rate-date').dateTime = point.period;
+      $('rate-date').textContent = formatPeriod(point.period, lang);
+    }
+
+    function renderCountry() {
+      const own = world.uzb, other = world[country.value], name = countries.find(item => item.id === country.value).name;
+      const times = value => `${tenth(value)} ${Number.isInteger(Math.round(value * 10) / 10) ? russian(Math.round(value), 'раз', 'раза', 'раз') : 'раза'}`;
+      const headline = $('price-level');
+      headline.hidden = !other.usd || !other.ppp || other.usd[0] !== other.ppp[0];
+      if (!headline.hidden) {
+        const level = other.usd[1] / other.ppp[1] / (own.usd[1] / own.ppp[1]);
+        const strong = document.createElement('strong');
+        const near = level > .95 && level < 1.05;
+        strong.textContent = near ? pick('Цены почти одинаковые', 'Narxlar deyarli bir xil', 'Prices are about the same')
+          : level > 1 ? pick(`Цены в Узбекистане в среднем ниже в ${times(level)}`, `Oʻzbekistonda narxlar oʻrtacha ${tenth(level)} baravar past`, `Prices in Uzbekistan are ${tenth(level)} times lower on average`)
+          : pick(`Цены в Узбекистане в среднем выше в ${times(1 / level)}`, `Oʻzbekistonda narxlar oʻrtacha ${tenth(1 / level)} baravar yuqori`, `Prices in Uzbekistan are ${tenth(1 / level)} times higher on average`);
+        const worth = Math.round(100 * level);
+        headline.replaceChildren(strong, ' ', pick(`На 100 долларов здесь можно купить столько же, сколько на ${f(worth)} там. Страна для сравнения: ${name}.`, `Bu yerda 100 dollarga u yerdagi ${f(worth)} dollarlik narsa olish mumkin. Taqqoslash uchun mamlakat: ${name}.`, `100 dollars here buy about as much as ${f(worth)} dollars there. Compared with: ${name}.`));
+      }
+      const uzbekistan = pick('Узбекистан', 'Oʻzbekiston', 'Uzbekistan');
+      const area = value => pick(`${f(Math.round(value / 1000))} тыс. км²`, `${f(Math.round(value / 1000))} ming km²`, `${f(Math.round(value / 1000))},000 km²`);
+      const rows = [
+        [pick('Население', 'Aholi', 'Population'), 'population', millions],
+        [pick('Площадь суши', 'Quruqlik maydoni', 'Land area'), 'area', value => value < 1000 ? `${f(Math.round(value))} ${pick('км²', 'km²', 'km²')}` : area(value)],
+        [pick('Людей на км²', 'Bir km² ga aholi', 'People per km²'), 'density', value => f(Math.round(value))],
+        [pick('ВВП на человека с учётом цен', 'Narxlar hisobga olingan jon boshiga YaIM', 'GDP per person adjusted for prices'), 'ppp', value => `$${f(Math.round(value))}`],
+        [pick('Продолжительность жизни, лет', 'Umr davomiyligi, yil', 'Life expectancy, years'), 'life', tenth],
+        [pick('Детей на женщину', 'Bir ayolga bola', 'Children per woman'), 'fertility', tenth],
+        [pick('Дети до 15 лет', '15 yoshgacha bolalar', 'Children under 15'), 'young', value => `${tenth(value)} %`],
+        [pick('Пользуются интернетом', 'Internetdan foydalanadi', 'Use the internet'), 'internet', value => `${tenth(value)} %`],
+      ];
+      const read = (data, id) => id === 'density' ? [data.population[0], data.population[1] / data.area[1]] : data[id];
+      $('duel').replaceChildren(...rows.map(([title, id, show]) => {
+        const row = document.createElement('div'), term = document.createElement('dt');
+        term.textContent = title;
+        const values = [read(own, id), read(other, id)];
+        const top = Math.max(...values.map(point => point?.[1] ?? 0));
+        row.append(term, ...values.map((point, i) => {
+          const cell = document.createElement('dd'), label = document.createElement('small'), value = document.createElement('b'), bar = document.createElement('i');
+          label.textContent = `${i ? name : uzbekistan}${point ? ', ' + point[0] : ''}`;
+          value.textContent = point ? show(point[1]) : pick('нет данных', 'maʼlumot yoʻq', 'no data');
+          bar.style.setProperty('--share', (point ? point[1] / top * 100 : 0) + '%');
+          cell.append(label, value, bar);
+          return cell;
+        }));
+        return row;
+      }));
+    }
+
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone:'Asia/Tashkent' }).format(new Date());
+    const holiday = nextHoliday(today);
+    $('next-holiday').textContent = holiday.days === 0 ? pick(`Сегодня: ${holiday.name.ru}`, `Bugun: ${holiday.name.uz}`, `Today: ${holiday.name.en}`)
+      : pick(`Ближайший: ${holiday.name.ru}, через ${holiday.days} ${russian(holiday.days, 'день', 'дня', 'дней')}`, `Eng yaqini: ${holiday.name.uz}, ${holiday.days} kundan keyin`, `Next: ${holiday.name.en}, in ${holiday.days} ${holiday.days === 1 ? 'day' : 'days'}`);
+    $('next-holiday').hidden = false;
+    const tick = () => { $('clock').textContent = new Intl.DateTimeFormat('ru-RU', { hour:'2-digit', minute:'2-digit', timeZone:'Asia/Tashkent' }).format(new Date()); };
+    tick();
+    setInterval(tick, 20_000);
+    field.addEventListener('input', renderPrice);
+    field.addEventListener('change', () => { const value = readAmount(field.value); if (value !== null) field.value = f(Math.round(value)); });
+    currency.addEventListener('change', renderPrice);
+    country.addEventListener('change', renderCountry);
+    for (const control of [field, currency, country]) control.disabled = false;
+    renderPrice();
+    renderCountry();
+    fetchPublishedCatalog('highlights').then(published => {
+      const fresh = published.filter(entry => Array.isArray(entry?.series)).map(entry => ({ ...entry, series:entry.series.slice(-1) }));
+      fx = applyPublishedEntries(fx, fresh, { annualIndex:true });
+      renderPrice();
+    });
+  }
+</script>

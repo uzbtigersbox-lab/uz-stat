@@ -12,7 +12,7 @@ export const copy = {
     highlightsNote:'Latest figures and changes over time.', viewData:'Data table', indicatorDetails:'About this indicator',
     period:'Period', value:'Value', retrieved:'Retrieved', source:'Source', download:'Download CSV',
     sourceIntro:'We check the National Statistics Committee, Central Bank and World Bank daily. We update sports results separately using Olympedia and IPC archives.',
-    disclaimer:'An independent project. Each indicator includes its source and observation period.',
+    disclaimer:'An independent project, not affiliated with any government body. Each indicator includes its source and observation period.',
     skip:'Skip to content', language:'Language', theme:'Switch colour theme', chartTitle:'Change over time',
     themeNames:{ population:'Population', gdp:'Economy', inflation:'Prices' },
   },
@@ -46,7 +46,7 @@ export const copy = {
     source: 'Manba',
     download: 'CSV yuklab olish',
     sourceIntro: 'Milliy statistika qoʻmitasi, Markaziy bank va Jahon bankining ochiq maʼlumotlari har kuni tekshiriladi. Sport natijalari Olympedia va IPC arxivlari asosida alohida yangilanadi.',
-    disclaimer: 'Mustaqil loyiha. Har bir koʻrsatkich uchun manba va kuzatuv davri berilgan.',
+    disclaimer: 'Mustaqil loyiha, davlat organlariga aloqador emas. Har bir koʻrsatkich uchun manba va kuzatuv davri berilgan.',
     skip: 'Asosiy mazmunga oʻtish',
     language: 'Sahifa tili',
     theme: 'Rang mavzusini almashtirish',
@@ -83,7 +83,7 @@ export const copy = {
     source: 'Источник',
     download: 'Скачать CSV',
     sourceIntro: 'Ежедневно проверяем данные Национального комитета по статистике, Центрального банка и Всемирного банка. Спортивные результаты обновляем отдельно по архивам Olympedia и IPC.',
-    disclaimer: 'Независимый проект. У каждого показателя указаны источник и период наблюдения.',
+    disclaimer: 'Независимый проект, не связанный с государственными органами. У каждого показателя указаны источник и период наблюдения.',
     skip: 'Перейти к основному содержимому',
     language: 'Язык страницы',
     theme: 'Переключить цветовую тему',
@@ -98,19 +98,27 @@ export const numberLocale = {
   uz: 'ru-RU',
   ru: 'ru-RU',
 };
-const formats = Object.fromEntries(Object.entries({ en:'en-GB', uz: 'uz-Latn-UZ', ru: 'ru-RU' }).map(([lang, locale]) => [lang, {
-  value: new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2 }),
-  change: new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
-  month: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }),
-  day: new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: lang === 'en' ? 'short' : '2-digit', day: lang === 'en' ? 'numeric' : '2-digit' }),
-}]));
+const locales = { en:'en-GB', uz:'uz-Latn-UZ', ru:'ru-RU' };
+const makers = {
+  value:lang => new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2 }),
+  change:lang => new Intl.NumberFormat(numberLocale[lang], { maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
+  month:lang => new Intl.DateTimeFormat(locales[lang], { timeZone: 'UTC', year: 'numeric', month: 'long' }),
+  day:lang => new Intl.DateTimeFormat(locales[lang], { timeZone: 'UTC', year: 'numeric', month: lang === 'en' ? 'short' : '2-digit', day: lang === 'en' ? 'numeric' : '2-digit' }),
+};
+// Formatters are slow to create on phones, so each one is made on first use.
+const made = new Map();
+function formatter(kind, lang) {
+  const key = kind + (Object.hasOwn(locales, lang) ? lang : 'ru');
+  if (!made.has(key)) made.set(key, makers[kind](key.slice(kind.length)));
+  return made.get(key);
+}
 
 export function formatValue(value, lang) {
-  return (formats[lang] ?? formats.ru).value.format(value);
+  return formatter('value', lang).format(value);
 }
 
 export function formatChange(value, lang) {
-  return (formats[lang] ?? formats.ru).change.format(value);
+  return formatter('change', lang).format(value);
 }
 
 export function formatPeriod(period, lang) {
@@ -122,8 +130,7 @@ export function formatPeriod(period, lang) {
     return year + '-yil ' + label;
   }
   const date = new Date(`${period.length === 7 ? `${period}-01` : period}T00:00:00Z`);
-  const format = formats[lang] ?? formats.ru;
-  return (period.length === 7 ? format.month : format.day).format(date);
+  return formatter(period.length === 7 ? 'month' : 'day', lang).format(date);
 }
 
 export function formatObservationPeriod(period, lang, frequency) {

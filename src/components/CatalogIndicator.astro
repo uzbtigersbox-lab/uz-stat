@@ -2,21 +2,28 @@
 import { catalog, regional } from '../snapshots.mjs';
 import { annualGaps, catalogCopy, getYears } from '../catalog.mjs';
 import { copy, formatPeriod } from '../content.mjs';
-import { amount, numberParts, displayUnit, observationDate, observationLabel, sourceUnitNote } from '../display.mjs';
+import { amount, isLarge, numberParts, displayUnit, observationDate, observationLabel, sourceUnitNote } from '../display.mjs';
 import Icon from './Icon.astro';
 import FullNumbers from './FullNumbers.astro';
 import Layout from './Layout.astro';
 import Trend from './Trend.astro';
-import { comparableTrend } from '../trend.mjs';
+import Converter from './Converter.astro';
+import { comparable } from '../compare.mjs';
+import { comparableTrend, trendRanges, yearsText } from '../trend.mjs';
+import { datasetSchema, headline as heading, keyFacts, pageDescription, pageTitle } from '../insights.mjs';
+import { compareRegions } from '../regions.mjs';
 
 const { entry, lang } = Astro.props;
 const t = catalogCopy[lang];
 const shared = copy[lang];
 const base = import.meta.env.BASE_URL;
-const catalogPath = `${base}${lang === 'uz' ? '' : lang + '/'}catalog/`;
+const home = `${base}${lang === 'uz' ? '' : lang + '/'}`;
+const catalogPath = `${home}catalog/`;
+const currency = entry.id.startsWith('cbu-') ? entry.id.slice(4).toUpperCase() : '';
 const latest = entry.series.at(-1);
 const gaps = annualGaps(entry.series);
 const trend = comparableTrend(entry);
+const ranges = trendRanges(trend.series);
 const headline = numberParts(entry, latest.value, lang);
 const related = catalog.entries.filter(item =>
   item.inputs?.some(input => input.id === entry.id) ||
@@ -24,72 +31,82 @@ const related = catalog.entries.filter(item =>
   (entry.id === 'siat-monthly-trade-turnover-ytd' && item.id.startsWith('calc-monthly-')) ||
   (entry.id.endsWith('-population') && entry.category === 'population' &&
     ['calc-urban-share','calc-rural-share','calc-natural-increase'].includes(item.id)));
-const regionalId = regional.indicators.find(item => 'siat-' + item.id === entry.id)?.id;
+const metric = regional.indicators.find(item => 'siat-' + item.id === entry.id);
+const regionalId = metric?.id;
+const regionPoint = metric?.series.at(-1);
+const ranking = metric ? compareRegions(regional.regions, regionPoint.values, lang) : [];
+const extremes = ranking.length ? [
+  [{ru:'Самые высокие значения',uz:'Eng yuqori qiymatlar',en:'Highest values'}[lang], ranking.slice(0,3)],
+  [{ru:'Самые низкие значения',uz:'Eng past qiymatlar',en:'Lowest values'}[lang], ranking.slice(-3).reverse()],
+] : [];
+const facts = keyFacts(entry, lang);
+const topic = catalog.entries.filter(item => item.category === entry.category);
+const position = topic.indexOf(entry);
+const shown = new Set([...(entry.inputs ?? []), ...related].map(item => item.id));
+// Series about the same thing come first: siat-gdp and siat-real-gdp-growth share "gdp".
+const words = new Set(entry.id.split('-').slice(1));
+const closeness = (item: { id: string }) => item.id.split('-').slice(1).filter(word => words.has(word)).length;
+const neighbours = [...topic.slice(position + 1), ...topic.slice(0, position)].filter(item => !shown.has(item.id))
+  .sort((a, b) => closeness(b) - closeness(a)).slice(0, 6);
+const about = entry.id === 'siat-quarterly-population' && lang !== 'en'
+  ? (lang === 'ru' ? 'Оценка на первое число после конца квартала. Например, IV квартал 2025 года показывает население на 1 января 2026 года.' : 'Aholi soni chorak tugaganidan keyingi birinchi kun uchun hisoblangan. Masalan, 2025-yil IV choragi 2026-yil 1-yanvardagi aholi sonini koʻrsatadi.')
+  : entry.notes?.[lang];
 const regionPath = `${base}${lang === 'uz' ? '' : lang + '/'}regions/?indicator=${regionalId}`;
-const description = [entry.title[lang], displayUnit(entry, lang), entry.source.name[lang], t.compareYears, shared.download].join(' · ');
+const name = heading(entry, lang);
+const absolute = path => Astro.site && new URL(path, Astro.site).href;
+const schema = Astro.site && [datasetSchema(entry, lang, absolute(`${catalogPath}${entry.id}/`), absolute(`${base}data/catalog/${entry.id}.csv`)), {
+  '@context':'https://schema.org', '@type':'BreadcrumbList', itemListElement:[
+    {'@type':'ListItem', position:1, name:t.title, item:absolute(catalogPath)},
+    {'@type':'ListItem', position:2, name:name ?? entry.title[lang], item:absolute(`${catalogPath}${entry.id}/`)},
+  ],
+}];
 ---
-<Layout lang={lang} title={entry.title[lang]} description={description} page={`catalog/${entry.id}`}>
+<Layout lang={lang} title={pageTitle(entry, lang)} description={pageDescription(entry, lang)} schema={schema} page={`catalog/${entry.id}`}>
   <section class="catalog" data-indicator data-lang={lang}>
     <header class="report-heading">
       <div>
-        <a href={catalogPath} data-catalog-back>{t.title}</a>
-        <h1>{entry.title[lang]}</h1>
-        <p>{entry.source.name[lang]} · {displayUnit(entry, lang)}</p>
+        <a href={catalogPath} data-catalog-back>{t.title}</a><a href={`${home}topics/${entry.category}/`}>{t.categories[entry.category]}</a>
+        <h1>{name ?? entry.title[lang]}</h1>
+        <p>{name && `${entry.title[lang]} · `}{entry.source.name[lang]} · {displayUnit(entry, lang)}</p>
       </div>
       {regionalId && <a class="catalog-csv" data-region-link href={regionPath}><Icon name="region" size={18}/>{t.goRegion}</a>}
     </header>
     <p class="status-note" data-unavailable hidden role="status">{t.unavailable}</p>
-    <section class="year-comparison" aria-labelledby="comparison-heading" data-comparison hidden>
-      <div class="number-heading">
-        <h2 id="comparison-heading">{t.compareYears}</h2>
-        <FullNumbers lang={lang} />
-      </div>
-      <div class="comparison-controls">
-        <label class="indicator-year">{entry.id === 'siat-quarterly-population' ? (lang === 'en' ? 'Year of quarter' : lang === 'ru' ? 'Год квартала' : 'Chorak yili') : t.year} <select data-history-year>
-          <option value="">{t.allYears}</option>
-          {getYears([entry]).map(year => <option value={year}>{year}</option>)}
-        </select></label>
-        <label class="indicator-year">{t.compareWith} <select data-compare-year>
-          <option value="">{t.noComparison}</option>
-        </select></label>
-      </div>
-      <div aria-live="polite" aria-atomic="true">
-        <p class="comparison-note" data-comparison-note hidden></p>
-        <dl class="comparison-values" data-comparison-values hidden>
-          <div><dt><time data-baseline-period></time></dt><dd data-baseline-value></dd></div>
-          <div><dt><time data-current-period></time></dt><dd data-current-value></dd></div>
-          <div><dt>{t.difference}</dt><dd data-difference></dd></div>
-          <div data-relative-cell hidden><dt>{t.relativeChange}</dt><dd data-relative></dd></div>
-        </dl>
-      </div>
-      <a class="catalog-csv" data-comparison-csv download hidden>{t.downloadComparison}</a>
-    </section>
     <div class="catalog-indicator-body">
       <div class="catalog-figure">
+        <div class="figure-heading">
         <div aria-live="polite" aria-atomic="true">
           <p class="catalog-latest"><span data-latest-label>{t.latestFigure}</span> · <time data-latest-period datetime={observationDate(entry, latest.period)}>{observationLabel(entry, latest.period, lang)}</time></p>
           <strong data-latest-value>{headline.number}</strong><span data-unit>{[headline.scale, displayUnit(entry, lang)].filter(Boolean).join(' ')}</span>
         </div>
-        {entry.cumulative && <div class="chart-mode" role="group" aria-label={shared.chartTitle} hidden>
+        <FullNumbers lang={lang} late={entry.series.some(point => isLarge(entry, point.value))} />
+        </div>
+        <div class="chart-tools">
+        <div class="chart-mode" data-ranges role="group" aria-label={{ru:'Период на графике',uz:'Grafikdagi davr',en:'Chart period'}[lang]} hidden={ranges.length < 2} data-js>{ranges.map(count => <button type="button" data-range={count} aria-pressed={String(!count)}>{count ? yearsText(count, lang) : t.allYears}</button>)}</div>
+        {entry.cumulative && <div class="chart-mode" data-modes role="group" aria-label={shared.chartTitle} data-js>
           <button type="button" data-mode="matching" aria-pressed="true">{lang === 'ru' ? 'Тот же период по годам' : lang === 'en' ? 'Same period each year' : 'Har yili bir xil davr'}</button>
           <button type="button" data-mode="all" aria-pressed="false">{lang === 'ru' ? 'Все периоды' : lang === 'en' ? 'All periods' : 'Barcha davrlar'}</button>
         </div>}
+        <button type="button" class="tool-button" data-save-chart data-js><Icon name="download" size={17}/>{{ru:'Картинка PNG',uz:'PNG rasm',en:'PNG image'}[lang]}</button>
+        </div>
         <div data-built-chart>
           <Trend indicator={trend} lang={lang} />
-          <div class="chart-scale" aria-hidden="true">
-            <span>{observationLabel(entry, trend.series[0].period, lang)}</span>
-            <span>{observationLabel(entry, latest.period, lang)}</span>
-          </div>
+          <p class="chart-tip" aria-hidden="true" hidden><span></span><strong></strong></p>
         </div>
-        <div class="chart-reader" hidden>
+        <div class="chart-reader" data-js>
           <label for="observation">{t.explore}</label>
-          <output for="observation"></output>
+          <output for="observation">{observationLabel(entry, latest.period, lang)}</output>
           <input type="range" id="observation" min="0" step="1" />
         </div>
-        {entry.id === 'siat-quarterly-population' && lang !== 'en'
-          ? <p>{lang === 'ru' ? 'Оценка на первое число после конца квартала. Например, IV квартал 2025 года показывает население на 1 января 2026 года.' : 'Aholi soni chorak tugaganidan keyingi birinchi kun uchun hisoblangan. Masalan, 2025-yil IV choragi 2026-yil 1-yanvardagi aholi sonini koʻrsatadi.'}</p>
-          : entry.notes?.[lang] && <p>{entry.notes[lang]}</p>}
       </div>
+      <section class="panel indicator-about">
+        <h2>{{ru:'Коротко о показателе',uz:'Koʻrsatkich haqida qisqacha',en:'At a glance'}[lang]}</h2>
+        {about && <p>{about}</p>}
+        <dl class="comparison-values key-facts" data-facts>
+          {facts.map(fact => <div><dt>{fact.title}</dt><dd>{fact.value}</dd><dd class="fact-note">{fact.note}</dd></div>)}
+        </dl>
+        {comparable(entry) && <a class="share-more" href={`${home}compare/?s=${entry.id}`}>{{ru:'Сравнить с другими показателями',uz:'Boshqa koʻrsatkichlar bilan taqqoslash',en:'Compare with other indicators'}[lang]} →</a>}
+      </section>
       <div class="catalog-table-panel">
         <h2>{t.history}</h2>
         {entry.series[0].period.length === 4 && <p class="region-attribution" data-gaps hidden={!gaps}>
@@ -107,7 +124,41 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
         <p data-empty hidden>{t.missingYear}</p>
         <a class="source-links catalog-csv" data-csv href={`${base}data/catalog/${entry.id}.csv`} download><Icon name="download" size={18}/>{shared.download}</a>
       </div>
+      <div class="indicator-side">
+      <section class="year-comparison" aria-labelledby="comparison-heading" data-comparison data-js>
+        <h2 id="comparison-heading">{t.compareYears}</h2>
+        <div class="comparison-controls">
+          <label class="indicator-year">{entry.id === 'siat-quarterly-population' ? (lang === 'en' ? 'Year of quarter' : lang === 'ru' ? 'Год квартала' : 'Chorak yili') : t.year} <select data-history-year>
+            <option value="">{t.allYears}</option>
+            {getYears([entry]).map(year => <option value={year}>{year}</option>)}
+          </select></label>
+          <label class="indicator-year">{t.compareWith} <select data-compare-year>
+            <option value="">{t.noComparison}</option>
+          </select></label>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <p class="comparison-note" data-comparison-note hidden></p>
+          <dl class="comparison-values" data-comparison-values hidden>
+            <div><dt><time data-baseline-period></time></dt><dd data-baseline-value></dd></div>
+            <div><dt><time data-current-period></time></dt><dd data-current-value></dd></div>
+            <div><dt>{t.difference}</dt><dd data-difference></dd></div>
+            <div data-relative-cell hidden><dt>{t.relativeChange}</dt><dd data-relative></dd></div>
+          </dl>
+        </div>
+        <p class="comparison-hint" data-comparison-hint>{{ru:'Выберите второй год, чтобы увидеть разницу и изменение в процентах.',uz:'Farq va foizdagi oʻzgarishni koʻrish uchun ikkinchi yilni tanlang.',en:'Pick a second year to see the difference and percentage change.'}[lang]}</p>
+        <a class="catalog-csv" data-comparison-csv download hidden>{t.downloadComparison}</a>
+      </section>
+      {currency && <Converter lang={lang} currency={currency} />}
+      </div>
     </div>
+    {metric && <section class="panel indicator-regions">
+      <div class="panel-heading"><h2>{{ru:'По регионам',uz:'Hududlar boʻyicha',en:'By region'}[lang]} · {observationLabel(metric, regionPoint.period, lang)}</h2><a href={regionPath}>{t.goRegion} →</a></div>
+      <div class="region-extremes">
+        {extremes.map(([label, rows]) => <div><h3>{label}</h3><ol>
+          {rows.map(row => <li><a href={`${catalogPath.replace(/catalog\/$/, 'regions/')}${row.id}/`}>{row.name}</a><span>{amount(metric, row.value, lang)} {displayUnit(metric, lang)}</span></li>)}
+        </ol></div>)}
+      </div>
+    </section>}
     {(entry.inputs || related.length > 0) && <section class="panel related-data">
       <h2>{entry.inputs ? {ru:'Данные для расчёта',uz:'Hisoblash uchun maʼlumotlar',en:'Data used in this calculation'}[lang]
         : {ru:'Связанные показатели',uz:'Bogʻliq koʻrsatkichlar',en:'Related indicators'}[lang]}</h2>
@@ -117,6 +168,10 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
           {entry.inputs && <a href={item.url}>{shared.source} · SIAT ↗</a>}
         </li>)}</ul>
     </section>}
+    {neighbours.length > 0 && <nav class="panel related-data" aria-label={t.categories[entry.category]}>
+      <div class="panel-heading"><h2>{{ru:'Ещё по теме',uz:'Shu mavzuda',en:'More on this topic'}[lang]}</h2><a href={`${home}topics/${entry.category}/`}>{t.categories[entry.category]} →</a></div>
+      <ul class="topic-links">{neighbours.map(item => <li><a href={catalogPath + item.id + '/'}>{item.title[lang]}</a></li>)}</ul>
+    </nav>}
     <p class="region-attribution">{shared.source} · <a href={entry.source.url}>{entry.source.name[lang]}</a>
       {entry.source_updated_at && <span> · {lang === 'ru' ? 'Выпуск WDI' : lang === 'en' ? 'WDI release' : 'WDI nashri'} · <time data-release datetime={entry.source_updated_at}>{formatPeriod(entry.source_updated_at, lang)}</time></span>}
       {' · '}{shared.retrieved} · <time data-retrieved datetime={entry.retrieved_at}>{formatPeriod(entry.retrieved_at, lang)}</time></p>
@@ -129,8 +184,9 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
   import { annualGaps, applyPublishedEntries, catalogCopy, fetchPublishedSeries, getYears, rowsForYear, setCsvDownload, writeCatalogQuery } from '../catalog.mjs';
   import { formatChange, formatPeriod } from '../content.mjs';
   import { amount, isLarge, numberParts, displayUnit, observationDate, observationLabel, percentagePoints } from '../display.mjs';
-  import { chartGeometry, comparableTrend, updateTrend } from '../trend.mjs';
+  import { chartGeometry, comparableTrend, recentPoints, trendRanges, updateTrend, yearsText } from '../trend.mjs';
   import { compareYears } from '../year-comparison.mjs';
+  import { keyFacts } from '../insights.mjs';
 
   const root = document.querySelector('[data-indicator]');
   if (root instanceof HTMLElement) {
@@ -155,11 +211,26 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
     const checkScale = () => {
       full.parentElement.hidden = !entry.series.some(point => isLarge(entry, point.value));
     };
+    function renderFacts() {
+      const cell = (tag, text, name) => {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        if (name) element.className = name;
+        return element;
+      };
+      root.querySelector('[data-facts]').replaceChildren(...keyFacts(entry, lang).map(fact => {
+        const card = document.createElement('div');
+        card.append(cell('dt', fact.title), cell('dd', fact.value), cell('dd', fact.note, 'fact-note'));
+        return card;
+      }));
+    }
+    if (full.checked) renderFacts();
     checkScale();
     full.addEventListener('change', () => {
       entry.fullNumbers = full.checked;
       const selected = slider.value;
       render();
+      renderFacts();
       slider.value = selected;
       showPoint();
       renderComparison();
@@ -179,9 +250,14 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
     const reader = root.querySelector('.chart-reader');
     const slider = reader.querySelector('input');
     const output = reader.querySelector('output');
-    const mode = root.querySelector('.chart-mode');
+    const mode = root.querySelector('[data-modes]');
     const historyPanel = root.querySelector('.catalog-history');
+    const ranges = root.querySelector('[data-ranges]');
+    const save = root.querySelector('[data-save-chart]');
+    const tip = chart.querySelector('.chart-tip');
+    const plot = chart.querySelector('svg');
     let matching = true;
+    let range = 0, drawnSeries, drawnTrend, chartWidth = 0;
     let shown, coordinates, rowIndices;
     let selectedRow;
     function showPoint() {
@@ -211,7 +287,21 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
         line.setAttribute('y1',cy);
       }
     }
-    function resetReader(series, redraw = true) {
+    function drawRanges(series) {
+      const options = trendRanges(series);
+      if (!options.includes(range)) range = 0;
+      ranges.hidden = options.length < 2;
+      ranges.replaceChildren(...options.map(count => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.range = String(count);
+        button.setAttribute('aria-pressed', String(count === range));
+        button.textContent = count ? yearsText(count, lang) : t.allYears;
+        return button;
+      }));
+    }
+    function resetReader(series) {
+      drawnSeries = series;
       const all = { ...entry, series };
       const yearly = comparableTrend(all);
       if (mode) {
@@ -220,9 +310,14 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
           button.setAttribute('aria-pressed', String((button.dataset.mode === 'matching') === matching));
         }
       }
-      const trend = matching ? yearly : all;
-      const geometry = chartGeometry(trend, lang);
-      if (redraw) updateTrend(chart, trend, lang, geometry);
+      const whole = matching ? yearly : all;
+      drawRanges(whole.series);
+      const trend = { ...whole, series:recentPoints(whole.series, range) };
+      drawnTrend = trend;
+      chartWidth = Math.round(chart.clientWidth);
+      const geometry = chartGeometry(trend, lang, chartWidth || undefined);
+      updateTrend(chart, trend, lang, geometry);
+      tip.hidden = true;
       shown = trend.series;
       // The table always contains all observations in reverse chronological order.
       const indices = new Map(series.map((point, index) => [point.period, series.length - index - 1]));
@@ -234,7 +329,6 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
       showPoint();
     }
     slider.addEventListener('input', showPoint);
-    const plot = chart.querySelector('svg');
     function readChart(event) {
       if (coordinates.length < 2) return;
       const transform = plot.getScreenCTM();
@@ -246,16 +340,53 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
         slider.value = String(index);
         showPoint();
       }
+      const point = shown[index];
+      tip.firstElementChild.textContent = observationLabel(entry, point.period, lang);
+      tip.lastElementChild.textContent = `${amount(entry, point.value, lang)} ${displayUnit(entry, lang)}`;
+      tip.hidden = false;
+      const [px, py] = coordinates[index];
+      const half = tip.offsetWidth / 2;
+      tip.style.left = Math.min(Math.max(px, half), chart.clientWidth - half) + 'px';
+      const above = py - tip.offsetHeight - 14;
+      tip.style.top = (above >= 0 ? above : py + 14) + 'px';
     }
     plot.addEventListener('pointermove',readChart);
     plot.addEventListener('pointerdown',readChart);
+    plot.addEventListener('pointerleave',() => { tip.hidden = true; });
+    ranges.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      range = Number(button.dataset.range);
+      resetReader(drawnSeries);
+      ranges.querySelector('[aria-pressed=true]')?.focus();
+    });
+    new ResizeObserver(() => {
+      if (Math.abs(chart.clientWidth - chartWidth) < 2) return;
+      const selected = slider.value;
+      resetReader(drawnSeries);
+      slider.value = selected;
+      showPoint();
+    }).observe(chart);
+    save.hidden = false;
+    save.addEventListener('click', async () => {
+      const { saveChart, imageChartWidth } = await import('../chart-image.mjs');
+      const holder = document.createElement('div');
+      holder.append(plot.cloneNode(true));
+      updateTrend(holder, drawnTrend, lang, chartGeometry(drawnTrend, lang, imageChartWidth));
+      holder.querySelector('.trace').remove();
+      const [from, to] = [shown[0], shown.at(-1)].map(point => observationLabel(entry, point.period, lang));
+      saveChart(holder.firstElementChild, chart, {
+        title:entry.title[lang], subtitle:`${from} — ${to} · ${displayUnit(entry, lang)}`,
+        source:entry.source.name[lang], filename:`${entry.id}-${lang}.png`,
+      });
+    });
     mode?.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button || button.getAttribute('aria-pressed') === 'true') return;
       matching = button.dataset.mode === 'matching';
       resetReader(rowsForYear(entry.series, year.value));
     });
-    resetReader(entry.series, false);
+    resetReader(entry.series);
     const effectiveYear = () => year.value || entry.series.at(-1).period.slice(0, 4);
 
     function setYearOptions(preferred) {
@@ -276,6 +407,7 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
       comparisonValues.hidden = !pair;
       comparisonCsv.hidden = !pair;
       comparisonNote.hidden = !comparison.value;
+      root.querySelector('[data-comparison-hint]').hidden = Boolean(comparison.value);
       comparisonNote.textContent = pair ? t.comparisonPeriod : t.noCommonPeriod;
       if (!pair) {
         if (comparisonCsv.href.startsWith('blob:')) URL.revokeObjectURL(comparisonCsv.href);
@@ -415,10 +547,12 @@ const description = [entry.title[lang], displayUnit(entry, lang), entry.source.n
       }
       retrieved.dateTime = entry.retrieved_at;
       retrieved.textContent = formatPeriod(entry.retrieved_at, lang);
+      if (entry.id.startsWith('cbu-')) document.dispatchEvent(new CustomEvent('rates', { detail:[entry] }));
       if (entry.series !== built.series) {
         setYearOptions(requestedYear);
         setComparisonOptions(requestedComparison);
         render();
+        renderFacts();
         renderComparison();
       }
       if (requestedYear !== year.value || requestedComparison !== comparison.value) {

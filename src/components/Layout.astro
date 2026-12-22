@@ -1,16 +1,33 @@
 ---
 import { copy, projectName } from '../content.mjs';
 import { sportCopy } from '../sports.mjs';
+import { hasPreview } from '../preview.mjs';
 import Icon from './Icon.astro';
 import Reports from './Reports.astro';
 import '../styles/site.css';
 
-const { lang, title, description, page = '' } = Astro.props;
+const { lang, title, description, page = '', schema } = Astro.props;
 const t = copy[lang];
 const feedback = 'https://t.me/obrashenia_idei_2612_bot';
 const base = import.meta.env.BASE_URL;
 const home = { uz: base, ru: `${base}ru/`, en: `${base}en/` };
+const own = hasPreview(page);
 const suffix = page ? `${page}/` : '';
+const mainLinks = [
+  { path:'me', match:/^me$/, ru:'Вы в цифрах', uz:'Siz raqamlarda', en:'You in numbers' },
+  { path:'money', match:/^money$/, ru:'Мои деньги', uz:'Mening pulim', en:'My money' },
+  { path:'visitors', match:/^visitors$/, ru:'Гостям', uz:'Mehmonlarga', en:'Visitors' },
+  { path:'catalog', match:/^(catalog|topics)/, ru:'Каталог', uz:'Katalog', en:'Catalogue' },
+  { path:'regions', match:/^regions/, ru:'Регионы', uz:'Hududlar', en:'Regions' },
+  { path:'countries', match:/^countries$/, ru:'Страны', uz:'Mamlakatlar', en:'Countries' },
+];
+const moreLinks = [
+  { path:'versus', match:/^versus$/, ru:'Два региона рядом', uz:'Ikki hudud yonma-yon', en:'Two regions side by side' },
+  { path:'draw', match:/^draw$/, ru:'Нарисуйте график', uz:'Grafikni chizing', en:'Draw the chart' },
+  { path:'people', match:/^people$/, ru:'100 человек', uz:'100 kishi', en:'100 people' },
+  { path:'compare', match:/^compare$/, ru:'Сравнить показатели', uz:'Koʻrsatkichlarni taqqoslash', en:'Compare indicators' },
+  { path:'sports', match:/^sports/, ru:sportCopy.ru.nav, uz:sportCopy.uz.nav, en:sportCopy.en.nav },
+];
 const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${home.en}${suffix}` };
 ---
 <!doctype html>
@@ -25,9 +42,14 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
     <meta property="og:title" content={`${title} · ${projectName}`} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
     {Astro.site && (
       <>
         <meta property="og:url" content={new URL(route[lang], Astro.site)} />
+        <meta property="og:image" content={new URL(base + (own ? `og/${lang}/${page}.jpg` : `og-${lang}.jpg`), Astro.site)} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={`${projectName} · ${own ? title : t.title}`} />
         <meta property="og:site_name" content={projectName} />
         <meta property="og:locale" content={lang === 'en' ? 'en_GB' : lang === 'ru' ? 'ru_RU' : 'uz_UZ'} />
         <link rel="alternate" hreflang="x-default" href={new URL(route.uz, Astro.site)} />
@@ -37,10 +59,37 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
         <link rel="alternate" hreflang="ru" href={new URL(route.ru, Astro.site)} />
       </>
     )}
+    <link rel="manifest" href={`${base}app-${lang}.webmanifest`} />
+    <link rel="apple-touch-icon" href={`${base}icons/apple-touch-icon.png`} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    {schema && [schema].flat().map(item => <script is:inline type="application/ld+json" set:html={JSON.stringify(item).replaceAll('<', '\\u003c')}></script>)}
     <title>{title} · {projectName}</title>
     <script is:inline>
       document.documentElement.classList.add('interactive');
+      // Controls are visible before the page script is ready. Early choices are kept and repeated once it is.
+      {
+        const early = [];
+        const keep = event => {
+          const control = event.target.closest?.(event.type === 'click' ? 'main button' : 'main select, main input');
+          if (!control) return;
+          if (event.type === 'click') early.push(() => control.click());
+          else {
+            const { value, checked } = control, { type } = event;
+            early.push(() => {
+              if (value !== undefined && control.type !== 'file') control.value = value;
+              if (checked !== undefined) control.checked = checked;
+              control.dispatchEvent(new Event(type, { bubbles:true }));
+            });
+          }
+        };
+        const kinds = ['click', 'input', 'change'];
+        for (const kind of kinds) document.addEventListener(kind, keep, true);
+        // Module scripts run just before this event.
+        document.addEventListener('DOMContentLoaded', () => {
+          for (const kind of kinds) document.removeEventListener(kind, keep, true);
+          for (const repeat of early) repeat();
+        }, { once:true });
+      }
       try {
         const saved = localStorage.getItem('uz-stat-theme');
         if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
@@ -49,7 +98,7 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
     <link rel="stylesheet" href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/stats.css'} />
     <script is:inline defer src={import.meta.env.BASE_URL.replace(/\/$/, '') + '/stats.js'}></script>
   </head>
-  <body>
+  <body data-base={base}>
     <a class="skip-link" href="#main">{t.skip}</a>
     <header class="masthead">
       <div class="container masthead-inner">
@@ -58,12 +107,12 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
           <span>Oʻz<span>Statistika</span></span>
         </a>
         <nav id="main-menu" class="section-links" aria-label={t.navigation}>
-          <a href={home[lang]} aria-current={!page ? 'page' : undefined}>{t.home}</a>
-          <a href={home[lang] + 'catalog/'} aria-current={page.startsWith('catalog') ? 'page' : undefined}>{lang === 'en' ? 'Catalogue' : lang === 'ru' ? 'Каталог' : 'Katalog'}</a>
-          <a href={home[lang] + 'people/'} aria-current={page === 'people' ? 'page' : undefined}>{lang === 'ru' ? '100 человек' : lang === 'en' ? '100 people' : '100 kishi'}</a>
-          <a href={home[lang] + 'regions/'} aria-current={page === 'regions' ? 'page' : undefined}>{t.regions}</a>
-          <a href={home[lang] + 'sports/'} aria-current={page.startsWith('sports') ? 'page' : undefined}>{sportCopy[lang].nav}</a>
-          <a href={home[lang] + 'sources/'} aria-current={page === 'sources' ? 'page' : undefined}>{t.sources}</a>
+          <a class="home-link" href={home[lang]} aria-current={!page ? 'page' : undefined}>{t.home}</a>
+          {mainLinks.map(item => <a href={home[lang] + item.path + '/'} aria-current={item.match.test(page) ? 'page' : undefined}>{item[lang]}</a>)}
+          <details class="more-links" data-more-links>
+            <summary data-current={moreLinks.some(item => item.match.test(page)) ? '' : undefined}>{{ru:'Ещё',uz:'Yana',en:'More'}[lang]}<Icon name="chevron" size={15} /></summary>
+            <div>{moreLinks.map(item => <a href={home[lang] + item.path + '/'} aria-current={item.match.test(page) ? 'page' : undefined}>{item[lang]}</a>)}</div>
+          </details>
         </nav>
         <div class="tools">
           <details class="languages">
@@ -83,13 +132,32 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
       </div>
     </header>
     <main id="main" class="container"><slot /></main>
-    {['', 'regions', 'people'].includes(page) || page.startsWith('catalog') ? <Reports lang={lang} home={home[lang]} feedback={feedback} /> : null}
+    {['', 'people'].includes(page) || /^(catalog|topics|compare|countries|regions)/.test(page) ? <Reports lang={lang} home={home[lang]} feedback={feedback} /> : null}
     <footer class="footer"><div class="container">
       <a class="brand" href={home[lang]}><img src={base + 'favicon.svg'} width="32" height="32" alt="" />{projectName}</a>
-      <p>{t.disclaimer}</p><a href={home[lang] + 'sources/'}>{t.sourcesPage}</a>
+      <p>{t.disclaimer}</p>
+      <nav class="footer-links" aria-label={{ru:'Служебные ссылки',uz:'Xizmat havolalari',en:'Site information'}[lang]}>
+      <a href={home[lang] + 'sources/'}>{t.sourcesPage}</a>
+      <a href={home[lang] + 'privacy/'} data-privacy>{{ru:'Конфиденциальность',uz:'Maxfiylik',en:'Privacy'}[lang]}</a>
       <a href={feedback} target="_blank" rel="noopener noreferrer">{lang === 'ru' ? 'Предложения и проблемы' : lang === 'uz' ? 'Taklif va muammolar' : 'Feedback and issues'} · Telegram</a>
+      <button type="button" class="install" data-install hidden>{{ru:'Установить на телефон или компьютер',uz:'Telefon yoki kompyuterga oʻrnatish',en:'Install on your device'}[lang]}</button>
+      </nav>
     </div></footer>
     <script>
+      // Opened pages stay available without a connection.
+      if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+        const base = document.body.dataset.base;
+        addEventListener('load', () => navigator.serviceWorker.register(`${base}sw.js`, { scope:base }).catch(() => {}));
+      }
+      const install = document.querySelector<HTMLButtonElement>('[data-install]')!;
+      addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        install.hidden = false;
+        install.onclick = () => {
+          install.hidden = true;
+          (event as Event & { prompt: () => void }).prompt();
+        };
+      });
       const menu = document.querySelector<HTMLButtonElement>('.menu-toggle')!;
       const languages = document.querySelector<HTMLDetailsElement>('.languages')!;
       languages.addEventListener('toggle', () => {
@@ -99,7 +167,10 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
           link.hash = location.hash;
         }
       });
+      const more = document.querySelector<HTMLDetailsElement>('[data-more-links]')!;
       const setMenu = (open: boolean) => {
+        // The phone menu lists everything at once.
+        more.open = open;
         menu.setAttribute('aria-expanded', String(open));
         document.querySelector('.section-links')?.classList.toggle('is-open', open);
       };
@@ -108,11 +179,13 @@ const route = { uz: `${home.uz}${suffix}`, ru: `${home.ru}${suffix}`, en: `${hom
       document.addEventListener('click', e => {
         if (!(e.target instanceof Element)) return;
         if (!e.target.closest('.languages')) languages.open = false;
+        if (menu.offsetParent === null && !e.target.closest('.more-links')) more.open = false;
         if (!e.target.closest('.menu-toggle, .section-links')) setMenu(false);
       });
       document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (languages.open) languages.querySelector('summary')?.focus();
+        else if (more.open && menu.offsetParent === null) more.querySelector('summary')?.focus();
         if (menu.getAttribute('aria-expanded') === 'true') menu.focus();
         languages.open = false;
         setMenu(false);

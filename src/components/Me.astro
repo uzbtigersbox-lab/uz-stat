@@ -1,0 +1,217 @@
+---
+import life from '../../data/life.json' with { type:'json' };
+import { catalog, regional } from '../snapshots.mjs';
+import { copy, formatPeriod } from '../content.mjs';
+import { firstBirthYear, lifeStory } from '../personal.mjs';
+import { milestonesHtml, pyramidSvg, storyHtml } from '../story.mjs';
+import Icon from './Icon.astro';
+import Layout from './Layout.astro';
+import '../styles/personal.css';
+
+const { lang } = Astro.props;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
+const entries = Object.fromEntries(['siat-births', 'wdi-internet-users'].map(id => {
+  const { series } = catalog.entries.find(entry => entry.id === id);
+  return [id, { series }];
+}));
+const start = 1995;
+const story = lifeStory(life, entries, start);
+const last = life.people.at(-1);
+const max = Math.max(...life.people.flatMap(row => [...row.women, ...row.men]));
+const metric = id => regional.indicators.find(item => item.id === id);
+const national = id => catalog.entries.find(item => item.id === id).series;
+const regions = {
+  names:regional.regions.map(({ id, name }) => ({ id, name:name[lang] })),
+  population:metric('population').series.at(-1), wage:metric('average-wage').series.at(-1), life:metric('life-expectancy').series.at(-1),
+  births:metric('births').series, country:{ wage:national('siat-average-wage').at(-1), life:national('siat-life-expectancy').at(-1) },
+};
+const data = { life:{ people:life.people, births:life.births, life:life.life, fertility:life.fertility }, entries, regions, max };
+const title = pick('Вы в цифрах', 'Siz raqamlarda', 'You in numbers');
+---
+<Layout lang={lang} page="me" title={title} description={pick('Укажите год рождения и узнайте, сколько детей родилось вместе с вами в Узбекистане, кто моложе вас и как изменилась страна за вашу жизнь.', 'Tugʻilgan yilingizni kiriting: siz bilan birga nechta bola tugʻilgani, kim sizdan yosh ekani va umringiz davomida mamlakat qanday oʻzgargani.', 'Enter your year of birth to see how many children were born with you in Uzbekistan, who is younger than you and how the country has changed in your lifetime.')}>
+  <div class="me" data-me={lang}>
+    <header class="report-heading me-heading">
+      <div>
+        <h1>{title}</h1>
+        <p>{pick('Выберите год рождения. Страница расскажет историю страны через вашу жизнь.', 'Tugʻilgan yilingizni tanlang. Sahifa mamlakat tarixini sizning hayotingiz orqali soʻzlab beradi.', 'Choose your year of birth. The page tells the country’s story through your life.')}</p>
+        <form class="birth" data-form>
+          <div class="birth-year">
+            <button type="button" data-step="-1" aria-label={pick('На год раньше', 'Bir yil oldin', 'One year earlier')} disabled>−</button>
+            <output for="birth-year" data-year>{start}</output>
+            <button type="button" data-step="1" aria-label={pick('На год позже', 'Bir yil keyin', 'One year later')} disabled>+</button>
+          </div>
+          <label class="birth-range" for="birth-year">{pick('Год рождения', 'Tugʻilgan yil', 'Year of birth')}
+            <input type="range" id="birth-year" min={firstBirthYear} max={last.year} value={start} disabled /></label>
+          <label class="birth-region">{pick('Ваш регион', 'Hududingiz', 'Your region')}
+            <select data-region disabled><option value="">{pick('Не выбран', 'Tanlanmagan', 'Not selected')}</option>{regions.names.map(region => <option value={region.id}>{region.name}</option>)}</select></label>
+        </form>
+        <p class="private"><Icon name="lock" size={16}/>{pick('Всё считается в вашем браузере. Мы не получаем эти данные.', 'Hammasi brauzeringizda hisoblanadi. Biz bu maʼlumotlarni olmaymiz.', 'Everything is calculated in your browser. We never receive it.')}</p>
+      </div>
+    </header>
+
+    <ul class="story" data-story aria-live="polite" set:html={storyHtml(story, lang)}></ul>
+    <div class="story-actions" data-actions hidden>
+      <button type="button" class="catalog-csv" data-card-save><Icon name="download" size={18}/>{pick('Сохранить картинку', 'Rasmni saqlash', 'Save as a picture')}</button>
+      <button type="button" class="tool-button" data-share><Icon name="share" size={17}/>{pick('Поделиться', 'Ulashish', 'Share')}</button>
+      <span role="status" data-status></span>
+    </div>
+
+    <section class="panel me-region" data-region-panel hidden aria-labelledby="me-region-title">
+      <div class="panel-heading"><h2 id="me-region-title" data-region-name></h2><a data-region-link href={home + 'regions/'}>{pick('Все данные региона', 'Hududning barcha maʼlumotlari', 'All data for the region')} →</a></div>
+      <dl class="facts" data-region-facts></dl>
+    </section>
+
+    <section class="panel pyramid" aria-labelledby="pyramid-title">
+      <div class="panel-heading">
+        <h2 id="pyramid-title">{pick('Ваше место среди всех жителей', 'Barcha aholi orasida sizning oʻrningiz', 'Your place among all residents')}</h2>
+        <button type="button" class="tool-button" data-play hidden>▶ {pick('Показать, как росла страна', 'Mamlakat qanday oʻsganini koʻrish', 'Watch the country grow')}</button>
+      </div>
+      <p class="muted" data-pyramid-note>{pick('Каждая полоса показывает пять лет возраста. Яркая полоса ваша.', 'Har bir chiziq besh yillik yosh guruhini koʻrsatadi. Yorqin chiziq sizniki.', 'Each bar is a five-year age group. The bright one is yours.')}</p>
+      <div class="pyramid-year"><strong data-pyramid-year>{last.year}</strong><span data-pyramid-total></span></div>
+      <div class="pyramid-plot" data-pyramid set:html={pyramidSvg(last, lang, { birthYear:start, max })}></div>
+      <p class="pyramid-reading" data-reading aria-live="polite"></p>
+      <label class="pyramid-slider" data-slider hidden>{pick('Год на диаграмме', 'Diagrammadagi yil', 'Year on the chart')}
+        <input type="range" min={life.people[0].year} max={last.year} value={last.year} data-pyramid-range /></label>
+    </section>
+
+    <section class="panel milestones" aria-labelledby="milestones-title">
+      <h2 id="milestones-title">{pick('Страна в важные годы вашей жизни', 'Hayotingizning muhim yillarida mamlakat', 'The country at key points in your life')}</h2>
+      <table data-milestones set:html={milestonesHtml(story, lang)}></table>
+    </section>
+
+    <nav class="next-tools" aria-label={pick('Другие инструменты', 'Boshqa vositalar', 'Other tools')}>
+      <a class="panel" href={home + 'money/'}><Icon name="wages" size={24}/><b>{pick('Мои деньги', 'Mening pulim', 'My money')}</b><span>{pick('Личная инфляция и проверка зарплаты', 'Shaxsiy inflyatsiya va ish haqini tekshirish', 'Personal inflation and a salary check')}</span></a>
+      <a class="panel" href={home + 'draw/'}><Icon name="pencil" size={24}/><b>{pick('Нарисуйте график', 'Grafikni chizing', 'Draw the chart')}</b><span>{pick('Проверьте, хорошо ли вы знаете страну', 'Mamlakatni qanchalik bilishingizni sinang', 'Test how well you know the country')}</span></a>
+      <a class="panel" href={home + 'people/'}><Icon name="population" size={24}/><b>{pick('100 человек', '100 kishi', '100 people')}</b><span>{pick('Вся страна как сто жителей', 'Butun mamlakat yuz kishi misolida', 'The whole country as a hundred people')}</span></a>
+    </nav>
+    <p class="region-attribution">{pick('Население, продолжительность жизни и рождаемость взяты из рядов Всемирного банка: они начинаются с 1960 года. Число родившихся с 2010 года дал Национальный комитет по статистике, для более ранних лет это оценка. По пересчёту после переписи 2026 года жителей больше, чем в ряду Всемирного банка.', 'Aholi, umr davomiyligi va tugʻilish koeffitsiyenti Jahon banki qatorlaridan olingan: ular 1960-yildan boshlanadi. 2010-yildan keyingi tugʻilganlar soni Milliy statistika qoʻmitasiniki, undan oldingi yillar baholangan. 2026-yilgi aholi roʻyxatidan keyingi qayta hisobga koʻra aholi soni Jahon banki qatoridagidan koʻproq.', 'Population, life expectancy and fertility come from World Bank series that begin in 1960. Births from 2010 are from the National Statistics Committee, earlier years are estimates. The count revised after the 2026 census is higher than the World Bank series.')}
+      {' '}<a href="https://databank.worldbank.org/source/world-development-indicators">World Development Indicators</a> · {copy[lang].retrieved} · <time datetime={life.retrieved_at}>{formatPeriod(life.retrieved_at, lang)}</time></p>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(data)}></script>
+  </div>
+</Layout>
+
+<script>
+  import { formatValue } from '../content.mjs';
+  import { ageLabel } from '../life.mjs';
+  import { firstBirthYear, lifeStory } from '../personal.mjs';
+  import { milestonesHtml, pyramidSvg, storyCards, storyHtml } from '../story.mjs';
+  import { saveFile, shareCard, sharePage } from '../share-card.mjs';
+
+  const root = document.querySelector('[data-me]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.me;
+    const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+    const $ = name => root.querySelector(`[data-${name}]`);
+    const { life, entries, regions, max } = JSON.parse($('snapshot').textContent);
+    const range = root.querySelector('#birth-year'), region = $('region'), plot = $('pyramid'), years = $('pyramid-range'), play = $('play');
+    const lastYear = life.people.at(-1).year;
+    const f = value => formatValue(value, lang);
+    let story, timer;
+
+    // The choice stays after "#", which browsers never send to a server.
+    const saved = location.hash.slice(1).match(/^(\d{4})(?:\.([a-z-]+))?$/);
+    if (saved && Number(saved[1]) >= firstBirthYear && Number(saved[1]) <= lastYear) {
+      range.value = saved[1];
+      if (regions.names.some(item => item.id === saved[2])) region.value = saved[2];
+    }
+
+    function drawPyramid() {
+      const row = life.people.find(item => item.year === Number(years.value));
+      plot.innerHTML = pyramidSvg(row, lang, { birthYear:story.birthYear, max, width:Math.max(280, Math.round(plot.clientWidth)) });
+      $('pyramid-year').textContent = row.year;
+      $('pyramid-total').textContent = pick(`${f(Math.round(row.total / 100) / 10)} млн жителей`, `${f(Math.round(row.total / 100) / 10)} mln aholi`, `${f(Math.round(row.total / 100) / 10)} million residents`);
+      const age = row.year - story.birthYear;
+      read(age < 0 ? -1 : Math.min(16, Math.floor(age / 5)));
+    }
+    function read(index) {
+      const row = life.people.find(item => item.year === Number(years.value));
+      $('reading').textContent = index < 0 ? pick(`В ${row.year} году вас ещё не было.`, `${row.year}-yilda siz hali tugʻilmagan edingiz.`, `You were not born yet in ${row.year}.`)
+        : pick(`${ageLabel(index)} лет: мужчин ${f(Math.round(row.men[index]))} тыс., женщин ${f(Math.round(row.women[index]))} тыс.`, `${ageLabel(index)} yosh: erkaklar ${f(Math.round(row.men[index]))} ming, ayollar ${f(Math.round(row.women[index]))} ming.`, `Aged ${ageLabel(index)}: ${f(Math.round(row.men[index]))} thousand men, ${f(Math.round(row.women[index]))} thousand women.`);
+    }
+    function drawRegion() {
+      const chosen = regions.names.find(item => item.id === region.value);
+      $('region-panel').hidden = !chosen;
+      if (!chosen) return;
+      $('region-name').textContent = chosen.name;
+      $('region-link').href = new URL(chosen.id + '/', new URL('../regions/', location.href)).href;
+      const people = regions.population.values, wage = regions.wage.values[chosen.id], rank = 1 + Object.values(people).filter(value => value > people[chosen.id]).length;
+      const all = Object.values(people).reduce((sum, value) => sum + value, 0);
+      const born = regions.births.find(row => row.period === String(story.birthYear))?.values[chosen.id];
+      const gap = Math.round((wage / regions.country.wage.value - 1) * 100);
+      const facts = [
+        [f(Math.round(people[chosen.id] * 1000)), pick(`жителей, ${rank}-е место из 14`, `aholi, 14 hudud orasida ${rank}-oʻrin`, `residents, number ${rank} of 14`)],
+        [`${f(Math.round(people[chosen.id] / all * 1000) / 10)} %`, pick('населения страны', 'mamlakat aholisining ulushi', 'of the country’s population')],
+        [f(Math.round(wage)), pick(`сумов, средняя зарплата в ${regions.wage.period} году. Это на ${Math.abs(gap)} % ${gap < 0 ? 'ниже' : 'выше'}, чем в среднем по стране`, `soʻm, ${regions.wage.period}-yildagi oʻrtacha ish haqi. Mamlakat oʻrtachasidan ${Math.abs(gap)} % ${gap < 0 ? 'past' : 'yuqori'}`, `UZS, average monthly wage in ${regions.wage.period}. That is ${Math.abs(gap)}% ${gap < 0 ? 'below' : 'above'} the national average`)],
+        born ? [f(Math.round(born)), pick(`детей родилось здесь в ${story.birthYear} году`, `bola ${story.birthYear}-yilda shu yerda tugʻilgan`, `children were born here in ${story.birthYear}`)]
+          : [f(regions.life.values[chosen.id]), pick(`ожидаемая продолжительность жизни в ${regions.life.period} году, лет. По стране ${f(regions.country.life.value)}`, `yosh, ${regions.life.period}-yilda kutilayotgan umr davomiyligi. Mamlakatda ${f(regions.country.life.value)}`, `years of life expectancy in ${regions.life.period}. The national figure is ${f(regions.country.life.value)}`)],
+      ];
+      $('region-facts').replaceChildren(...facts.map(([value, text]) => {
+        const row = document.createElement('div'), term = document.createElement('dt'), detail = document.createElement('dd');
+        term.textContent = text;
+        detail.textContent = value;
+        row.append(term, detail);
+        return row;
+      }));
+    }
+    function render(remember = true) {
+      story = lifeStory(life, entries, Number(range.value));
+      $('year').textContent = range.value;
+      $('story').innerHTML = storyHtml(story, lang);
+      $('milestones').innerHTML = milestonesHtml(story, lang);
+      root.querySelector('[data-step="-1"]').disabled = Number(range.value) <= firstBirthYear;
+      root.querySelector('[data-step="1"]').disabled = Number(range.value) >= lastYear;
+      $('status').textContent = '';
+      drawRegion();
+      drawPyramid();
+      if (remember) history.replaceState(null, '', `#${range.value}${region.value ? '.' + region.value : ''}`);
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = undefined;
+      play.textContent = '▶ ' + pick('Показать, как росла страна', 'Mamlakat qanday oʻsganini koʻrish', 'Watch the country grow');
+    }
+    $('form').addEventListener('submit', event => event.preventDefault());
+    range.addEventListener('input', () => render());
+    region.addEventListener('change', () => render());
+    for (const button of root.querySelectorAll('[data-step]')) button.addEventListener('click', () => {
+      range.value = String(Number(range.value) + Number(button.dataset.step));
+      render();
+    });
+    years.addEventListener('input', () => { stop(); drawPyramid(); });
+    play.addEventListener('click', () => {
+      if (timer) return stop();
+      years.value = years.min;
+      drawPyramid();
+      play.textContent = '❚❚ ' + pick('Остановить', 'Toʻxtatish', 'Stop');
+      timer = setInterval(() => {
+        years.value = String(Number(years.value) + 1);
+        drawPyramid();
+        if (years.value === years.max) stop();
+      }, 130);
+    });
+    plot.addEventListener('pointerover', event => {
+      const bar = event.target.closest('[data-age]');
+      if (bar) read(Number(bar.dataset.age));
+    });
+    plot.addEventListener('pointerleave', () => { if (!timer) drawPyramid(); });
+    const picture = () => shareCard({
+      title:pick('Мой Узбекистан в цифрах', 'Mening Oʻzbekistonim raqamlarda', 'My Uzbekistan in numbers'), big:String(story.birthYear),
+      rows:storyCards(story, lang).slice(0, 4), footer:location.host + location.pathname,
+    });
+    $('card-save').addEventListener('click', async () => saveFile(await picture(), `uzstatistika-${story.birthYear}.png`));
+    $('share').addEventListener('click', async () => {
+      const result = await sharePage({ title:document.title, url:location.href, blob:await picture(), filename:`uzstatistika-${story.birthYear}.png` });
+      $('status').textContent = { copied:pick('Ссылка скопирована', 'Havola nusxalandi', 'Link copied'), failed:pick('Скопируйте адрес страницы из строки браузера', 'Sahifa manzilini brauzer satridan nusxalang', 'Copy the address from the browser bar') }[result] ?? '';
+    });
+    let width = plot.clientWidth;
+    new ResizeObserver(() => {
+      if (plot.clientWidth === width) return;
+      width = plot.clientWidth;
+      drawPyramid();
+    }).observe(plot);
+    for (const field of root.querySelectorAll('[data-form] :is(input,select,button)')) field.disabled = false;
+    for (const name of ['actions', 'play', 'slider']) $(name).hidden = false;
+    render(false);
+  }
+</script>

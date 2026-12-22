@@ -1,0 +1,7 @@
+---
+import Topic from '../../../components/Topic.astro';
+import { topicPages } from '../../../topics.mjs';
+
+export const getStaticPaths = () => Object.keys(topicPages).map(id => ({ params:{ id } }));
+---
+<Topic id={Astro.params.id} lang="ru" />

@@ -1,3 +1,5 @@
+import { normalizeSearch, synonymsFor } from './search.mjs';
+
 export const catalogCopy = {
   en: {
     title:'Statistics catalogue',
@@ -199,25 +201,11 @@ export function hasAllPeriods(previous, next, annualIndex = false) {
   return previous.every(row => periods.has(row.period));
 }
 
-const aliases = {
-  'siat-inflation': 'инфляция ИПЦ inflyatsiya INI CPI inflation',
-  'siat-food-inflation': 'инфляция продовольствие inflyatsiya oziq-ovqat CPI',
-  'siat-quarterly-gdp-ytd': 'номинальный ВВП GDP',
-  'siat-gdp': 'номинальный ВВП GDP',
-};
-
-export function normalizeSearch(text) {
-  return text.normalize('NFC').toLowerCase().replace(/[ʻʼ’‘`']/g, '').replaceAll('ё', 'е').trim();
-}
+export { normalizeSearch };
 
 export function searchTerms({ id, category, title, unit, source }) {
   return normalizeSearch([id, title.ru, title.uz, title.en, unit.ru, unit.uz, unit.en, source.name.ru, source.name.uz, source.name.en,
-    catalogCopy.en.categories[category],
-    catalogCopy.uz.categories[category], catalogCopy.ru.categories[category], aliases[id],
-    source.id === 'cbu' ? 'курс валют валюта обмен valyuta kursi currency exchange rate currencies' : '',
-    (id.includes('-wage')) ? 'salary salaries wages pay' : '',
-    id.endsWith('-population') ? 'жители жителей численность населения человек aholi soni kishi residents inhabitants' : '',
-    id.endsWith('-inflation') ? 'инфляция ИПЦ inflyatsiya CPI inflation' : '',
+    catalogCopy.en.categories[category], catalogCopy.uz.categories[category], catalogCopy.ru.categories[category], synonymsFor(id),
   ].join(' '));
 }
 
@@ -227,3 +215,7 @@ export function selectionCsv(rows, lang) {
     [entry.id, quote(entry.title[lang]), point.period, point.value, quote(entry.unit[lang]),
       quote(entry.source.url), entry.retrieved_at].join(','))];
 }
+
+// A topic in the catalogue starts with its most useful indicators. The rest open with a button.
+export const preview = 5;
+export const moreText = (count, lang) => ({ ru:`Показать ещё ${count}`, uz:`Yana ${count} ta koʻrsatish`, en:`Show ${count} more` }[lang]);

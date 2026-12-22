@@ -5,6 +5,7 @@ import { amount, displayUnit, observationLabel } from '../display.mjs';
 import { regionCopy } from '../regions.mjs';
 const { lang, regions, metric, home } = Astro.props;
 const view = regionCopy[lang];
+const profiles = import.meta.env.BASE_URL + (lang === 'uz' ? '' : lang + '/') + 'regions/';
 const latest = metric.series.at(-1);
 const ids = Object.keys(paths);
 const min = Math.min(...Object.values(latest.values));
@@ -39,6 +40,7 @@ const initial = ids.find(id => latest.values[id] === max);
       <span>{lang === 'ru' ? 'Мин.' : 'Min'} <b>{amount(metric, min,lang)}</b></span>
       <span>{lang === 'ru' ? 'Макс.' : 'Max'} <b>{amount(metric, max,lang)}</b></span>
     </div>
-    {home && <a class="map-link" href={home+'regions/'}>{copy[lang].compareRegions}</a>}
+    <a class="map-link" data-profile data-base={profiles} href={`${profiles}${initial}/`}>{{ru:'Все данные региона',uz:'Hududning barcha maʼlumotlari',en:'Full region profile'}[lang]} →</a>
+    {home && <a class="map-link" data-compare-regions href={home+'regions/'}>{copy[lang].compareRegions}</a>}
   </div>
 </div>

@@ -1,29 +1,29 @@
 ---
-import { amount } from '../display.mjs';
 import { chartGeometry } from '../trend.mjs';
 
 const { indicator, lang } = Astro.props;
-const { w, h, left, right, top, bottom, low, high, ticks, groups, lastX, lastY, label } = chartGeometry(indicator, lang);
+const { w, h, left, right, top, bottom, ticks, years, groups, lastX, lastY, label } = chartGeometry(indicator, lang);
 ---
 <svg class="trend" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/></linearGradient></defs>
-  {ticks.map((value, i) => {
-    const y = high === low ? (top + bottom) / 2 : i === 0 ? top : bottom;
-    return <>
-      <text x="0" y={y} dominant-baseline="middle">{amount(indicator, value, lang)}</text>
-      <line x1={left} x2={right} y1={y} y2={y} />
-    </>;
-  })}
+  {ticks.map(({ label:text, y }) => <>
+    <text x="0" y={y} dominant-baseline="middle">{text}</text>
+    <line x1={left} x2={right} y1={y} y2={y} />
+  </>)}
+  {years.map(({ label:text, x, anchor }) => <>
+    <line class="year" x1={x} x2={x} y1={top} y2={bottom} />
+    <text x={x} y={bottom + 20} text-anchor={anchor}>{text}</text>
+  </>)}
   {groups.map(group => {
     const [startX, startY] = group[0];
-    if (group.length === 1) return <circle cx={startX} cy={startY} r="2.3" fill="currentColor" />;
+    if (group.length === 1) return <circle cx={startX} cy={startY} r="3" fill="currentColor" />;
 
     const line = group.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
     return <>
       <polygon points={`${startX},${bottom} ${line} ${group.at(-1)[0]},${bottom}`} fill="url(#area)"/>
-      <polyline points={line} fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+      <polyline points={line} fill="none" stroke="currentColor" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
     </>;
   })}
   <line class="trace" x1={lastX} x2={lastX} y1={lastY} y2={bottom}/>
-  <circle cx={lastX} cy={lastY} r="3.5" fill="currentColor" />
+  <circle cx={lastX} cy={lastY} r="5" fill="currentColor" />
 </svg>

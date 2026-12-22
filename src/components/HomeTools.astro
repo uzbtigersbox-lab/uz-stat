@@ -1,0 +1,41 @@
+---
+import life from '../../data/life.json' with { type:'json' };
+import { firstBirthYear } from '../personal.mjs';
+import Icon from './Icon.astro';
+
+const { lang, home } = Astro.props;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const last = life.people.at(-1);
+const years = Array.from({ length:last.year - firstBirthYear + 1 }, (_, i) => last.year - i);
+const top = Math.max(...last.women, ...last.men);
+const tools = [
+  { path:'money', icon:'wages', title:pick('Мои деньги', 'Mening pulim', 'My money'), text:pick('Ваша личная инфляция, проверка зарплаты и цена денег в разные годы', 'Shaxsiy inflyatsiyangiz, ish haqini tekshirish va turli yillarda pul qadri', 'Your personal inflation, a salary check and what money was worth') },
+  { path:'visitors', icon:'luggage', title:pick('Гостям страны', 'Mamlakat mehmonlariga', 'For visitors'), text:pick('Цены в вашей валюте, числа по-узбекски и сравнение со своей страной', 'Narxlar valyutangizda, sonlar oʻzbekcha va mamlakatingiz bilan taqqoslash', 'Prices in your currency, numbers in Uzbek and your country side by side') },
+  { path:'draw', icon:'pencil', title:pick('Нарисуйте график', 'Grafikni chizing', 'Draw the chart'), text:pick('Игра: угадайте, как менялась страна, и увидьте правду', 'Oʻyin: mamlakat qanday oʻzgarganini toping va haqiqatni koʻring', 'A game: guess how the country changed, then see the truth') },
+  { path:'countries', icon:'countries', title:pick('Узбекистан и соседи', 'Oʻzbekiston va qoʻshnilar', 'Uzbekistan and its neighbours'), text:pick('Место страны среди десяти стран по 15 показателям', '15 koʻrsatkich boʻyicha oʻn mamlakat orasidagi oʻrni', 'Where the country stands among ten on 15 indicators') },
+];
+---
+<section class="tools-grid" aria-labelledby="tools-title">
+  <h2 id="tools-title" class="visually-hidden">{pick('Инструменты', 'Vositalar', 'Tools')}</h2>
+  <div class="tool-main">
+    <div>
+      <h3>{pick('Вы в цифрах', 'Siz raqamlarda', 'You in numbers')}</h3>
+      <p>{pick('Сколько детей родилось вместе с вами? Кто в стране моложе вас? Выберите год рождения.', 'Siz bilan birga nechta bola tugʻilgan? Mamlakatda kimlar sizdan yosh? Tugʻilgan yilingizni tanlang.', 'How many children were born with you? Who is younger than you? Choose your year of birth.')}</p>
+      <form action={home + 'me/'} data-birth>
+        <label><span class="visually-hidden">{pick('Год рождения', 'Tugʻilgan yil', 'Year of birth')}</span>
+          <select>{years.map(year => <option value={year} selected={year === 1995}>{year}</option>)}</select></label>
+        <button type="submit">{pick('Узнать', 'Bilish', 'Find out')}</button>
+      </form>
+    </div>
+    <svg viewBox="0 0 200 170" aria-hidden="true">{last.women.map((women, i) => <g class={i === 6 ? 'own' : undefined}><rect x={99 - 96 * last.men[i] / top} y={160 - i * 10} width={96 * last.men[i] / top} height="8" rx="2"/><rect x="101" y={160 - i * 10} width={96 * women / top} height="8" rx="2"/></g>)}</svg>
+  </div>
+  {tools.map(tool => <a class="tool-tile panel" href={`${home}${tool.path}/`} data-tool={tool.path}><span class="symbol"><Icon name={tool.icon} size={22}/></span><h3>{tool.title}</h3><p>{tool.text}</p></a>)}
+</section>
+<script>
+  // The year goes after "#", so it is never sent to the server.
+  const form = document.querySelector('[data-birth]');
+  form?.addEventListener('submit', event => {
+    event.preventDefault();
+    location.href = `${form.getAttribute('action')}#${form.querySelector('select').value}`;
+  });
+</script>

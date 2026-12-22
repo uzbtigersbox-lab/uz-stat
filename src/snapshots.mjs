@@ -1,5 +1,6 @@
 // Add English metadata at build time. Daily feeds replace only observations and retrieval dates.
 import { withCalculations } from './calculated.mjs';
+import { explanations } from './explanations.mjs';
 import catalogData from '../data/catalog.json' with { type: 'json' };
 import regionData from '../data/regions.json' with { type: 'json' };
 
@@ -141,7 +142,8 @@ function localize(entry, regional = false) {
   const unit = id.startsWith('cbu-') ? 'UZS per ' + id.slice(4).toUpperCase() : entry.unit.en ?? units[entry.unit.ru];
   const explanation = id.endsWith('-enrolment') ? extraNotes.enrolment :
     id === 'wdi-safe-water' ? extraNotes.water :
-    entry.unit.ru === 'подключений на 100 жителей' ? extraNotes.subscriptions : null;
+    entry.unit.ru === 'подключений на 100 жителей' ? extraNotes.subscriptions :
+    regional || entry.notes ? null : explanations[entry.id];
   const source = sources[regional ? 'siat' : entry.source.id];
   if (!title || !unit || !source || (entry.notes && !note(id)) || (regional && !descriptions[id])) {
     throw new Error('Missing English metadata for ' + entry.id);
@@ -158,5 +160,5 @@ const territories = { karakalpakstan:'Republic of Karakalpakstan', 'tashkent-reg
 export const catalog = {...catalogData, entries:withCalculations(catalogData.entries.map(entry => localize(entry)))};
 export const regional = {
   ...regionData, indicators:regionData.indicators.map(entry => localize(entry, true)),
-  regions:regionData.regions.map(({id,name}) => ({id, name:{...name, en:territories[id] ?? id[0].toUpperCase() + id.slice(1)}})),
+  regions:regionData.regions.map(({id,name}) => ({id, name:{...name, ru:name.ru[0].toUpperCase() + name.ru.slice(1), en:territories[id] ?? id[0].toUpperCase() + id.slice(1)}})),
 };

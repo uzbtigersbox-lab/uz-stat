@@ -1,0 +1,246 @@
+---
+import { catalog } from '../snapshots.mjs';
+import { copy } from '../content.mjs';
+import { drawSvg, roundData, rounds } from '../draw.mjs';
+import Icon from './Icon.astro';
+import Layout from './Layout.astro';
+import '../styles/personal.css';
+
+const { lang } = Astro.props;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
+const entries = rounds.map(round => catalog.entries.find(entry => entry.id === round.id));
+const first = roundData(rounds[0], entries[0].series);
+const empty = first.points.slice(first.known + 1).map(() => null);
+const data = Object.fromEntries(entries.map(entry => [entry.id, entry.series]));
+const title = pick('Нарисуйте график', 'Grafikni chizing', 'Draw the chart');
+---
+<Layout lang={lang} page="draw" title={title} description={pick('Игра на настоящих данных: продолжите линию и узнайте, насколько хорошо вы знаете Узбекистан.', 'Haqiqiy maʼlumotlar asosidagi oʻyin: chiziqni davom ettiring va Oʻzbekistonni qanchalik bilishingizni sinang.', 'A game on real data: continue the line and find out how well you know Uzbekistan.')}>
+  <div class="draw" data-draw={lang}>
+    <header class="report-heading"><div><h1>{title}</h1>
+      <p>{pick('Мы показываем начало линии. Дорисуйте, что было дальше, и сравните с настоящими данными.', 'Biz chiziqning boshini koʻrsatamiz. Davomini chizing va haqiqiy maʼlumotlar bilan solishtiring.', 'You see where the line starts. Draw what happened next and compare it with the real data.')}</p></div></header>
+    <section class="panel" data-game aria-labelledby="round-title">
+      <div class="round-top">
+        <span data-step>{pick('Вопрос', 'Savol', 'Question')} 1 / {rounds.length}</span>
+        <ol class="round-dots" data-dots aria-hidden="true">{rounds.map((_, i) => <li class:list={{ now:!i }}></li>)}</ol>
+        <span data-points></span>
+      </div>
+      <h2 id="round-title" data-title tabindex="-1">{rounds[0].title[lang]}</h2>
+      <p class="muted" data-measure>{rounds[0].unit[lang]}, {first.points[0].year}–{first.points.at(-1).year}</p>
+      <div class="draw-plot" data-plot><div data-drawing set:html={drawSvg(rounds[0], first, empty, lang, { label:rounds[0].title[lang] }).svg}></div>
+        <p class="draw-hint" data-hint hidden><Icon name="pencil" size={18}/>{pick('Рисуйте здесь', 'Shu yerda chizing', 'Draw here')}</p>
+        <div class="draw-keys" data-keys tabindex="0" role="slider" aria-label={pick('Ваша линия. Стрелки влево и вправо меняют год, вверх и вниз значение.', 'Sizning chizigʻingiz. Chap va oʻng strelkalar yilni, yuqori va past strelkalar qiymatni oʻzgartiradi.', 'Your line. Left and right arrows change the year, up and down arrows change the value.')} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden></div>
+      </div>
+      <div class="round-result" data-result hidden>
+        <strong data-score></strong><div aria-live="polite"><b data-verdict></b><p data-fact></p></div>
+      </div>
+      <div class="story-actions">
+        <button type="button" class="catalog-csv" data-check disabled>{pick('Показать правду', 'Haqiqatni koʻrsatish', 'Show the truth')}</button>
+        <button type="button" class="catalog-csv" data-next hidden></button>
+        <button type="button" class="tool-button" data-clear hidden>{pick('Стереть', 'Oʻchirish', 'Clear')}</button>
+        <a class="tool-button" data-more hidden href={home + 'catalog/'}>{pick('Все данные', 'Barcha maʼlumotlar', 'See the data')}</a>
+      </div>
+      <noscript><p class="muted">{pick('Для игры нужен включённый JavaScript.', 'Oʻyin uchun JavaScript yoqilgan boʻlishi kerak.', 'The game needs JavaScript.')}</p></noscript>
+    </section>
+    <section class="final" data-final hidden aria-labelledby="final-title">
+      <p>{pick('Ваш результат', 'Natijangiz', 'Your result')}</p>
+      <h2 id="final-title" tabindex="-1" data-total></h2>
+      <p data-title-earned></p>
+      <ul data-summary></ul>
+      <div class="story-actions">
+        <button type="button" class="catalog-csv" data-again>{pick('Сыграть ещё раз', 'Yana oʻynash', 'Play again')}</button>
+        <button type="button" class="tool-button" data-card-save><Icon name="download" size={17}/>{pick('Сохранить картинку', 'Rasmni saqlash', 'Save as a picture')}</button>
+        <button type="button" class="tool-button" data-share><Icon name="share" size={17}/>{pick('Позвать друзей', 'Doʻstlarni chaqirish', 'Challenge friends')}</button>
+        <span role="status" data-status></span>
+      </div>
+    </section>
+    <p class="region-attribution">{copy[lang].source} · {pick('Национальный комитет по статистике и Всемирный банк', 'Milliy statistika qoʻmitasi va Jahon banki', 'National Statistics Committee and the World Bank')}. {pick('Очки показывают, насколько ваша линия близка к настоящей.', 'Ball chizigʻingiz haqiqiysiga qanchalik yaqinligini koʻrsatadi.', 'Points show how close your line is to the real one.')}</p>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify(data)}></script>
+  </div>
+</Layout>
+
+<script>
+  import { drawSvg, roundData, rounds, score, showValue } from '../draw.mjs';
+  import { saveFile, shareCard, sharePage } from '../share-card.mjs';
+  import { russian } from '../story.mjs';
+
+  const root = document.querySelector('[data-draw]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.draw;
+    const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+    const $ = name => root.querySelector(`[data-${name}]`);
+    const series = JSON.parse($('snapshot').textContent);
+    const plotBox = $('plot'), keys = $('keys');
+    const home = location.pathname.replace(/draw\/$/, '');
+    let step = 0, scores = [], data, guess, plot, cursor = null, reveal = false, drawing = false, last = null;
+    const round = () => rounds[step];
+    const pointsWord = value => pick(russian(value, 'очко', 'очка', 'очков'), 'ball', value === 1 ? 'point' : 'points');
+
+    function paint() {
+      const drawn = drawSvg(round(), data, guess, lang, { width:Math.max(280, Math.round($('drawing').clientWidth)), reveal, cursor, label:round().title[lang] });
+      plot = drawn.plot;
+      $('drawing').innerHTML = drawn.svg;
+      $('check').disabled = reveal || guess.some(value => value === null);
+      const touched = guess.some(value => value !== null);
+      $('hint').hidden = reveal || touched;
+      $('clear').hidden = reveal || !touched;
+      const start = data.points[data.known];
+      // The hint sits inside the empty area, above or below the starting point.
+      const y = plot.y(start.value);
+      $('hint').style.top = `${y > plot.h / 2 ? y - 62 : y + 22}px`;
+      $('hint').style.left = `calc(${plot.x(start.year) / plot.w * 100}% + 10px)`;
+    }
+    function open(next) {
+      step = next;
+      reveal = false;
+      cursor = null;
+      last = null;
+      data = roundData(round(), series[round().id]);
+      guess = data.points.slice(data.known + 1).map(() => null);
+      $('step').textContent = `${pick('Вопрос', 'Savol', 'Question')} ${step + 1} / ${rounds.length}`;
+      $('title').textContent = round().title[lang];
+      $('measure').textContent = `${round().unit[lang]}, ${data.points[0].year}–${data.points.at(-1).year}`;
+      $('result').hidden = $('next').hidden = $('more').hidden = true;
+      $('check').hidden = keys.hidden = false;
+      const total = scores.reduce((sum, value) => sum + value, 0);
+      $('points').textContent = scores.length ? `${total} ${pointsWord(total)}` : '';
+      [...$('dots').children].forEach((dot, i) => { dot.className = i < step ? 'done' : i === step ? 'now' : ''; });
+      speak();
+      paint();
+    }
+    // A finger or a mouse sets the value of every year it passes over.
+    function put(event) {
+      const box = $('drawing').getBoundingClientRect(), scale = plot.w / box.width;
+      const px = (event.clientX - box.left) * scale, value = plot.value((event.clientY - box.top) * scale);
+      const hidden = data.points.slice(data.known + 1);
+      const start = data.points[data.known];
+      const position = { x:Math.min(plot.right, Math.max(plot.x(start.year), px)), value };
+      const from = last ?? position;
+      const [a, b] = from.x <= position.x ? [from, position] : [position, from];
+      const gap = (plot.x(hidden.at(-1).year) - plot.x(start.year)) / hidden.length;
+      hidden.forEach((point, i) => {
+        const x = plot.x(point.year);
+        if (x >= a.x - gap / 2 && x <= b.x + gap / 2) guess[i] = a.x === b.x ? value : a.value + (b.value - a.value) * Math.min(1, Math.max(0, (x - a.x) / (b.x - a.x)));
+      });
+      // Years skipped between the start and the first touch follow a straight line.
+      const reached = guess.findLastIndex(item => item !== null);
+      for (let i = 0; i < reached; i++) if (guess[i] === null) {
+        const before = i ? guess[i - 1] : start.value, next = guess.findIndex((item, j) => j > i && item !== null);
+        guess[i] = before + (guess[next] - before) / (next - i + 1);
+      }
+      last = position;
+      cursor = null;
+      paint();
+    }
+    plotBox.addEventListener('pointerdown', event => {
+      if (reveal || event.button) return;
+      drawing = true;
+      last = null;
+      plotBox.setPointerCapture(event.pointerId);
+      put(event);
+    });
+    plotBox.addEventListener('pointermove', event => { if (drawing) put(event); });
+    for (const name of ['pointerup', 'pointercancel']) plotBox.addEventListener(name, () => { drawing = false; });
+
+    function speak() {
+      if (cursor === null) {
+        keys.setAttribute('aria-valuetext', pick('Линия не начата', 'Chiziq boshlanmagan', 'The line has not been started'));
+        return;
+      }
+      const year = data.points[data.known + 1 + cursor].year;
+      keys.setAttribute('aria-valuenow', String(Math.round(guess[cursor] / round().max * 100)));
+      keys.setAttribute('aria-valuetext', `${year}: ${showValue(round(), guess[cursor], lang)} ${round().unit[lang]}`);
+    }
+    keys.addEventListener('keydown', event => {
+      const move = { ArrowRight:1, ArrowLeft:-1 }[event.key], change = { ArrowUp:1, ArrowDown:-1, PageUp:5, PageDown:-5 }[event.key];
+      if (reveal || (!move && !change)) return;
+      event.preventDefault();
+      cursor = cursor === null ? 0 : Math.max(0, Math.min(guess.length - 1, cursor + (move ?? 0)));
+      guess[cursor] ??= cursor ? guess[cursor - 1] : data.points[data.known].value;
+      if (change) guess[cursor] = Math.max(0, Math.min(round().max, guess[cursor] + change * round().max / 50));
+      speak();
+      paint();
+    });
+
+    $('clear').addEventListener('click', () => {
+      guess = guess.map(() => null);
+      cursor = null;
+      speak();
+      paint();
+    });
+    $('check').addEventListener('click', () => {
+      const value = score(data.points, data.known, guess);
+      scores.push(value);
+      reveal = true;
+      paint();
+      keys.hidden = $('check').hidden = true;
+      $('result').hidden = $('next').hidden = $('more').hidden = false;
+      $('score').textContent = String(value);
+      $('verdict').textContent = value >= 85 ? pick('Почти точно!', 'Deyarli aniq!', 'Almost exact!') : value >= 60 ? pick('Очень близко', 'Juda yaqin', 'Very close')
+        : value >= 30 ? pick('Направление угадано частично', 'Yoʻnalish qisman topildi', 'Partly right') : pick('Данные удивили', 'Maʼlumotlar hayratlantirdi', 'The data surprised you');
+      const { points } = data, end = points.at(-1), top = points.reduce((a, b) => b.value > a.value ? b : a), low = points.reduce((a, b) => b.value < a.value ? b : a);
+      const show = point => `${showValue(round(), point.value, lang)}`;
+      $('fact').textContent = pick(`В ${end.year} году: ${show(end)} ${round().unit.ru}. Самое высокое значение за эти годы: ${show(top)} (${top.year}), самое низкое: ${show(low)} (${low.year}).`,
+        `${end.year}-yilda: ${show(end)} ${round().unit.uz}. Shu yillardagi eng yuqori qiymat: ${show(top)} (${top.year}), eng pasti: ${show(low)} (${low.year}).`,
+        `In ${end.year}: ${show(end)} ${round().unit.en}. The highest value in these years was ${show(top)} (${top.year}), the lowest ${show(low)} (${low.year}).`);
+      $('more').href = `${home}catalog/${round().id}/`;
+      $('next').textContent = step + 1 < rounds.length ? pick('Следующий вопрос', 'Keyingi savol', 'Next question') : pick('Узнать результат', 'Natijani bilish', 'See your result');
+      const total = scores.reduce((sum, item) => sum + item, 0);
+      $('points').textContent = `${total} ${pointsWord(total)}`;
+      $('next').focus({ preventScroll:true });
+    });
+    const totals = () => {
+      const total = scores.reduce((sum, value) => sum + value, 0), share = total / (rounds.length * 100);
+      return { total, name:share >= .8 ? pick('Вы знаете страну как статистик', 'Mamlakatni statistik kabi bilasiz', 'You know the country like a statistician')
+        : share >= .55 ? pick('Вы хорошо чувствуете цифры', 'Raqamlarni yaxshi his qilasiz', 'You have a good feel for numbers')
+        : share >= .3 ? pick('Кое-что вас удивило', 'Baʼzi narsalar sizni hayratlantirdi', 'Some things surprised you') : pick('Теперь вы знаете больше', 'Endi koʻproq bilasiz', 'Now you know more') };
+    };
+    $('next').addEventListener('click', () => {
+      if (step + 1 < rounds.length) {
+        open(step + 1);
+        $('title').focus({ preventScroll:true });
+        return;
+      }
+      const { total, name } = totals();
+      $('game').hidden = true;
+      $('final').hidden = false;
+      $('total').textContent = pick(`${total} из ${rounds.length * 100}`, `${rounds.length * 100} dan ${total}`, `${total} out of ${rounds.length * 100}`);
+      $('title-earned').textContent = name;
+      $('summary').replaceChildren(...rounds.map((item, i) => {
+        const row = document.createElement('li'), link = document.createElement('a'), value = document.createElement('b');
+        link.href = `${home}catalog/${item.id}/`;
+        link.textContent = item.title[lang];
+        value.textContent = String(scores[i]);
+        row.append(link, value);
+        return row;
+      }));
+      $('total').focus();
+    });
+    $('again').addEventListener('click', () => {
+      scores = [];
+      $('final').hidden = true;
+      $('game').hidden = false;
+      $('status').textContent = '';
+      open(0);
+      $('title').focus();
+    });
+    const picture = () => {
+      const { total } = totals();
+      const best = rounds.map((item, i) => ({ item, value:scores[i] })).sort((a, b) => b.value - a.value).slice(0, 3);
+      return shareCard({ title:pick('Знаю Узбекистан на', 'Oʻzbekistonni bilaman', 'How well I know Uzbekistan'), big:`${Math.round(total / rounds.length)} %`,
+        rows:[{ big:pick(`${total} из ${rounds.length * 100}`, `${rounds.length * 100} dan ${total}`, `${total} out of ${rounds.length * 100}`), label:pick('Сможете лучше? Продолжите линию на настоящих данных.', 'Siz yaxshiroq qila olasizmi? Haqiqiy maʼlumotlarda chiziqni davom ettiring.', 'Can you do better? Continue the line on real data.') }, ...best.map(({ item, value }) => ({ big:String(value), label:item.title[lang] }))], footer:location.host + location.pathname });
+    };
+    $('card-save').addEventListener('click', async () => saveFile(await picture(), 'uzstatistika-game.png'));
+    $('share').addEventListener('click', async () => {
+      const result = await sharePage({ title:document.title, url:location.origin + location.pathname, blob:await picture(), filename:'uzstatistika-game.png' });
+      $('status').textContent = { copied:pick('Ссылка скопирована', 'Havola nusxalandi', 'Link copied'), failed:pick('Скопируйте адрес страницы из строки браузера', 'Sahifa manzilini brauzer satridan nusxalang', 'Copy the address from the browser bar') }[result] ?? '';
+    });
+    let width = $('drawing').clientWidth;
+    new ResizeObserver(() => {
+      if (!$('drawing').clientWidth || $('drawing').clientWidth === width) return;
+      width = $('drawing').clientWidth;
+      paint();
+    }).observe($('drawing'));
+    open(0);
+  }
+</script>

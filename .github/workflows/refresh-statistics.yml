@@ -35,6 +35,12 @@ jobs:
           if ! node scripts/update-regions.mjs --catalog-archive; then
             echo '::warning::SIAT regional update failed. Keeping the last verified regional snapshot.'
           fi
+          if ! timeout 240 node scripts/update-countries.mjs; then
+            echo '::warning::World Bank country update failed. Keeping the last verified comparison.'
+          fi
+          if ! timeout 120 node scripts/update-life.mjs; then
+            echo '::warning::World Bank population by age failed. Keeping the last verified file.'
+          fi
           npm ci
           npm test
           npm run build
@@ -42,12 +48,12 @@ jobs:
       - name: Publish verified snapshots
         run: |
           publish_dir="$RUNNER_TEMP/statistics-data"
-          cp data/catalog.json data/regions.json "$publish_dir/data/"
+          cp data/catalog.json data/regions.json data/countries.json data/life.json "$publish_dir/data/"
           cp -r data/raw/catalog "$publish_dir/data/raw/"
           cp -r data/raw/siat "$publish_dir/data/raw/"
           node scripts/build-catalog-feeds.mjs "$publish_dir/data"
           git -C "$publish_dir" add data/catalog.json data/catalog-index.json data/catalog-highlights.json \
-            data/catalog-series data/regions.json data/raw/catalog data/raw/siat
+            data/catalog-series data/regions.json data/countries.json data/life.json data/raw/catalog data/raw/siat
           if git -C "$publish_dir" diff --cached --quiet; then
             exit 0
           fi
@@ -56,3 +62,13 @@ jobs:
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Refresh official statistics"
           git -C "$publish_dir" push origin HEAD:refs/heads/statistics-data
+      # Optional. Rebuilds the site so that the HTML itself carries the new figures.
+      - name: Rebuild the published site
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo '::notice::RENDER_DEPLOY_HOOK is not set. The site shows new figures through the live feed only.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 30 --retry 3 --request POST --output /dev/null "$DEPLOY_HOOK"

@@ -1,0 +1,118 @@
+---
+import paths from '../region-paths.json';
+import { catalog, regional } from '../snapshots.mjs';
+import { copy } from '../content.mjs';
+import { versusData, versusHtml, versusRows, versusScore } from '../versus.mjs';
+import Icon from './Icon.astro';
+import Layout from './Layout.astro';
+import '../styles/personal.css';
+
+const { lang } = Astro.props;
+const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+const home = `${import.meta.env.BASE_URL}${lang === 'uz' ? '' : lang + '/'}`;
+const names = Object.fromEntries(regional.regions.map(({ id, name }) => [id, name[lang][0].toUpperCase() + name[lang].slice(1)]));
+const values = versusData(regional.indicators, catalog.entries);
+const start = { a:'tashkent-city', b:'samarkand' };
+const groups = versusRows(values, start.a, start.b, lang);
+const score = versusScore(groups);
+const title = pick('Два региона рядом', 'Ikki hudud yonma-yon', 'Two regions side by side');
+const sides = [['a', pick('Первый регион', 'Birinchi hudud', 'First region')], ['b', pick('Второй регион', 'Ikkinchi hudud', 'Second region')]];
+---
+<Layout lang={lang} page="versus" title={title} description={pick('Сравните две области Узбекистана: зарплаты, доходы, безработица, жильё, врачи, детские сады и продолжительность жизни.', 'Oʻzbekistonning ikki hududini taqqoslang: ish haqi, daromad, ishsizlik, uy-joy, shifokorlar, bogʻchalar va umr davomiyligi.', 'Compare two regions of Uzbekistan on pay, income, unemployment, housing, physicians, preschools and life expectancy.')}>
+  <div class="pair" data-versus={lang}>
+    <header class="report-heading"><div><h1>{title}</h1>
+      <p>{pick('Думаете о переезде, учёбе или работе в другом городе? Выберите два региона и сравните условия.', 'Boshqa shaharga koʻchish, oʻqish yoki ishlashni oʻylayapsizmi? Ikki hududni tanlang va sharoitni taqqoslang.', 'Thinking of moving, studying or working elsewhere? Pick two regions and compare them.')}</p></div></header>
+    <section class="panel" aria-labelledby="versus-title">
+      <div class="pair-choice" data-js>
+        {sides.map(([key, label], i) => <>
+          {i === 1 && <button type="button" class="tool-button" data-swap aria-label={pick('Поменять местами', 'Oʻrnini almashtirish', 'Swap')}><Icon name="swap" size={20}/></button>}
+          <label class={key}>{label}<select data-side={key}>{regional.regions.map(({ id }) => <option value={id} selected={id === start[key]}>{names[id]}</option>)}</select></label>
+        </>)}
+      </div>
+      <div class="pair-top">
+        <div aria-live="polite">
+          <h2 id="versus-title" data-heading><span class="a">{names[start.a]}</span> {pick('и', 'va', 'and')} <span class="b">{names[start.b]}</span></h2>
+          <p class="pair-score" data-score><b class="a">{score.a}</b> : <b class="b">{score.b}</b></p>
+          <p class="muted">{pick(`Счёт по ${score.total} показателям: зарплата, доход, безработица, бедность, продолжительность жизни, жильё, врачи, больничные койки и детские сады. Точка отмечает лучшее значение.`, `${score.total} koʻrsatkich boʻyicha hisob: ish haqi, daromad, ishsizlik, kambagʻallik, umr davomiyligi, uy-joy, shifokorlar, shifoxona oʻrinlari va bogʻchalar. Nuqta yaxshiroq qiymatni bildiradi.`, `Score on ${score.total} indicators: pay, income, unemployment, poverty, life expectancy, housing, physicians, hospital beds and preschools. A dot marks the better value.`)}</p>
+        </div>
+        <svg viewBox="-2 0 697 456" aria-hidden="true" data-map>{Object.entries(paths).map(([id, path]) => <g data-area={id} class={id === start.a ? 'a' : id === start.b ? 'b' : undefined}><path d={path} fill-rule="evenodd"/>{id === 'tashkent-city' && <circle cx="534" cy="230" r="11"/>}</g>)}</svg>
+      </div>
+      <table class="pair-table">
+        <caption class="visually-hidden">{title}</caption>
+        <thead><tr><th scope="col" class="a" data-name="a">{names[start.a]}</th><th scope="col">{copy[lang].indicator ?? pick('Показатель', 'Koʻrsatkich', 'Indicator')}</th><th scope="col" class="b" data-name="b">{names[start.b]}</th></tr></thead>
+        <Fragment set:html={versusHtml(groups, { a:names[start.a], b:names[start.b] }, lang)} />
+      </table>
+      <div class="story-actions" data-js>
+        <button type="button" class="catalog-csv" data-card-save><Icon name="download" size={17}/>{pick('Сохранить картинку', 'Rasmni saqlash', 'Save as a picture')}</button>
+        <button type="button" class="tool-button" data-share><Icon name="share" size={17}/>{pick('Поделиться', 'Ulashish', 'Share')}</button>
+        {sides.map(([key]) => <a class="tool-button" data-link={key} href={`${home}regions/${start[key]}/`}>{names[start[key]]}</a>)}
+        <span role="status" data-status></span>
+      </div>
+    </section>
+    <p class="region-attribution">{copy[lang].source} · <a href="https://siat.stat.uz/">{regional.indicators[0].source.name[lang]}</a>. {pick('Среднее по региону не описывает каждый город и район. Цены на жильё и аренду в этих данных не учтены.', 'Hudud boʻyicha oʻrtacha qiymat har bir shahar va tumanni tavsiflamaydi. Uy-joy va ijara narxlari bu maʼlumotlarda hisobga olinmagan.', 'A regional average does not describe every town and district. House prices and rents are not part of these data.')}</p>
+    <script is:inline type="application/json" data-snapshot set:html={JSON.stringify({ values, names, home })}></script>
+  </div>
+</Layout>
+
+<script>
+  import { saveFile, shareCard, sharePage } from '../share-card.mjs';
+  import { versusHtml, versusRows, versusScore } from '../versus.mjs';
+
+  const root = document.querySelector('[data-versus]');
+  if (root instanceof HTMLElement) {
+    const lang = root.dataset.versus;
+    const pick = (ru, uz, en) => ({ ru, uz, en })[lang];
+    const $ = name => root.querySelector(`[data-${name}]`);
+    const { values, names, home } = JSON.parse($('snapshot').textContent);
+    const selects = Object.fromEntries(['a', 'b'].map(side => [side, root.querySelector(`[data-side=${side}]`)]));
+    const table = root.querySelector('table');
+    const params = new URLSearchParams(location.search);
+    const known = side => Object.hasOwn(names, params.get(side)) ? params.get(side) : null;
+    const chosen = { a:known('a') ?? 'tashkent-city', b:known('b') ?? 'samarkand' };
+    const other = id => id === 'tashkent-city' ? 'samarkand' : 'tashkent-city';
+    if (chosen.a === chosen.b) chosen.b = other(chosen.a);
+    let groups;
+
+    function render() {
+      groups = versusRows(values, chosen.a, chosen.b, lang);
+      const score = versusScore(groups);
+      for (const side of ['a', 'b']) {
+        selects[side].value = chosen[side];
+        $('heading').querySelector('.' + side).textContent = names[chosen[side]];
+        $('score').querySelector('.' + side).textContent = String(score[side]);
+        root.querySelector(`thead [data-name=${side}]`).textContent = names[chosen[side]];
+        const link = root.querySelector(`[data-link=${side}]`);
+        link.href = `${home}regions/${chosen[side]}/`;
+        link.textContent = names[chosen[side]];
+      }
+      for (const area of $('map').children) area.setAttribute('class', area.dataset.area === chosen.a ? 'a' : area.dataset.area === chosen.b ? 'b' : '');
+      root.querySelectorAll('tbody').forEach(body => body.remove());
+      table.insertAdjacentHTML('beforeend', versusHtml(groups, { a:names[chosen.a], b:names[chosen.b] }, lang));
+    }
+    function choose(next) {
+      Object.assign(chosen, next);
+      render();
+      $('status').textContent = '';
+      history.replaceState(history.state, '', `${location.pathname}?a=${chosen.a}&b=${chosen.b}`);
+    }
+    for (const side of ['a', 'b']) selects[side].addEventListener('change', () => {
+      const id = selects[side].value, opposite = side === 'a' ? 'b' : 'a';
+      // Picking the region from the other side swaps the two.
+      choose(id === chosen[opposite] ? { [side]:id, [opposite]:chosen[side] } : { [side]:id });
+    });
+    $('swap').addEventListener('click', () => choose({ a:chosen.b, b:chosen.a }));
+
+    const filename = () => `uzstatistika-${chosen.a}-${chosen.b}.png`;
+    const picture = () => {
+      const score = versusScore(groups), rows = groups.flatMap(group => group.rows);
+      return shareCard({ title:`${names[chosen.a]} · ${names[chosen.b]}`, big:`${score.a} : ${score.b}`, footer:location.host + location.pathname,
+        rows:['average-wage', 'housing-area-per-capita', 'unemployment', 'life-expectancy'].map(id => rows.find(row => row.id === id)).map(row => ({ big:`${row.a.text} · ${row.b.text}`, label:`${row.title}, ${row.unit}, ${row.period}` })) });
+    };
+    $('card-save').addEventListener('click', async () => saveFile(await picture(), filename()));
+    $('share').addEventListener('click', async () => {
+      const result = await sharePage({ title:document.title, url:`${location.origin}${location.pathname}?a=${chosen.a}&b=${chosen.b}`, blob:await picture(), filename:filename() });
+      $('status').textContent = { copied:pick('Ссылка скопирована', 'Havola nusxalandi', 'Link copied'), failed:pick('Скопируйте адрес страницы из строки браузера', 'Sahifa manzilini brauzer satridan nusxalang', 'Copy the address from the browser bar') }[result] ?? '';
+    });
+    render();
+  }
+</script>

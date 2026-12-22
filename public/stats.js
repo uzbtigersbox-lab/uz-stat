@@ -76,6 +76,20 @@
   card.setAttribute('aria-label', w[0]);
   const text=document.createElement('p');
   text.textContent=w[3]+' '+w[solo?5:4];
+  const privacy=document.querySelector('[data-privacy]');
+  if (site==='uz-stat' && privacy) {
+    const brief={
+      ru:['Настройки статистики','Поможете улучшить сайт? С вашего согласия сервис NeuroUz получит случайный код браузера, страницу, источник перехода, язык, тип устройства, время просмотра и страну, если известна. Хранение до 30 дней.','Подробнее'],
+      uz:['Statistika sozlamalari','Saytni yaxshilashga yordam berasizmi? Roziligingiz bilan NeuroUz xizmati tasodifiy brauzer kodi, sahifa, oʻtish manbai, til, qurilma turi, koʻrish vaqti va aniqlansa mamlakatni oladi. 30 kungacha saqlanadi.','Batafsil'],
+      en:['Statistics settings','Help improve this site? With your consent, the NeuroUz service receives a random browser code, page, traffic source, language, device type, viewing time and country if known. Kept for up to 30 days.','Details']
+    }[lang()];
+    settings.textContent=brief[0];
+    text.textContent=brief[1]+' ';
+    const more=document.createElement('a');
+    more.href=privacy.href;
+    more.textContent=brief[2];
+    text.append(more);
+  }
   card.append(text);
   function choose(yes){
     pref = {until:Date.now()+30*86400000, id:yes?crypto.randomUUID().replaceAll('-',''):null};
